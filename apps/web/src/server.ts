@@ -1067,6 +1067,7 @@ export async function handleRequest(
           'fundamental-it-engineer',
           'bookkeeping',
           'fp',
+          'kashikin-shuninsha',
         ].includes(slug)
       ) {
         return sendHtml(req, res, 404, renderNotFoundPage());

@@ -7,6 +7,7 @@ const coverageQualificationSlugs = [
   'fundamental-it-engineer',
   'bookkeeping',
   'fp',
+  'kashikin-shuninsha',
 ] as const;
 const coverageValueTypes = [
   'date',

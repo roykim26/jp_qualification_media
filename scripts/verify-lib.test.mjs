@@ -436,3 +436,65 @@ test('a per-year field missing at the coverage year still gaps', () => {
   assert.ok(gaps.some((gap) => gap.field === 'result_date'));
   assert.ok(gaps.some((gap) => gap.field === 'exam_schedule'));
 });
+
+// D1 pre-check: the three lifecycle semantics must be expressed by existing
+// requiredLevel values, not by placeholder facts or new enums.
+test('unpublished post-event fields never become placeholder gaps', () => {
+  const fields = new Set(
+    evaluateCoverage('takken', [], 2026).map((gap) => gap.field),
+  );
+  for (const field of [
+    'applicants',
+    'examinees',
+    'passed',
+    'pass_rate',
+    'statistics_methodology',
+    'scoring_method',
+    'passing_standard',
+  ]) {
+    assert.ok(
+      !fields.has(field),
+      `${field} must stay out of the gate until the official result is published`,
+    );
+  }
+  // The rest of the scope is still assessed; skipping post_event does not mute
+  // the whole qualification.
+  assert.ok(fields.has('fee'));
+});
+
+test('not_applicable requirements need no fact and never gap', () => {
+  const fpScoring = coverageContract.qualifications
+    .find((item) => item.slug === 'fp')
+    .requirements.filter((requirement) =>
+      requirement.fields.includes('scoring_method'),
+    );
+  assert.ok(fpScoring.length > 0);
+  assert.ok(
+    fpScoring.every(
+      (requirement) => requirement.requiredLevel === 'not_applicable',
+    ),
+  );
+  // FP's other requirements are conditional (skipped without a coverage-year
+  // fact) or post_event, so an empty scope yields no gap and no placeholder.
+  assert.deepEqual(evaluateCoverage('fp', [], 2026), []);
+});
+
+test('officially withheld required fields remain gaps instead of being downgraded', () => {
+  const gaps = evaluateCoverage(
+    'takken',
+    [{ examYear: 2026, factKey: 'exam_date' }],
+    2026,
+  );
+  const feeGap = gaps.find((gap) => gap.field === 'fee');
+  assert.ok(feeGap);
+  assert.equal(feeGap.reason, 'missing approved fact');
+  const feeLevels = new Set(
+    coverageContract.qualifications
+      .find((item) => item.slug === 'takken')
+      .requirements.filter((requirement) => requirement.fields.includes('fee'))
+      .map((requirement) => requirement.requiredLevel),
+  );
+  assert.ok(feeLevels.has('required'));
+  assert.ok(!feeLevels.has('optional'));
+  assert.ok(!feeLevels.has('not_applicable'));
+});

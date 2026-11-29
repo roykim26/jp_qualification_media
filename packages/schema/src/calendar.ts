@@ -176,15 +176,17 @@ function isLegacyCbtPeriodFact(fact: PublicFact): boolean {
 }
 
 function scopeKey(fact: PublicFact): string {
-  return [
-    fact.qualificationSlug,
-    fact.examYear,
-    fact.providerId ?? '',
-    fact.examLevelId ?? '',
-    fact.examComponent ?? '',
-    fact.deliveryMode ?? '',
-    fact.paymentMethod ?? '',
-  ].join('|');
+  return (
+    [
+      fact.qualificationSlug,
+      fact.examYear,
+      fact.providerId ?? '',
+      fact.examLevelId ?? '',
+      fact.examComponent ?? '',
+      fact.deliveryMode ?? '',
+      fact.paymentMethod ?? '',
+    ].join('|') + (fact.examSession ? `|${fact.examSession}` : '')
+  );
 }
 
 type PlannedEvent = {
@@ -272,6 +274,9 @@ function stableEventId(fact: PublicFact): string {
     fact.examComponent ?? '',
     fact.deliveryMode ?? '',
   ];
+  // Keep legacy event ids stable when the fact has no session; only sessions
+  // that actually exist disambiguate same-year occurrences.
+  if (fact.examSession) dimensions.push(fact.examSession);
   if (fact.paymentMethod) dimensions.push(fact.paymentMethod);
   return dimensions.join(':');
 }

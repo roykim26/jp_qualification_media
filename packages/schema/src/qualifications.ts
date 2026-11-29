@@ -44,6 +44,13 @@ export const launchQualifications: Qualification[] = [
     field: 'finance',
     category: 'national',
   },
+  {
+    slug: 'kashikin-shuninsha',
+    officialNameJa: '貸金業務取扱主任者',
+    aliasesJa: ['貸金主任者', '貸金業務取扱主任者資格試験'],
+    field: 'finance',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

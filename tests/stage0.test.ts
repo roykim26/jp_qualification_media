@@ -13,8 +13,8 @@ import {
 } from '../packages/content-rules/src/index.js';
 
 describe('stage 0 contracts', () => {
-  it('contains exactly the six launch qualifications and stable aliases only', () => {
-    expect(launchQualifications).toHaveLength(6);
+  it('contains the launch qualifications including the D1 pilot and stable aliases only', () => {
+    expect(launchQualifications).toHaveLength(7);
     expect(launchQualifications.map((x) => x.slug)).toEqual([
       'takken',
       'gyoseishoshi',
@@ -22,6 +22,7 @@ describe('stage 0 contracts', () => {
       'fundamental-it-engineer',
       'bookkeeping',
       'fp',
+      'kashikin-shuninsha',
     ]);
     expect(launchQualifications.every((x) => !('examYear' in x))).toBe(true);
   });

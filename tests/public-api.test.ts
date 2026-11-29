@@ -602,3 +602,242 @@ describe('calendar confirmation provenance (2026-11-25 audit)', () => {
     expect(unproven[0].verifiedAt).toBe('');
   });
 });
+
+// D1 pre-check: lock how the public view expresses "unpublished", "not
+// applicable" and "officially withheld" using the existing requiredLevel
+// vocabulary. These are runtime tests, not documentation claims.
+describe('data lifecycle semantics for D1 pre-check', () => {
+  const itPassportFactBase = {
+    qualificationSlug: 'it-passport' as const,
+    examLevelId: null,
+    providerId: null,
+    examComponent: null,
+    deliveryMode: 'cbt',
+    paymentMethod: null,
+    examSession: null,
+    examYear: 2026,
+    valueType: 'text' as const,
+    normalizedValue: 'test-value',
+    displayValue: 'テスト値',
+    status: 'approved' as const,
+    riskLevel: 'medium' as const,
+    sourceId: 'source:it-passport:jitec-home',
+    sourceSnapshotId: 'snapshot:official',
+    synthetic: false,
+    verifiedAt: '2026-11-01T00:00:00.000Z',
+    provenanceStatus: 'verified' as const,
+    sourceUrl: 'https://www.ipa.go.jp/shiken/kubun/sg.html',
+    officialVerifiedAt: '2026-11-01T00:00:00.000Z',
+  };
+
+  it('labels an unpublished official field as not_announced without blocking the page', () => {
+    const qualification = launchQualifications.find(
+      (item) => item.slug === 'it-passport',
+    )!;
+    // Satisfy every conditional baseline field except the four annual fields
+    // that the official source publishes only for some scopes.
+    const publishedFields = [
+      'exam_method',
+      'application_rule',
+      'booking_window',
+      'venue_rule',
+      'eligibility',
+      'fee',
+      'exam_subjects',
+      'exam_time',
+      'question_count',
+      'question_format',
+      'scoring_method',
+      'passing_standard',
+    ].map((factKey) => ({ ...itPassportFactBase, factKey }));
+    const view = buildPublicQualificationView(qualification, publishedFields);
+    expect(view.status).toBe('verified');
+    expect(view.missingReasons.application_deadline).toBe('not_announced');
+    expect(view.missingReasons.exam_date).toBe('not_announced');
+    expect(view.missingReasons.result_date).toBe('not_announced');
+  });
+
+  it('keeps not_applicable requirements invisible instead of demanding a fact', () => {
+    const qualification = launchQualifications.find(
+      (item) => item.slug === 'fp',
+    )!;
+    // FP's only scoring_method requirements are not_applicable; with no facts
+    // the conditional scopes stay closed, so nothing is reported as missing and
+    // no placeholder fact is invented.
+    const view = buildPublicQualificationView(qualification, []);
+    expect(view.status).toBe('awaiting_official');
+    expect(view.missingReasons).toEqual({});
+    expect(view.facts).toEqual([]);
+  });
+
+  it('keeps an officially withheld required field as a visible gap', () => {
+    const qualification = launchQualifications.find(
+      (item) => item.slug === 'takken',
+    )!;
+    const view = buildPublicQualificationView(qualification, [
+      {
+        qualificationSlug: 'takken',
+        examLevelId: null,
+        examYear: 2026,
+        factKey: 'exam_date',
+        valueType: 'date',
+        normalizedValue: '2026-10-18',
+        displayValue: '2026年10月18日',
+        status: 'approved',
+        riskLevel: 'high',
+        sourceId: 'source:takken:retio-exam',
+        sourceSnapshotId: 'snapshot:real',
+        synthetic: false,
+        verifiedAt: '2026-08-11T00:00:00.000Z',
+      },
+    ]);
+    expect(view.status).toBe('partially_announced');
+    expect(view.missingReasons.fee).toBe('not_collected');
+    expect(view.facts).toHaveLength(1);
+  });
+});
+
+// D1 acceptance scenarios 1-8 for 貸金業務取扱主任者. The view must keep the
+// current cycle verified while withholding result statistics, preserve history
+// across same-year sessions, and downgrade retired sources instead of silently
+// presenting their last known value as current.
+describe('kashikin-shuninsha D1 lifecycle scenarios', () => {
+  const kashikin = launchQualifications.find(
+    (item) => item.slug === 'kashikin-shuninsha',
+  )!;
+  const base = {
+    qualificationSlug: 'kashikin-shuninsha' as const,
+    examLevelId: null,
+    providerId: null,
+    examComponent: null,
+    deliveryMode: null,
+    paymentMethod: null,
+    examSession: '第21回',
+    examYear: 2026,
+    status: 'approved' as const,
+    riskLevel: 'high' as const,
+    sourceId: 'source:kashikin-shuninsha:enforcement',
+    sourceSnapshotId: 'snapshot:kashikin:official',
+    synthetic: false,
+    verifiedAt: '2026-11-28T00:00:00.000Z',
+    provenanceStatus: 'verified' as const,
+    sourceUrl: 'https://www.j-fsa.or.jp/chief/qualifying_exam/enforcement.php',
+    officialVerifiedAt: '2026-11-28T00:00:00.000Z',
+    sourceActive: true,
+  };
+  const fact = (factKey: string, displayValue: string, valueType = 'text') => ({
+    ...base,
+    factKey,
+    valueType: valueType as 'text' | 'date' | 'datetime' | 'money' | 'integer',
+    normalizedValue: displayValue,
+    displayValue,
+  });
+  const currentFacts = () => [
+    fact('application_open', '2026-07-01T00:00:00+09:00', 'datetime'),
+    fact('application_deadline', '2026-09-10T17:00:00+09:00', 'datetime'),
+    fact('payment_deadline', '2026-09-14T00:00:00+09:00', 'datetime'),
+    fact('exam_date', '2026-11-15', 'date'),
+    fact('result_date', '2027-01-12T09:00:00+09:00', 'datetime'),
+    fact('eligibility', '学歴・年齢・性別・国籍等の制限なし'),
+    fact('application_method', 'インターネット申込・郵送申込'),
+    fact('fee', '8,500円', 'money'),
+    fact('exam_method', '筆記試験（マークシート方式）'),
+    fact('exam_subjects', '法及び関係法令・貸付け・保護・財務会計'),
+    fact('exam_time', '120', 'integer'),
+    fact('question_count', '50', 'integer'),
+    fact('question_format', '4肢択一方式'),
+    fact('venue_rule', '全国17試験地・22会場'),
+  ];
+
+  it('scenario 1: keeps the completed 21st exam as the current verified cycle', () => {
+    const view = buildPublicQualificationView(kashikin, currentFacts());
+    expect(view.status).toBe('verified');
+    expect(view.missingReasons).toEqual({});
+    expect(
+      view.facts.find((item) => item.factKey === 'exam_date')?.displayValue,
+    ).toBe('2026-11-15');
+  });
+
+  it('scenario 2 and 5: withholds result statistics until they are published', () => {
+    const view = buildPublicQualificationView(kashikin, currentFacts());
+    expect(view.missingReasons.pass_rate).toBeUndefined();
+    expect(view.missingReasons.passed).toBeUndefined();
+    expect(view.facts.some((item) => item.factKey === 'pass_rate')).toBe(false);
+    expect(view.facts.some((item) => item.factKey === 'passed')).toBe(false);
+    expect(
+      view.facts.find((item) => item.factKey === 'result_date')?.displayValue,
+    ).toContain('2027-01-12');
+  });
+
+  it('scenario 3: keeps the closed application window as an approved fact', () => {
+    const view = buildPublicQualificationView(kashikin, currentFacts());
+    expect(view.missingReasons.application_deadline).toBeUndefined();
+    expect(
+      view.facts.find((item) => item.factKey === 'application_deadline')
+        ?.displayValue,
+    ).toBe('2026-09-10T17:00:00+09:00');
+  });
+
+  it('scenario 4: never carries the 21st schedule into an unpublished 22nd', () => {
+    const view = buildPublicQualificationView(kashikin, currentFacts());
+    expect(view.facts.every((item) => item.examYear !== 2027)).toBe(true);
+    const unpublished = buildPublicQualificationView(kashikin, []);
+    expect(unpublished.status).toBe('awaiting_official');
+    expect(unpublished.facts).toEqual([]);
+  });
+
+  it('scenario 6: a retired source surfaces stale_source while keeping the value', () => {
+    const view = buildPublicQualificationView(
+      kashikin,
+      currentFacts().map((item) => ({ ...item, sourceActive: false })),
+    );
+    expect(view.status).toBe('partially_announced');
+    expect(view.missingReasons.exam_date).toBe('stale_source');
+    expect(view.missingReasons.fee).toBe('stale_source');
+    expect(view.facts).toHaveLength(currentFacts().length);
+    expect(view.officialVerifiedAt).toBe('2026-11-28T00:00:00.000Z');
+  });
+
+  it('scenario 7: keeps three 2009 sessions separate instead of overwriting', () => {
+    const history = [
+      ['第1回', '2009-08-30'],
+      ['第2回', '2009-11-22'],
+      ['第3回', '2009-12-20'],
+    ].map(([session, date]) => ({
+      ...fact('exam_date', date, 'date'),
+      examSession: session,
+      examYear: 2009,
+      normalizedValue: date,
+    }));
+    const view = buildPublicQualificationView(kashikin, history);
+    expect(view.facts).toHaveLength(3);
+    expect(
+      view.facts
+        .map((item) => `${item.examSession}:${item.displayValue}`)
+        .sort(),
+    ).toEqual(['第1回:2009-08-30', '第2回:2009-11-22', '第3回:2009-12-20']);
+  });
+
+  it('scenario 8: a recovered source becomes current while the old value stays traceable', () => {
+    const recovered = currentFacts().map((item) => ({
+      ...item,
+      sourceActive: false,
+      sourceSnapshotId: 'snapshot:kashikin:old',
+    }));
+    const refreshed = currentFacts().map((item) => ({
+      ...item,
+      sourceSnapshotId: 'snapshot:kashikin:new',
+      sourceUrl:
+        'https://www.j-fsa.or.jp/chief/qualifying_exam/enforcement.php',
+    }));
+    const view = buildPublicQualificationView(kashikin, [
+      ...recovered,
+      ...refreshed,
+    ]);
+    expect(view.status).toBe('verified');
+    expect(view.missingReasons).toEqual({});
+    expect(new Set(view.facts.map((item) => item.sourceSnapshotId))).toEqual(
+      new Set(['snapshot:kashikin:old', 'snapshot:kashikin:new']),
+    );
+  });
+});

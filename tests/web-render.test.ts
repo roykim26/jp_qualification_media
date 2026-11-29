@@ -2543,3 +2543,129 @@ describe('P0 trust fixes from the 2026-11-25 audit', () => {
     expect(confirmed).toContain('公式情報確認（審査）: 2026年10月13日');
   });
 });
+
+describe('kashikin-shuninsha D1 page rendering', () => {
+  const kashikin = launchQualifications.find(
+    (qualification) => qualification.slug === 'kashikin-shuninsha',
+  )!;
+  const base = {
+    qualificationSlug: 'kashikin-shuninsha' as const,
+    examLevelId: null,
+    providerId: null,
+    examComponent: null,
+    deliveryMode: null,
+    paymentMethod: null,
+    examSession: '第21回',
+    examYear: 2026,
+    status: 'approved' as const,
+    riskLevel: 'high' as const,
+    sourceId: 'source:kashikin-shuninsha:enforcement',
+    sourceSnapshotId: 'snapshot:kashikin:official',
+    synthetic: false,
+    verifiedAt: '2026-11-28T00:00:00.000Z',
+    provenanceStatus: 'verified' as const,
+    sourceUrl: 'https://www.j-fsa.or.jp/chief/qualifying_exam/enforcement.php',
+    officialVerifiedAt: '2026-11-28T00:00:00.000Z',
+    sourceActive: true,
+  };
+  const fact = (factKey: string, displayValue: string, valueType = 'text') => ({
+    ...base,
+    factKey,
+    valueType: valueType as 'text' | 'date' | 'datetime' | 'money' | 'integer',
+    normalizedValue: displayValue,
+    displayValue,
+  });
+  const currentFacts = () => [
+    fact('application_open', '2026-07-01T00:00:00+09:00', 'datetime'),
+    fact('application_deadline', '2026-09-10T17:00:00+09:00', 'datetime'),
+    fact('payment_deadline', '2026-09-14T00:00:00+09:00', 'datetime'),
+    fact('exam_date', '2026-11-15', 'date'),
+    fact('result_date', '2027-01-12T09:00:00+09:00', 'datetime'),
+    fact('eligibility', '学歴・年齢・性別・国籍等の制限なし'),
+    fact('application_method', 'インターネット申込・郵送申込'),
+    fact('fee', '8,500円', 'money'),
+    fact('exam_method', '筆記試験（マークシート方式）'),
+    fact('exam_subjects', '法及び関係法令・貸付け・保護・財務会計'),
+    fact('exam_time', '120', 'integer'),
+    fact('question_count', '50', 'integer'),
+    fact('question_format', '4肢択一方式'),
+    fact('venue_rule', '全国17試験地・22会場'),
+  ];
+  const view = (facts: PublicFact[]) => ({
+    qualification: kashikin,
+    status: 'verified' as const,
+    facts,
+    officialVerifiedAt: '2026-11-28T00:00:00.000Z',
+  });
+
+  it('renders the verified 21st schedule, fee, session and venue', () => {
+    const annual = renderQualificationSectionPage(
+      view(currentFacts()),
+      'annual',
+      2026,
+    );
+    expect(annual).toContain('2026年11月15日');
+    expect(annual).toContain('第21回');
+    expect(annual).toContain('試験地・会場');
+    expect(annual).not.toContain('情報の再確認中');
+    const application = renderQualificationSectionPage(
+      view(currentFacts()),
+      'application',
+    );
+    expect(application).toContain('8,500円');
+  });
+
+  it('does not invent an unpublished pass rate card', () => {
+    const html = renderQualificationSectionPage(
+      view(currentFacts()),
+      'overview',
+    );
+    expect(html).not.toContain('data-fact-key="pass_rate"');
+    expect(html).not.toContain('32.5%');
+  });
+
+  it('keeps same-year sessions as separate history rows', () => {
+    const history = [
+      ['第1回', '70.1'],
+      ['第2回', '65.2'],
+      ['第3回', '65.4'],
+    ].flatMap(([session, rate]) =>
+      ['applicants', 'examinees', 'passed', 'pass_rate'].map((factKey) => ({
+        ...fact(factKey, factKey === 'pass_rate' ? `${rate}%` : '10,000人'),
+        examSession: session,
+        examYear: 2009,
+      })),
+    );
+    const html = renderQualificationSectionPage(view(history), 'pass-rate');
+    expect(html.match(/<th scope="row">2009年<\/th>/g)).toHaveLength(3);
+    expect(html).toContain('第1回');
+    expect(html).toContain('第2回');
+    expect(html).toContain('第3回');
+    expect(html).toContain('70.1%');
+    expect(html).toContain('65.4%');
+  });
+
+  it('marks a retired source as under re-check while keeping the last value', () => {
+    const html = renderQualificationSectionPage(
+      {
+        ...view(
+          currentFacts().map((item) => ({ ...item, sourceActive: false })),
+        ),
+        status: 'partially_announced',
+      },
+      'overview',
+    );
+    expect(html).toContain('情報の再確認中');
+    expect(html).toContain('最後に確認できた値');
+    expect(html).toContain('公式ソースの状態: 停止・再確認中');
+  });
+
+  it('renders the unpublished 22nd year without copying the 21st dates', () => {
+    const html = renderQualificationSectionPage(
+      view(currentFacts()),
+      'annual',
+      2027,
+    );
+    expect(html).not.toContain('2026年11月15日');
+  });
+});

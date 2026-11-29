@@ -77,6 +77,7 @@ export const launchSlugs = [
   'fundamental-it-engineer',
   'bookkeeping',
   'fp',
+  'kashikin-shuninsha',
 ] as const;
 
 const statusLabels = {
@@ -139,6 +140,7 @@ const factLabelPrefixes: readonly [string, string][] = [
   ['application_method', '申込方法'],
   ['exam_schedule', '試験日程'],
   ['exam_date', '試験日'],
+  ['venue_rule', '試験地・会場'],
   ['result_date', '合格発表'],
   ['suspension_period', '実施休止期間'],
   ['eligibility', '受験資格・受検資格'],
@@ -314,6 +316,7 @@ const sectionConfig: Record<
       'application_deadline',
       'exam_schedule',
       'exam_date',
+      'venue_rule',
       'result_date',
       'suspension_period',
     ],
@@ -330,7 +333,7 @@ const sectionConfig: Record<
       {
         title: '試験・実施日程',
         description: '試験日と実施期間に関する公式情報です。',
-        factKeyPrefixes: ['exam_schedule', 'exam_date'],
+        factKeyPrefixes: ['exam_schedule', 'exam_date', 'venue_rule'],
       },
       {
         title: '結果発表・実施変更',
@@ -644,6 +647,38 @@ const officialSourcesBySlug: Record<
       scope: '各級・科目の受検資格',
     },
   ],
+  'kashikin-shuninsha': [
+    {
+      name: '日本貸金業協会 資格試験の受験',
+      url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/',
+      scope: '貸金業務取扱主任者資格試験の公式入口と年度日程',
+    },
+    {
+      name: '試験の実施方法',
+      url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/enforcement.php',
+      scope: '試験方法、問題数、出題形式、試験時間、試験地、受験手数料',
+    },
+    {
+      name: '試験事務日程',
+      url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/exam/',
+      scope: '申込受付期間、振込期限、受験票発送、試験日、合格発表日',
+    },
+    {
+      name: '試験科目及び出題範囲',
+      url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/item_range/',
+      scope: '4科目の出題範囲',
+    },
+    {
+      name: '資格試験に関するQ&A',
+      url: 'https://www.j-fsa.or.jp/chief/faq/qualifying_exam.php',
+      scope: '受験資格、受験手数料、試験方法の公式説明',
+    },
+    {
+      name: '試験の結果について',
+      url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/result.php',
+      scope: '第1回から第20回までの試験日・合格日と公式結果',
+    },
+  ],
 };
 
 function formatCalendarDate(value: string | null): string {
@@ -704,6 +739,10 @@ function provenanceTimeLines(fact: PublicFact): string[] {
   lines.push(
     `${timeLabels.officialPublished}: 本サイトでは未記録（公式ページの更新日は保持していません）`,
   );
+  if (fact.sourceActive !== undefined)
+    lines.push(
+      `公式ソースの状態: ${fact.sourceActive === false ? '停止・再確認中（最後に確認できた値を表示）' : '有効'}`,
+    );
   return lines;
 }
 
@@ -766,6 +805,7 @@ function renderFact(fact: PublicFact): string {
     .join('');
   const verified =
     fact.provenanceStatus === 'verified' && Boolean(fact.officialVerifiedAt);
+  const stale = fact.sourceActive === false;
   const ended = factScheduleEnded(fact, tokyoToday());
   // Exam facts use the calendar's period semantics; other facts keep the
   // official text so application times are not lost.
@@ -777,7 +817,7 @@ function renderFact(fact: PublicFact): string {
       normalizedValue: fact.normalizedValue,
     });
   const longValue = formattedValue.length > 24 || formattedValue.includes('\n');
-  return `<article class="card fact" data-fact-key="${escapeHtml(fact.factKey)}"><div class="card__body"><div class="fact__heading"><h3>${escapeHtml(factLabel(fact.factKey))}</h3>${renderBadge(verified ? '公式確認済み' : '出典確認待ち', verified ? 'verified' : 'review')}${ended ? renderBadge('終了', 'info') : ''}</div>${dimensions ? `<div class="dimensions">${dimensions}</div>` : ''}<p class="fact-value ${longValue ? 'fact-value--long' : 'fact-value--numeric'}">${escapeHtml(formattedValue)}</p>${ended ? '<p class="meta">この日程は終了しています。最新の日程・情報は公式サイトでご確認ください。</p>' : ''}<p class="meta fact__meta">${escapeHtml(`${fact.examYear}年度・${factVerificationNote(fact)}`)}</p>${renderFactSource(fact)}</div></article>`;
+  return `<article class="card fact" data-fact-key="${escapeHtml(fact.factKey)}"${stale ? ' data-source-state="stale"' : ''}><div class="card__body"><div class="fact__heading"><h3>${escapeHtml(factLabel(fact.factKey))}</h3>${renderBadge(verified ? '公式確認済み' : '出典確認待ち', verified ? 'verified' : 'review')}${stale ? renderBadge('情報の再確認中', 'review') : ''}${ended ? renderBadge('終了', 'info') : ''}</div>${dimensions ? `<div class="dimensions">${dimensions}</div>` : ''}<p class="fact-value ${longValue ? 'fact-value--long' : 'fact-value--numeric'}">${escapeHtml(formattedValue)}</p>${stale ? '<p class="meta">公式ソースが現在再確認中のため、最後に確認できた値を表示しています。適用年度・最終確認日・公式URLをあわせてご確認ください。</p>' : ''}${ended ? '<p class="meta">この日程は終了しています。最新の日程・情報は公式サイトでご確認ください。</p>' : ''}<p class="meta fact__meta">${escapeHtml(`${fact.examYear}年度・${factVerificationNote(fact)}`)}</p>${renderFactSource(fact)}</div></article>`;
 }
 
 function matchesPrefixes(fact: PublicFact, prefixes: readonly string[]) {
@@ -797,6 +837,7 @@ function factScopeIdentity(fact: PublicFact): string {
     fact.examComponent ?? '',
     fact.deliveryMode ?? '',
     fact.paymentMethod ?? '',
+    fact.examSession ?? '',
   ].join('|');
 }
 

@@ -178,9 +178,13 @@ export function buildPublicQualificationView(
         inDimensions(fact),
     );
     for (const field of requirement.fields) {
-      const available = scoped.some((fact) =>
+      const matching = scoped.filter((fact) =>
         satisfiesApprovedFact(fact, field),
       );
+      // A retired source keeps its last known value visible, but it must not
+      // satisfy current coverage: the field is reported as stale instead.
+      const available = matching.some((fact) => fact.sourceActive !== false);
+      const staleOnly = matching.length > 0 && !available;
       if (!available) {
         const pending = pendingFacts.some(
           (fact) =>
@@ -202,11 +206,13 @@ export function buildPublicQualificationView(
         );
         missingReasons[field] = pending
           ? 'pending_review'
-          : mappingError
-            ? 'mapping_error'
-            : announcedOnly
-              ? 'not_announced'
-              : 'not_collected';
+          : staleOnly
+            ? 'stale_source'
+            : mappingError
+              ? 'mapping_error'
+              : announcedOnly
+                ? 'not_announced'
+                : 'not_collected';
         if (!announcedOnly) blockingMissing.add(field);
       }
     }

@@ -758,6 +758,46 @@
           }
         }
       ]
+    },
+    {
+      "slug": "kashikin-shuninsha",
+      "requirements": [
+        {
+          "fields": [
+            "application_open",
+            "application_deadline",
+            "payment_deadline",
+            "exam_date",
+            "result_date",
+            "eligibility",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "exam_time",
+            "question_count",
+            "question_format",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology",
+            "scoring_method",
+            "passing_standard"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

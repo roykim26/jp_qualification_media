@@ -16,6 +16,7 @@ export const qualificationSlugs = [
   'fundamental-it-engineer',
   'bookkeeping',
   'fp',
+  'kashikin-shuninsha',
 ] as const;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 
@@ -93,6 +94,8 @@ export const publicFactSchema = candidateFactSchema.extend({
   /** First change event for the fact: when ShikakuCheck published it. */
   publishedAt: z.string().datetime().optional(),
   sequence: z.number().int().nonnegative().optional(),
+  /** False when the registered source has been retired or is under re-check. */
+  sourceActive: z.boolean().optional(),
 });
 export type PublicFact = z.infer<typeof publicFactSchema>;
 

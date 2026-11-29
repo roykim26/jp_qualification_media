@@ -50,7 +50,9 @@ describe('shared UI foundation', () => {
     expect(home).toContain(`<link rel="stylesheet" href="${siteCssPath}"`);
     expect(home).toContain('<noscript><link rel="stylesheet"');
     expect(home).not.toContain(siteCss);
-    expect(home.length).toBeLessThan(33_000);
+    // The D1 launch adds a seventh qualification card; the critical inline
+    // budget grows by that card while the full stylesheet stays external.
+    expect(home.length).toBeLessThan(34_000);
   });
 
   it('serves the hero image as AVIF/WebP with a preload hint', () => {

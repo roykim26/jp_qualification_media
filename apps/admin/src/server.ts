@@ -650,6 +650,10 @@ const server = createServer(async (req, res) => {
         qualificationId: 'qualification:fp',
         title: 'FP技能検定',
       },
+      '/review/kashikin-shuninsha': {
+        qualificationId: 'qualification:kashikin-shuninsha',
+        title: '貸金業務取扱主任者',
+      },
     };
     const reverifyRoutes = Object.fromEntries(
       Object.entries(reviewRoutes).map(([path, route]) => [

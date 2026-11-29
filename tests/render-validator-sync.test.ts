@@ -128,6 +128,8 @@ const allowList: Record<string, string> = {
     'optional enum; only compared with ===, so an unknown value degrades to "not verified"',
   providerId:
     'optional in the schema; only ever passed to .filter(Boolean) and String()',
+  sourceActive:
+    'optional in the schema; only compared with === false, so an unknown value keeps the last known value visible',
 };
 
 describe('renderer / validator field agreement', () => {

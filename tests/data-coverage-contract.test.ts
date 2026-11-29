@@ -20,7 +20,7 @@ async function loadContract() {
 }
 
 describe('data coverage contract', () => {
-  it('freezes field-level coverage for all six launch qualifications', async () => {
+  it('freezes field-level coverage for all launch qualifications', async () => {
     const contract = await loadContract();
     expect(contract.qualifications.map((item) => item.slug)).toEqual([
       'takken',
@@ -29,6 +29,7 @@ describe('data coverage contract', () => {
       'fundamental-it-engineer',
       'bookkeeping',
       'fp',
+      'kashikin-shuninsha',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -164,6 +165,52 @@ describe('data coverage contract', () => {
     // variant is graded not_applicable.
     expect(levels('bookkeeping', 'passing_standard')).toEqual(
       new Set(['required', 'not_applicable']),
+    );
+  });
+
+  it('registers the D1 pilot with current-cycle requirements only', async () => {
+    const contract = await loadContract();
+    const requirements = contract.qualifications.find(
+      (item) => item.slug === 'kashikin-shuninsha',
+    )?.requirements;
+    expect(requirements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {},
+          fields: expect.arrayContaining([
+            'application_open',
+            'application_deadline',
+            'payment_deadline',
+            'exam_date',
+            'result_date',
+            'eligibility',
+            'application_method',
+            'fee',
+            'exam_method',
+            'exam_subjects',
+            'exam_time',
+            'question_count',
+            'question_format',
+            'venue_rule',
+            'source_url',
+            'official_verified_at',
+          ]),
+        }),
+        expect.objectContaining({
+          requiredLevel: 'post_event',
+          dimensions: {},
+          fields: expect.arrayContaining([
+            'applicants',
+            'examinees',
+            'passed',
+            'pass_rate',
+            'statistics_methodology',
+            'scoring_method',
+            'passing_standard',
+          ]),
+        }),
+      ]),
     );
   });
 
