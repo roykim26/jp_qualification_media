@@ -36,6 +36,7 @@ describe('data coverage contract', () => {
       'bookkeeping',
       'fp',
       'kashikin-shuninsha',
+      'chintai-kanrishi',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -220,7 +221,7 @@ describe('data coverage contract', () => {
     );
   });
 
-  it('pre-registers D2 slugs before their contract entries land', async () => {
+  it('pre-registers D2 slugs and launches only those with a contract', async () => {
     const contract = await loadContract();
     const contractSlugs = new Set<string>(
       contract.qualifications.map((item) => item.slug),
@@ -239,10 +240,11 @@ describe('data coverage contract', () => {
     expect(launchQualifications.map((item) => item.slug)).toEqual(
       expect.arrayContaining(d2Slugs),
     );
-    // D2-1 seeds identity only. Each slug is added to launchSlugs and the
-    // coverage contract together when its approved facts land, so a launched
-    // qualification can never be missing a contract entry.
-    for (const slug of d2Slugs) {
+    // D2-A has landed. The remaining D2 slugs stay unlaunched until their
+    // approved facts and contract entries can be added together.
+    expect(launchSlugs).toContain('chintai-kanrishi');
+    expect(contractSlugs.has('chintai-kanrishi')).toBe(true);
+    for (const slug of d2Slugs.filter((item) => item !== 'chintai-kanrishi')) {
       expect(launchSlugs).not.toContain(slug);
       expect(contractSlugs.has(slug)).toBe(false);
     }

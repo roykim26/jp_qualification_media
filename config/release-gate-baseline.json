@@ -35,6 +35,11 @@
       "slug": "kashikin-shuninsha",
       "expectedFacts": 84,
       "pageContains": "貸金業務取扱主任者"
+    },
+    {
+      "slug": "chintai-kanrishi",
+      "expectedFacts": 20,
+      "pageContains": "賃貸不動産経営管理士"
     }
   ]
 }

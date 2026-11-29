@@ -293,12 +293,16 @@
         {
           "fields": ["payment_deadline"],
           "requiredLevel": "conditional",
-          "dimensions": { "paymentMethod": "convenience_store" }
+          "dimensions": {
+            "paymentMethod": "convenience_store"
+          }
         },
         {
           "fields": ["payment_deadline"],
           "requiredLevel": "conditional",
-          "dimensions": { "paymentMethod": "pay_easy" }
+          "dimensions": {
+            "paymentMethod": "pay_easy"
+          }
         },
         {
           "fields": [
@@ -375,7 +379,9 @@
             "official_verified_at"
           ],
           "requiredLevel": "conditional",
-          "dimensions": { "deliveryMode": "cbt" }
+          "dimensions": {
+            "deliveryMode": "cbt"
+          }
         },
         {
           "fields": [
@@ -385,7 +391,9 @@
             "result_date"
           ],
           "requiredLevel": "conditional",
-          "dimensions": { "deliveryMode": "cbt" },
+          "dimensions": {
+            "deliveryMode": "cbt"
+          },
           "conditions": ["only_when_officially_published"]
         },
         {
@@ -397,7 +405,9 @@
             "statistics_methodology"
           ],
           "requiredLevel": "post_event",
-          "dimensions": { "deliveryMode": "cbt" }
+          "dimensions": {
+            "deliveryMode": "cbt"
+          }
         }
       ]
     },
@@ -416,12 +426,16 @@
             "official_verified_at"
           ],
           "requiredLevel": "conditional",
-          "dimensions": { "deliveryMode": "cbt" }
+          "dimensions": {
+            "deliveryMode": "cbt"
+          }
         },
         {
           "fields": ["application_rule", "booking_window", "venue_rule"],
           "requiredLevel": "not_applicable",
-          "dimensions": { "deliveryMode": "cbt" }
+          "dimensions": {
+            "deliveryMode": "cbt"
+          }
         },
         {
           "fields": ["exam_time", "question_count", "question_format"],
@@ -440,7 +454,9 @@
             "statistics_methodology"
           ],
           "requiredLevel": "post_event",
-          "dimensions": { "deliveryMode": "cbt" }
+          "dimensions": {
+            "deliveryMode": "cbt"
+          }
         }
       ]
     },
@@ -792,6 +808,44 @@
             "pass_rate",
             "statistics_methodology",
             "scoring_method",
+            "passing_standard"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
+    },
+    {
+      "slug": "chintai-kanrishi",
+      "requirements": [
+        {
+          "fields": [
+            "application_open",
+            "application_deadline",
+            "exam_date",
+            "result_date",
+            "eligibility",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "exam_time",
+            "question_count",
+            "question_format",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology",
             "passing_standard"
           ],
           "requiredLevel": "post_event",

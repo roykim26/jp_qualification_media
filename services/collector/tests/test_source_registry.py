@@ -9,6 +9,7 @@ from collector.capture_takken import (
 from collector.capture_takken import (
     DIRECTLY_CITED_CAPTURE_SOURCES as TAKKEN_CAPTURE_ONLY,
 )
+from collector.chintai import CHINTAI_SOURCES
 from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
@@ -24,6 +25,7 @@ def test_registry_covers_every_registered_url_source():
         | set(IT_PASSPORT_SOURCES)
         | set(GYoseishoshi_SOURCES)
         | set(KASHIKIN_SOURCES)
+        | set(CHINTAI_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)

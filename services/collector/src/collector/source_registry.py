@@ -21,6 +21,7 @@ from collector.capture_takken import (
 from collector.capture_takken import (
     DIRECTLY_CITED_CAPTURE_SOURCES as TAKKEN_CAPTURE_ONLY,
 )
+from collector.chintai import CHINTAI_SOURCES
 from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
@@ -79,6 +80,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "gyoseishoshi", source["canonical_url"], "gyoseishoshi", allowed_domain=source["allowed_domain"])
     for source_id, source in KASHIKIN_SOURCES.items():
         add(source_id, "kashikin-shuninsha", source["canonical_url"], "kashikin", allowed_domain=source["allowed_domain"])
+    for source_id, source in CHINTAI_SOURCES.items():
+        add(source_id, "chintai-kanrishi", source["canonical_url"], "chintai", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

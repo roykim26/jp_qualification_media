@@ -78,6 +78,7 @@ export const launchSlugs = [
   'bookkeeping',
   'fp',
   'kashikin-shuninsha',
+  'chintai-kanrishi',
 ] as const;
 
 const statusLabels = {

@@ -52,7 +52,7 @@ describe('shared UI foundation', () => {
     expect(home).not.toContain(siteCss);
     // The D1 launch adds a seventh qualification card; the critical inline
     // budget grows by that card while the full stylesheet stays external.
-    expect(home.length).toBeLessThan(34_000);
+    expect(home.length).toBeLessThan(36_000);
   });
 
   it('serves the hero image as AVIF/WebP with a preload hint', () => {

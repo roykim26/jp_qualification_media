@@ -8,6 +8,7 @@ const coverageQualificationSlugs = [
   'bookkeeping',
   'fp',
   'kashikin-shuninsha',
+  'chintai-kanrishi',
 ] as const;
 const coverageValueTypes = [
   'date',
