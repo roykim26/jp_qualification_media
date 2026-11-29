@@ -695,6 +695,32 @@ describe('data lifecycle semantics for D1 pre-check', () => {
     expect(view.missingReasons.fee).toBe('not_collected');
     expect(view.facts).toHaveLength(1);
   });
+
+  it('never marks a qualification without a contract as verified', () => {
+    const qualification = launchQualifications.find(
+      (item) => item.slug === 'chintai-kanrishi',
+    )!;
+    const view = buildPublicQualificationView(qualification, [
+      {
+        qualificationSlug: 'chintai-kanrishi',
+        examLevelId: null,
+        examYear: 2026,
+        factKey: 'exam_date',
+        valueType: 'date',
+        normalizedValue: '2026-11-15',
+        displayValue: '2026年11月15日',
+        status: 'approved',
+        riskLevel: 'high',
+        sourceId: 'source:chintai:exam',
+        sourceSnapshotId: 'snapshot:real',
+        synthetic: false,
+        verifiedAt: '2026-11-29T00:00:00.000Z',
+      },
+    ]);
+    expect(view.status).toBe('partially_announced');
+    expect(view.status).not.toBe('verified');
+    expect(view.missingReasons['*']).toBe('not_collected');
+  });
 });
 
 // D1 acceptance scenarios 1-8 for 貸金業務取扱主任者. The view must keep the

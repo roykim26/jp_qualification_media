@@ -17,6 +17,13 @@ export const qualificationSlugs = [
   'bookkeeping',
   'fp',
   'kashikin-shuninsha',
+  'chintai-kanrishi',
+  'kanri-gyomu-shuninsha',
+  'mansion-kanrishi',
+  'information-security-management',
+  'kaigo-fukushishi',
+  'hisho-kentei',
+  'business-law-kentei',
 ] as const;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 
@@ -55,7 +62,15 @@ export const qualificationSchema = z.object({
   slug: z.enum(qualificationSlugs),
   officialNameJa: z.string().min(1),
   aliasesJa: z.array(z.string()),
-  field: z.enum(['law', 'accounting', 'finance', 'it', 'business']),
+  field: z.enum([
+    'law',
+    'accounting',
+    'finance',
+    'it',
+    'business',
+    'realestate',
+    'care',
+  ]),
   category: z.enum(['national', 'public', 'private']),
 });
 export type Qualification = z.infer<typeof qualificationSchema>;

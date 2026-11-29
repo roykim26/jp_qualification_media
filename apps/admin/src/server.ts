@@ -5,6 +5,7 @@ import {
 } from 'node:http';
 import { Pool } from 'pg';
 import { updateEventTypeForFact } from '../../../packages/schema/src/updates.js';
+import { launchQualifications } from '../../../packages/schema/src/qualifications.js';
 import {
   escapeHtml as escapeHtmlText,
   uiStyles,
@@ -625,36 +626,15 @@ const server = createServer(async (req, res) => {
     const reviewRoutes: Record<
       string,
       { qualificationId: string; title: string }
-    > = {
-      '/review/takken': {
-        qualificationId: 'qualification:takken',
-        title: '宅建',
-      },
-      '/review/it-passport': {
-        qualificationId: 'qualification:it-passport',
-        title: 'IT Passport',
-      },
-      '/review/gyoseishoshi': {
-        qualificationId: 'qualification:gyoseishoshi',
-        title: '行政書士',
-      },
-      '/review/fundamental-it-engineer': {
-        qualificationId: 'qualification:fundamental-it-engineer',
-        title: '基本情報技術者',
-      },
-      '/review/bookkeeping': {
-        qualificationId: 'qualification:bookkeeping',
-        title: '日商簿記',
-      },
-      '/review/fp': {
-        qualificationId: 'qualification:fp',
-        title: 'FP技能検定',
-      },
-      '/review/kashikin-shuninsha': {
-        qualificationId: 'qualification:kashikin-shuninsha',
-        title: '貸金業務取扱主任者',
-      },
-    };
+    > = Object.fromEntries(
+      launchQualifications.map((qualification) => [
+        `/review/${qualification.slug}`,
+        {
+          qualificationId: `qualification:${qualification.slug}`,
+          title: qualification.officialNameJa,
+        },
+      ]),
+    );
     const reverifyRoutes = Object.fromEntries(
       Object.entries(reviewRoutes).map(([path, route]) => [
         path.replace('/review/', '/reverify/'),

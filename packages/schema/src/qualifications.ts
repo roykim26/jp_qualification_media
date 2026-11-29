@@ -51,6 +51,59 @@ export const launchQualifications: Qualification[] = [
     field: 'finance',
     category: 'national',
   },
+  {
+    slug: 'chintai-kanrishi',
+    officialNameJa: '賃貸不動産経営管理士',
+    aliasesJa: ['賃貸不動産経営管理士試験', '賃貸経営管理士'],
+    field: 'realestate',
+    category: 'national',
+  },
+  {
+    slug: 'kanri-gyomu-shuninsha',
+    officialNameJa: '管理業務主任者',
+    aliasesJa: ['管理業務主任者試験'],
+    field: 'realestate',
+    category: 'national',
+  },
+  {
+    slug: 'mansion-kanrishi',
+    officialNameJa: 'マンション管理士',
+    aliasesJa: ['マンション管理士試験'],
+    field: 'realestate',
+    category: 'national',
+  },
+  {
+    slug: 'information-security-management',
+    officialNameJa: '情報セキュリティマネジメント',
+    aliasesJa: [
+      '情報セキュリティマネジメント試験',
+      '情報セキュリティマネジメント試験（SG）',
+      'SG',
+    ],
+    field: 'it',
+    category: 'national',
+  },
+  {
+    slug: 'kaigo-fukushishi',
+    officialNameJa: '介護福祉士',
+    aliasesJa: ['介護福祉士国家試験'],
+    field: 'care',
+    category: 'national',
+  },
+  {
+    slug: 'hisho-kentei',
+    officialNameJa: '秘書検定',
+    aliasesJa: ['秘書技能検定'],
+    field: 'business',
+    category: 'private',
+  },
+  {
+    slug: 'business-law-kentei',
+    officialNameJa: 'ビジネス実務法務検定',
+    aliasesJa: ['ビジネス実務法務検定試験', 'ビジ法'],
+    field: 'business',
+    category: 'private',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

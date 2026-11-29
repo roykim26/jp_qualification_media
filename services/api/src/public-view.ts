@@ -150,9 +150,10 @@ export function buildPublicQualificationView(
     (latest, fact) => Math.max(latest, fact.examYear),
     new Date().getFullYear(),
   );
-  const requirements =
-    contract().qualifications.find((item) => item.slug === qualification.slug)
-      ?.requirements ?? [];
+  const qualificationContract = contract().qualifications.find(
+    (item) => item.slug === qualification.slug,
+  );
+  const requirements = qualificationContract?.requirements ?? [];
   const missingReasons: Record<string, MissingReason> = {};
   const blockingMissing = new Set<string>();
   for (const requirement of requirements) {
@@ -222,9 +223,12 @@ export function buildPublicQualificationView(
       ? pendingFacts.length > 0
         ? 'under_review'
         : 'awaiting_official'
-      : blockingMissing.size > 0
+      : !qualificationContract || blockingMissing.size > 0
         ? 'partially_announced'
         : 'verified';
+  if (!qualificationContract && facts.length > 0) {
+    missingReasons['*'] = 'not_collected';
+  }
   return {
     qualification,
     status,

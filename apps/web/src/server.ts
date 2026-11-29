@@ -1059,17 +1059,7 @@ export async function handleRequest(
             : routePart === 'pass-rate'
               ? 'pass-rate'
               : 'overview';
-      if (
-        ![
-          'takken',
-          'gyoseishoshi',
-          'it-passport',
-          'fundamental-it-engineer',
-          'bookkeeping',
-          'fp',
-          'kashikin-shuninsha',
-        ].includes(slug)
-      ) {
+      if (!launchSlugSet.has(slug)) {
         return sendHtml(req, res, 404, renderNotFoundPage());
       }
       const view = await readQualification(slug);

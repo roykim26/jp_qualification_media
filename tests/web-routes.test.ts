@@ -6,6 +6,7 @@ import {
 } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { launchQualifications } from '../packages/schema/src/qualifications.js';
+import { launchSlugs } from '../apps/web/src/render.js';
 import {
   editorialAboutSlugs,
   editorialComparisonSlugs,
@@ -302,9 +303,9 @@ describe('crawler routes', () => {
       ])
         expect(xml).toContain(`<loc>https://example.test${path}</loc>`);
       // Every launched qualification contributes at least its overview page.
-      for (const qualification of launchQualifications)
+      for (const slug of launchSlugs)
         expect(xml).toContain(
-          `<loc>https://example.test/shikaku/${qualification.slug}/</loc>`,
+          `<loc>https://example.test/shikaku/${slug}/</loc>`,
         );
     } finally {
       await web.close();

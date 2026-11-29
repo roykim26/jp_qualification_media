@@ -13,8 +13,8 @@ import {
 } from '../packages/content-rules/src/index.js';
 
 describe('stage 0 contracts', () => {
-  it('contains the launch qualifications including the D1 pilot and stable aliases only', () => {
-    expect(launchQualifications).toHaveLength(7);
+  it('contains the launch qualifications including D1 and D2 and stable aliases only', () => {
+    expect(launchQualifications).toHaveLength(14);
     expect(launchQualifications.map((x) => x.slug)).toEqual([
       'takken',
       'gyoseishoshi',
@@ -23,8 +23,29 @@ describe('stage 0 contracts', () => {
       'bookkeeping',
       'fp',
       'kashikin-shuninsha',
+      'chintai-kanrishi',
+      'kanri-gyomu-shuninsha',
+      'mansion-kanrishi',
+      'information-security-management',
+      'kaigo-fukushishi',
+      'hisho-kentei',
+      'business-law-kentei',
     ]);
     expect(launchQualifications.every((x) => !('examYear' in x))).toBe(true);
+    expect(
+      launchQualifications
+        .filter((x) =>
+          [
+            'chintai-kanrishi',
+            'kanri-gyomu-shuninsha',
+            'mansion-kanrishi',
+          ].includes(x.slug),
+        )
+        .every((x) => x.field === 'realestate'),
+    ).toBe(true);
+    expect(
+      launchQualifications.find((x) => x.slug === 'kaigo-fukushishi')?.field,
+    ).toBe('care');
   });
   it('blocks high-risk facts from automatic approval', () => {
     expect(isHighRisk({ factKey: 'exam_date', riskLevel: 'low' })).toBe(true);

@@ -7,6 +7,12 @@ import {
   coverageRequiredLevels,
   validateDataCoverageContract,
 } from '../packages/schema/src/data-coverage-contract.js';
+import {
+  qualificationSchema,
+  qualificationSlugs,
+} from '../packages/schema/src/index.js';
+import { launchQualifications } from '../packages/schema/src/qualifications.js';
+import { launchSlugs } from '../apps/web/src/render.js';
 
 async function loadContract() {
   return validateDataCoverageContract(
@@ -212,6 +218,54 @@ describe('data coverage contract', () => {
         }),
       ]),
     );
+  });
+
+  it('pre-registers D2 slugs before their contract entries land', async () => {
+    const contract = await loadContract();
+    const contractSlugs = new Set<string>(
+      contract.qualifications.map((item) => item.slug),
+    );
+    const d2Slugs = [
+      'chintai-kanrishi',
+      'kanri-gyomu-shuninsha',
+      'mansion-kanrishi',
+      'information-security-management',
+      'kaigo-fukushishi',
+      'hisho-kentei',
+      'business-law-kentei',
+    ];
+
+    expect(qualificationSlugs).toEqual(expect.arrayContaining(d2Slugs));
+    expect(launchQualifications.map((item) => item.slug)).toEqual(
+      expect.arrayContaining(d2Slugs),
+    );
+    // D2-1 seeds identity only. Each slug is added to launchSlugs and the
+    // coverage contract together when its approved facts land, so a launched
+    // qualification can never be missing a contract entry.
+    for (const slug of d2Slugs) {
+      expect(launchSlugs).not.toContain(slug);
+      expect(contractSlugs.has(slug)).toBe(false);
+    }
+    for (const slug of launchSlugs) expect(contractSlugs.has(slug)).toBe(true);
+
+    expect(
+      qualificationSchema.parse({
+        slug: 'chintai-kanrishi',
+        officialNameJa: '賃貸不動産経営管理士',
+        aliasesJa: [],
+        field: 'realestate',
+        category: 'national',
+      }).field,
+    ).toBe('realestate');
+    expect(
+      qualificationSchema.parse({
+        slug: 'kaigo-fukushishi',
+        officialNameJa: '介護福祉士',
+        aliasesJa: [],
+        field: 'care',
+        category: 'national',
+      }).field,
+    ).toBe('care');
   });
 
   it('rejects unknown fields and missing dimensional launch coverage', async () => {

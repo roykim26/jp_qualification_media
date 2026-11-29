@@ -30,6 +30,11 @@
       "slug": "fp",
       "expectedFacts": 99,
       "pageContains": "FP技能検定"
+    },
+    {
+      "slug": "kashikin-shuninsha",
+      "expectedFacts": 84,
+      "pageContains": "貸金業務取扱主任者"
     }
   ]
 }
