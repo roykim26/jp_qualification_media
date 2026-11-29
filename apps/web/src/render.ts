@@ -79,6 +79,7 @@ export const launchSlugs = [
   'fp',
   'kashikin-shuninsha',
   'chintai-kanrishi',
+  'kanri-gyomu-shuninsha',
 ] as const;
 
 const statusLabels = {

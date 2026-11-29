@@ -37,6 +37,7 @@ describe('data coverage contract', () => {
       'fp',
       'kashikin-shuninsha',
       'chintai-kanrishi',
+      'kanri-gyomu-shuninsha',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -240,11 +241,16 @@ describe('data coverage contract', () => {
     expect(launchQualifications.map((item) => item.slug)).toEqual(
       expect.arrayContaining(d2Slugs),
     );
-    // D2-A has landed. The remaining D2 slugs stay unlaunched until their
-    // approved facts and contract entries can be added together.
-    expect(launchSlugs).toContain('chintai-kanrishi');
-    expect(contractSlugs.has('chintai-kanrishi')).toBe(true);
-    for (const slug of d2Slugs.filter((item) => item !== 'chintai-kanrishi')) {
+    // D2-A and D2-A-2 have landed. The remaining D2 slugs stay unlaunched
+    // until their approved facts and contract entries can be added together.
+    const launchedD2Slugs = ['chintai-kanrishi', 'kanri-gyomu-shuninsha'];
+    for (const slug of launchedD2Slugs) {
+      expect(launchSlugs).toContain(slug);
+      expect(contractSlugs.has(slug)).toBe(true);
+    }
+    for (const slug of d2Slugs.filter(
+      (item) => !launchedD2Slugs.includes(item),
+    )) {
       expect(launchSlugs).not.toContain(slug);
       expect(contractSlugs.has(slug)).toBe(false);
     }

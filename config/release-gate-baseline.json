@@ -40,6 +40,11 @@
       "slug": "chintai-kanrishi",
       "expectedFacts": 20,
       "pageContains": "賃貸不動産経営管理士"
+    },
+    {
+      "slug": "kanri-gyomu-shuninsha",
+      "expectedFacts": 21,
+      "pageContains": "管理業務主任者"
     }
   ]
 }
