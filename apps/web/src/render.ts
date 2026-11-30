@@ -82,6 +82,7 @@ export const launchSlugs = [
   'kanri-gyomu-shuninsha',
   'mansion-kanrishi',
   'kaigo-fukushishi',
+  'information-security-management',
 ] as const;
 
 const statusLabels = {

@@ -55,6 +55,11 @@
       "slug": "kaigo-fukushishi",
       "expectedFacts": 21,
       "pageContains": "介護福祉士"
+    },
+    {
+      "slug": "information-security-management",
+      "expectedFacts": 17,
+      "pageContains": "情報セキュリティマネジメント"
     }
   ]
 }

@@ -971,6 +971,51 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "information-security-management",
+      "requirements": [
+        {
+          "fields": [
+            "exam_schedule",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "exam_time",
+            "question_count",
+            "question_format",
+            "passing_standard",
+            "eligibility",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "result_date"
+          ],
+          "requiredLevel": "not_applicable",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }
