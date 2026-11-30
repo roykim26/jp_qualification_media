@@ -343,23 +343,36 @@ async function main() {
   await waitForUrl(`${apiBase}/api/v1/qualifications/bookkeeping`);
   await waitForUrl(`${webBase}/shikaku/bookkeeping/`);
 
-  await runChecked('the image restores the 1815 approved facts', async () => {
-    const facts = await psql(
-      `SELECT count(*) FROM facts f
+  const fixtureSql = await readFile(
+    new URL('../fixtures/ci/approved-facts.sql', import.meta.url),
+    'utf8',
+  );
+  const expectedFacts = (fixtureSql.match(/INSERT INTO facts /g) ?? []).length;
+  const expectedSnapshots = (fixtureSql.match(/INSERT INTO snapshots /g) ?? [])
+    .length;
+  await runChecked(
+    `the image restores the ${expectedFacts} approved facts`,
+    async () => {
+      const facts = await psql(
+        `SELECT count(*) FROM facts f
          JOIN fact_revisions fr ON fr.id=f.current_revision_id
          JOIN candidate_facts c ON c.id=fr.candidate_fact_id
          JOIN snapshots s ON s.id=c.source_snapshot_id
          JOIN sources src ON src.id=c.source_id
         WHERE f.status='approved' AND fr.status='approved'
           AND c.status='approved' AND c.synthetic=false`,
-    );
-    expect(facts === '1815', `expected 1815 approved facts, got ${facts}`);
-    const snapshots = await psql('SELECT count(*) FROM snapshots');
-    expect(
-      snapshots === '47',
-      `expected 47 fixture snapshots, got ${snapshots}`,
-    );
-  });
+      );
+      expect(
+        facts === String(expectedFacts),
+        `expected ${expectedFacts} approved facts, got ${facts}`,
+      );
+      const snapshots = await psql('SELECT count(*) FROM snapshots');
+      expect(
+        snapshots === String(expectedSnapshots),
+        `expected ${expectedSnapshots} fixture snapshots, got ${snapshots}`,
+      );
+    },
+  );
 
   await runChecked('the home page renders', async () => {
     const page = await get(`${webBase}/`);

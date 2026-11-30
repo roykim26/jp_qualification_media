@@ -135,8 +135,21 @@ try {
     );
     process.exitCode = 2;
   } else {
+    const sanitizedCiFixture = isSanitizedCiFixture(result.rows);
+    // The sanitized CI fixture strips real snapshot objects and review rows on
+    // purpose, so the provenance half can only fail there by construction. Those
+    // three issues must not turn a present fact into a coverage gap, otherwise a
+    // fixture-restored database reports gaps that the real database does not.
+    const sanitizationArtifacts = new Set([
+      'snapshot_not_real',
+      'final_review_not_approved',
+      'review_timestamp_missing',
+    ]);
     const facts = result.rows.map((row) => {
-      const verified = auditProvenanceRow(row).issues.length === 0;
+      const issues = auditProvenanceRow(row).issues;
+      const verified = sanitizedCiFixture
+        ? issues.every((issue) => sanitizationArtifacts.has(issue))
+        : issues.length === 0;
       return {
         qualificationSlug: row.qualification_slug,
         providerId: row.provider_id,
@@ -148,7 +161,10 @@ try {
         factKey: row.fact_key,
         sourceUrl: row.canonical_url,
         provenanceStatus: verified ? 'verified' : 'incomplete',
-        officialVerifiedAt: verified ? row.latest_review_at : undefined,
+        officialVerifiedAt: verified
+          ? (row.latest_review_at ??
+            (sanitizedCiFixture ? row.snapshot_retrieved_at : undefined))
+          : undefined,
       };
     });
     const coverageGaps = evaluateMvpCoverage(facts, examYear);
@@ -204,7 +220,6 @@ try {
       // exception is the sanitized CI fixture: its `ci://` object keys and
       // stripped review rows are artifacts of sanitization, not data
       // quality, so a provenance block there also downgrades to `warning`.
-      const sanitizedCiFixture = isSanitizedCiFixture(result.rows);
       // P1-04: an internal, explainable quality report. It never feeds the exit
       // code (the gate below keeps its decision #6 semantics); it exists so a
       // facts count is not mistaken for data quality.

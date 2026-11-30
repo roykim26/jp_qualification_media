@@ -38,10 +38,12 @@ assert.ok(
 const candidateColumns = sql
   .match(/INSERT INTO candidate_facts \(([^)]*)\) VALUES/)?.[1]
   ?.split(',');
-assert.ok(
-  candidateColumns?.includes('payment_method'),
-  'fixture lost the payment_method dimension column',
-);
+for (const dimension of ['payment_method', 'exam_session']) {
+  assert.ok(
+    candidateColumns?.includes(dimension),
+    `fixture lost the ${dimension} dimension column`,
+  );
+}
 for (const forbidden of [
   'local-reviewer',
   'AppData',
