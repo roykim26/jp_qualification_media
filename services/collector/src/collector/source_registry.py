@@ -26,6 +26,7 @@ from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
 from collector.it_passport import IT_PASSPORT_SOURCES
+from collector.kaigo import KAIGO_SOURCES
 from collector.kanri import KANRI_SOURCES
 from collector.kashikin import KASHIKIN_SOURCES
 from collector.mansion import MANSION_SOURCES
@@ -88,6 +89,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "kanri-gyomu-shuninsha", source["canonical_url"], "kanri", allowed_domain=source["allowed_domain"])
     for source_id, source in MANSION_SOURCES.items():
         add(source_id, "mansion-kanrishi", source["canonical_url"], "mansion", allowed_domain=source["allowed_domain"])
+    for source_id, source in KAIGO_SOURCES.items():
+        add(source_id, "kaigo-fukushishi", source["canonical_url"], "kaigo", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

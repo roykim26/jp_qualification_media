@@ -50,6 +50,11 @@
       "slug": "mansion-kanrishi",
       "expectedFacts": 21,
       "pageContains": "マンション管理士"
+    },
+    {
+      "slug": "kaigo-fukushishi",
+      "expectedFacts": 21,
+      "pageContains": "介護福祉士"
     }
   ]
 }

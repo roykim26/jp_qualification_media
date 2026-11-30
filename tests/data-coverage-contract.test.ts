@@ -39,6 +39,7 @@ describe('data coverage contract', () => {
       'chintai-kanrishi',
       'kanri-gyomu-shuninsha',
       'mansion-kanrishi',
+      'kaigo-fukushishi',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -248,6 +249,7 @@ describe('data coverage contract', () => {
       'chintai-kanrishi',
       'kanri-gyomu-shuninsha',
       'mansion-kanrishi',
+      'kaigo-fukushishi',
     ];
     for (const slug of launchedD2Slugs) {
       expect(launchSlugs).toContain(slug);

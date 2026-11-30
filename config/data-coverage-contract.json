@@ -928,6 +928,49 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "kaigo-fukushishi",
+      "requirements": [
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "question_count",
+            "question_format",
+            "exam_method",
+            "exam_subjects",
+            "exam_schedule",
+            "eligibility",
+            "venue_rule",
+            "result_date",
+            "passing_standard",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": ["exam_time"],
+          "requiredLevel": "not_applicable",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }
