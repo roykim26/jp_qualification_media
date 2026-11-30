@@ -6,10 +6,31 @@ const sql = await readFile(
   'utf8',
 );
 assert.match(sql, /^-- Generated sanitized CI fixture\./);
-assert.equal((sql.match(/INSERT INTO facts /g) ?? []).length, 1815);
-assert.equal((sql.match(/INSERT INTO candidate_facts /g) ?? []).length, 1815);
-assert.equal((sql.match(/INSERT INTO fact_revisions /g) ?? []).length, 1815);
-assert.equal((sql.match(/INSERT INTO snapshots /g) ?? []).length, 47);
+const factInserts = (sql.match(/INSERT INTO facts /g) ?? []).length;
+const candidateInserts = (sql.match(/INSERT INTO candidate_facts /g) ?? [])
+  .length;
+const revisionInserts = (sql.match(/INSERT INTO fact_revisions /g) ?? [])
+  .length;
+const snapshotInserts = (sql.match(/INSERT INTO snapshots /g) ?? []).length;
+// The fixture is generated from the database, so exact counts grow with each
+// qualification batch. Assert the structural invariants instead of pinning a
+// stale total: every fact has exactly one candidate and one revision, and the
+// fixture never shrinks below the P1 snapshot size.
+assert.equal(
+  candidateInserts,
+  factInserts,
+  'candidate_facts and facts counts diverged',
+);
+assert.equal(
+  revisionInserts,
+  factInserts,
+  'fact_revisions and facts counts diverged',
+);
+assert.ok(factInserts >= 1815, `fixture shrank to ${factInserts} facts`);
+assert.ok(
+  snapshotInserts >= 47,
+  `fixture shrank to ${snapshotInserts} snapshots`,
+);
 // The export must keep the payment_method dimension column. The concrete
 // values (convenience_store / pay_easy) were only carried by the two takken
 // payment_deadline_rule facts, superseded by owner decision 2026-11-26

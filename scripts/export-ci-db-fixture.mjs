@@ -30,14 +30,6 @@ const sqlString = (value) =>
     : `'${String(value).replaceAll("'", "''")}'`;
 const sqlJson = (value) => `${sqlString(JSON.stringify(value))}::jsonb`;
 const fixedTime = `'2026-01-01T00:00:00.000Z'::timestamptz`;
-const slugs = [
-  'takken',
-  'gyoseishoshi',
-  'it-passport',
-  'fundamental-it-engineer',
-  'bookkeeping',
-  'fp',
-];
 
 const client = new Client({
   connectionString: databaseUrl,
@@ -45,7 +37,11 @@ const client = new Client({
 });
 await client.connect();
 let candidates;
+let slugs;
 try {
+  slugs = (
+    await client.query('SELECT slug FROM qualifications ORDER BY slug')
+  ).rows.map((row) => row.slug);
   const pending = await client.query(
     `SELECT q.slug, count(1)::int count FROM candidate_facts c JOIN qualifications q ON q.id=c.qualification_id WHERE q.slug=ANY($1::text[]) AND c.status='pending_review' AND c.synthetic=false GROUP BY q.slug`,
     [slugs],
