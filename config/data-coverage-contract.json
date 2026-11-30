@@ -1016,6 +1016,323 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "hisho-kentei",
+      "requirements": [
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_rule",
+            "application_method",
+            "eligibility",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:1" }
+        },
+        {
+          "fields": [
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:1" }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hisho-kentei:1",
+            "examComponent": "written"
+          }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hisho-kentei:1",
+            "examComponent": "interview"
+          }
+        },
+        {
+          "fields": ["result_date"],
+          "requiredLevel": "not_applicable",
+          "dimensions": { "examLevelId": "hisho-kentei:1" }
+        },
+        {
+          "fields": ["question_count"],
+          "requiredLevel": "optional",
+          "dimensions": { "examLevelId": "hisho-kentei:1" }
+        },
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_rule",
+            "application_method",
+            "eligibility",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:pre-1" }
+        },
+        {
+          "fields": [
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard",
+            "result_date"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:pre-1" }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hisho-kentei:pre-1",
+            "examComponent": "written"
+          }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hisho-kentei:pre-1",
+            "examComponent": "interview"
+          }
+        },
+        {
+          "fields": ["question_count"],
+          "requiredLevel": "optional",
+          "dimensions": { "examLevelId": "hisho-kentei:pre-1" }
+        },
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_rule",
+            "application_method",
+            "eligibility",
+            "venue_rule",
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:2" }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "not_applicable",
+          "dimensions": { "examLevelId": "hisho-kentei:2" }
+        },
+        {
+          "fields": ["question_count"],
+          "requiredLevel": "optional",
+          "dimensions": { "examLevelId": "hisho-kentei:2" }
+        },
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_rule",
+            "application_method",
+            "eligibility",
+            "venue_rule",
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "hisho-kentei:3" }
+        },
+        {
+          "fields": ["exam_schedule"],
+          "requiredLevel": "not_applicable",
+          "dimensions": { "examLevelId": "hisho-kentei:3" }
+        },
+        {
+          "fields": ["question_count"],
+          "requiredLevel": "optional",
+          "dimensions": { "examLevelId": "hisho-kentei:3" }
+        },
+        {
+          "fields": ["examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "hisho-kentei:1" }
+        },
+        {
+          "fields": ["examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "hisho-kentei:pre-1" }
+        },
+        {
+          "fields": ["examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "hisho-kentei:2" }
+        },
+        {
+          "fields": ["examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "hisho-kentei:3" }
+        },
+        {
+          "fields": ["statistics_methodology"],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
+    },
+    {
+      "slug": "business-law-kentei",
+      "requirements": [
+        {
+          "fields": [
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "eligibility",
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "business-law-kentei:2" }
+        },
+        {
+          "fields": ["fee", "venue_rule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "business-law-kentei:2",
+            "deliveryMode": "ibt"
+          }
+        },
+        {
+          "fields": ["fee", "venue_rule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "business-law-kentei:2",
+            "deliveryMode": "cbt"
+          }
+        },
+        {
+          "fields": ["exam_date", "result_date", "question_count"],
+          "requiredLevel": "not_applicable",
+          "dimensions": { "examLevelId": "business-law-kentei:2" }
+        },
+        {
+          "fields": [
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "eligibility",
+            "exam_method",
+            "exam_time",
+            "question_format",
+            "passing_standard",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "business-law-kentei:3" }
+        },
+        {
+          "fields": ["fee", "venue_rule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "business-law-kentei:3",
+            "deliveryMode": "ibt"
+          }
+        },
+        {
+          "fields": ["fee", "venue_rule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "business-law-kentei:3",
+            "deliveryMode": "cbt"
+          }
+        },
+        {
+          "fields": ["exam_date", "result_date", "question_count"],
+          "requiredLevel": "not_applicable",
+          "dimensions": { "examLevelId": "business-law-kentei:3" }
+        },
+        {
+          "fields": [
+            "exam_date",
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "eligibility",
+            "exam_method",
+            "exam_time",
+            "question_count",
+            "question_format",
+            "passing_standard",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": { "examLevelId": "business-law-kentei:1" }
+        },
+        {
+          "fields": ["fee", "venue_rule"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "business-law-kentei:1",
+            "deliveryMode": "cbt"
+          }
+        },
+        {
+          "fields": ["applicants", "examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "business-law-kentei:1" }
+        },
+        {
+          "fields": ["applicants", "examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "business-law-kentei:2" }
+        },
+        {
+          "fields": ["applicants", "examinees", "passed", "pass_rate"],
+          "requiredLevel": "post_event",
+          "dimensions": { "examLevelId": "business-law-kentei:3" }
+        },
+        {
+          "fields": ["statistics_methodology"],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

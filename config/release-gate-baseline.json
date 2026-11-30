@@ -60,6 +60,16 @@
       "slug": "information-security-management",
       "expectedFacts": 17,
       "pageContains": "情報セキュリティマネジメント"
+    },
+    {
+      "slug": "hisho-kentei",
+      "expectedFacts": 69,
+      "pageContains": "秘書検定"
+    },
+    {
+      "slug": "business-law-kentei",
+      "expectedFacts": 53,
+      "pageContains": "ビジネス実務法務"
     }
   ]
 }

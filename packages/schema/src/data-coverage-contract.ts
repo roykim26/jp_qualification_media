@@ -13,6 +13,8 @@ const coverageQualificationSlugs = [
   'mansion-kanrishi',
   'kaigo-fukushishi',
   'information-security-management',
+  'hisho-kentei',
+  'business-law-kentei',
 ] as const;
 const coverageValueTypes = [
   'date',

@@ -83,6 +83,8 @@ export const launchSlugs = [
   'mansion-kanrishi',
   'kaigo-fukushishi',
   'information-security-management',
+  'hisho-kentei',
+  'business-law-kentei',
 ] as const;
 
 const statusLabels = {
@@ -180,6 +182,14 @@ const dimensionLabels: Record<string, string> = {
   'fp:1': '1級',
   'fp:2': '2級',
   'fp:3': '3級',
+  'hisho-kentei:1': '1級',
+  'hisho-kentei:pre-1': '準1級',
+  'hisho-kentei:2': '2級',
+  'hisho-kentei:3': '3級',
+  'business-law-kentei:1': '1級',
+  'business-law-kentei:2': '2級',
+  'business-law-kentei:3': '3級',
+  written: '筆記',
   'academic:basic': '学科（基礎）',
   'academic:applied': '学科（応用）',
   'practical:asset-design': '実技（資産設計提案業務）',

@@ -697,12 +697,16 @@ describe('data lifecycle semantics for D1 pre-check', () => {
   });
 
   it('never marks a qualification without a contract as verified', () => {
-    const qualification = launchQualifications.find(
-      (item) => item.slug === 'hisho-kentei',
-    )!;
+    const qualification = {
+      slug: 'unregistered-demo',
+      officialNameJa: '未登録デモ資格',
+      aliasesJa: [],
+      field: 'business',
+      category: 'private',
+    } as unknown as Parameters<typeof buildPublicQualificationView>[0];
     const view = buildPublicQualificationView(qualification, [
       {
-        qualificationSlug: 'hisho-kentei',
+        qualificationSlug: 'unregistered-demo',
         examLevelId: null,
         examYear: 2026,
         factKey: 'exam_date',
@@ -716,7 +720,7 @@ describe('data lifecycle semantics for D1 pre-check', () => {
         synthetic: false,
         verifiedAt: '2026-11-29T00:00:00.000Z',
       },
-    ]);
+    ] as unknown as Parameters<typeof buildPublicQualificationView>[1]);
     expect(view.status).toBe('partially_announced');
     expect(view.status).not.toBe('verified');
     expect(view.missingReasons['*']).toBe('not_collected');

@@ -12,7 +12,9 @@ from collector.capture_takken import (
 from collector.chintai import CHINTAI_SOURCES
 from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
+from collector.business_law import BUSINESS_LAW_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
+from collector.hisho import HISHO_SOURCES
 from collector.information_security import INFORMATION_SECURITY_SOURCES
 from collector.it_passport import IT_PASSPORT_SOURCES
 from collector.kaigo import KAIGO_SOURCES
@@ -34,6 +36,8 @@ def test_registry_covers_every_registered_url_source():
         | set(MANSION_SOURCES)
         | set(KAIGO_SOURCES)
         | set(INFORMATION_SECURITY_SOURCES)
+        | set(HISHO_SOURCES)
+        | set(BUSINESS_LAW_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)
