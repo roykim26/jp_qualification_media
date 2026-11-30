@@ -1,0 +1,143 @@
+# P2 发布前复核报告（release:check）
+
+- 日期：2026-11-30（Asia/Shanghai）
+- 分支：`main`，HEAD `3d5b965 docs(d3): add P2 D3 acceptance report for eight qualifications`
+- 性质：只读复核。未部署、未写生产库、未修改受控文件、未提交
+- 执行方式：按 `release:check` 的 11 步顺序逐条单独执行，记录退出码与完整日志（`&&` 串联会首个失败即中断，无法一次取得全量结果）
+
+## 1. 环境与前置状态
+
+| 项目           | 实测值                                                                     |
+| -------------- | -------------------------------------------------------------------------- |
+| 分支 / HEAD    | `main` / `3d5b965`                                                         |
+| 工作区未跟踪项 | `docs/p2/P2_RELEASE_PRECHECK_HANDOFF.md`、`docs/第二轮审计及迭代开发任务/` |
+| DB 容器        | `jpqm-pg18`，Up 2 days，`127.0.0.1:55432->5432/tcp`                        |
+| 迁移           | `schema_migrations` 52 条，最新 `0051_hoikushi_sources.sql`                |
+| 资格数量       | `qualifications` 22 行                                                     |
+| 运行时         | Node v24.14.0、Python 3.13.13、npm 11.9.0、pnpm 11.16.0（corepack）        |
+| `DATABASE_URL` | `postgresql://postgres@127.0.0.1:55432/qualification_media`                |
+| 端口复检       | 4191/3091 无监听，`verify:all` 自启服务已退出                              |
+
+## 2. 11 步逐项结果
+
+| #   | 步骤                  | 退出码 | 关键结果                                                                                                                                                                                          | 分类         |
+| --- | --------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ |
+| 1   | `format:check`        | 0 / 1  | 将未跟踪目录临时移出后退出 0（`All matched files use Prettier code style!`）；原始工作区退出 1，6 个未格式化文件全部位于 `docs/第二轮审计及迭代开发任务/`                                         | 既有环境例外 |
+| 2   | `lint`                | 0      | `eslint .` 无输出、无告警                                                                                                                                                                         | 通过         |
+| 3   | `typecheck`           | 0      | `tsc --noEmit` 无错误                                                                                                                                                                             | 通过         |
+| 4   | `test`                | 0      | 608 passed / 36 files（与 D3-8 基线一致）                                                                                                                                                         | 通过         |
+| 5   | `test:python`         | 0      | 322 passed（与基线一致）                                                                                                                                                                          | 通过         |
+| 6   | `build`               | 0      | `tsc -p tsconfig.json` 通过                                                                                                                                                                       | 通过         |
+| 7   | `test:verify-gate`    | 0      | 133 pass / 0 fail / 0 skipped（与基线一致）                                                                                                                                                       | 通过         |
+| 8   | `hygiene:check`       | 1      | `repo hygiene: 1 problem(s) in 471 tracked text file(s)`；唯一命中 `docs/p2/P2_BASELINE.md: machine path E:\自建程序`                                                                             | 既有环境例外 |
+| 9   | `verify:all`          | 1      | `status: blocked`，22 资格 21 通过；唯一失败 bookkeeping `approved official 869 below regression floor 1646`；D3 的 8 个资格全部 `passed: true`、`coverageGaps []`、5 页面 + `sitemap.xml` 均 200 | 既有环境例外 |
+| 10  | `db:verify-staleness` | 0      | `status: ok`，rows 1492、dueFacts 29、distinctTargets 29、`dimensionColumns` 6 项、`problems []`（本轮首次实测）                                                                                  | 通过         |
+| 11  | `audit:mvp`           | 1      | `status: blocked`；`approvedFacts 1492`、`coverageGaps 6`（全部 bookkeeping）、`knownGaps 1` / `newGaps 5`、`unverifiedFacts 0`、provenance `passed 1492/1492`、qualityScore 74.6                 | 既有环境例外 |
+
+测试 4/5/7/6 与 D3-8 已确认基线完全一致：608 / 322 / 133 / build 通过。`lint` 与 `db:verify-staleness` 为 D3 轮次未复跑项，本次实测均绿。
+
+## 3. D3-8 资格在 verify:all 中的结果
+
+| 资格                      | slug                              | 计算年 | approved 官方事实 | coverageGaps | 页面            |
+| ------------------------- | --------------------------------- | ------ | ----------------- | ------------ | --------------- |
+| 通関士                    | `tsukanshi`                       | 2026   | 20                | []           | 5 + sitemap 200 |
+| 情報処理安全確保支援士    | `information-security-specialist` | 2026   | 27                | []           | 5 + sitemap 200 |
+| 第二種電気工事士          | `electrician-second`              | 2026   | 18                | []           | 5 + sitemap 200 |
+| 第一種衛生管理者          | `health-supervisor-first`         | 2026   | 12                | []           | 5 + sitemap 200 |
+| 危険物取扱者（乙種第4類） | `kikenbutsu-otsu-4`               | 2026   | 14                | []           | 5 + sitemap 200 |
+| 2級土木施工管理技士       | `doboku-2`                        | 2026   | 19                | []           | 5 + sitemap 200 |
+| 2級建築施工管理技士       | `kenchiku-2`                      | 2026   | 19                | []           | 5 + sitemap 200 |
+| 保育士                    | `hoikushi`                        | 2026   | 16                | []           | 5 + sitemap 200 |
+
+事实数与 `docs/p2/P2_D3_ACCEPTANCE_REPORT.md` §2 登记值逐项一致，无漂移。
+
+## 4. 4 个已知项的分类结论
+
+### 4.1 `format:check` — 既有环境例外，非代码问题
+
+- 受控文件（跟踪范围内全部 `*.md`、`*.ts`、`*.json` 等）零格式问题。
+- 唯一失败面为按约定不提交、不格式化的 `docs/第二轮审计及迭代开发任务/` 下 6 个 md（`P0_FIX_TASK.md`、`P1_FIX_TASK.md`、`SHIKAKUCHECK_HANDOFF.md`、`SHIKAKUCHECK_P2_HANDOFF_V2.md`、`SHIKAKUCHECK_P2_IMPLEMENTATION_PLAN.md`、`SHIKAKUCHECK_P2_IMPLEMENTATION_PLAN_V2.md`、`SHIKAKUCHECK_SECOND_AUDIT_REPORT.md` 中的未格式化项）。
+- 该目录为未跟踪本地文件，干净检出/CI 不包含，故不构成发布风险；但本地执行 `release:check` 会在此步中断。
+
+### 4.2 `hygiene:check` — 既有环境例外，但属跟踪文件问题
+
+- 唯一命中：`docs/p2/P2_BASELINE.md` 含机器路径 `E:\自建程序`。
+- 该文件**已跟踪**，因此任何干净检出与 CI 都会同样失败，不是本机独有；与 D3 数据无关。
+- 放行前需在该文档中脱敏，或在 `scripts/repo-hygiene-allowlist.json` 增加 `windowsPath` 白名单（二者均需单独授权）。
+
+### 4.3 `verify:all` — 既有环境例外，非 D3 回归
+
+- 22 资格 21 通过；唯一失败为 bookkeeping 本机库 `approved official 869` 低于发布基线 `expectedFacts=1646`，同时触发 API 侧 `facts=869, regression floor=1646`。
+- bookkeeping 的 8 个页面与 sitemap 均返回 200，其 `coverageGaps []`；失败原因仅为本机库数据为缩减集。
+- D3 的 8 个资格全部通过，无 `errors` 项。
+
+### 4.4 `audit:mvp` — 既有环境例外，注意已知缺口基线登记不全
+
+- `newGaps=5`、`knownGaps=1`，合计 6 条，全部为 bookkeeping 2026 年缺口（`question_count`@level1-unified；`result_date`/`exam_subjects`/`exam_time`/`question_count`/`passing_standard`@level3-unified），`dimensionMismatchGaps=0`。
+- provenance `passed 1492/1492`、`blockedFacts 0`、`unverifiedFacts 0`，无未审核事实。
+- D3 资格缺口 0。
+- 需明确：已知缺口基线仅登记 6 条中的 1 条，软门禁据此把其余 5 条判为「新增」并按阻断处理。这是既有基线登记不全，不是本轮引入。
+
+## 5. 与 D3-8 基线的差异
+
+| 项目                  | D3-8 基线                     | 本次实测                      | 差异         |
+| --------------------- | ----------------------------- | ----------------------------- | ------------ |
+| `build`               | 通过                          | 通过                          | 无           |
+| `npm test`            | 608 passed                    | 608 passed / 36 files         | 无           |
+| `test:python`         | 322 passed                    | 322 passed                    | 无           |
+| `test:verify-gate`    | 133 passed                    | 133 passed / 0 fail           | 无           |
+| `typecheck`           | 通过                          | 通过                          | 无           |
+| `lint`                | 未单独复跑                    | 通过                          | 新增实测，绿 |
+| `db:verify-staleness` | 未单独复跑                    | `ok`、problems []             | 新增实测，绿 |
+| `verify:all`          | 21/22，bookkeeping 869 < 1646 | 21/22，同一失败               | 无           |
+| `audit:mvp`           | 6 条 bookkeeping 缺口         | 同 6 条，provenance 1492/1492 | 无           |
+| `hygiene:check`       | 1 件（P2_BASELINE.md）        | 1 件，同一文件                | 无           |
+| `format:check`        | 受控文件通过                  | 受控文件通过                  | 无           |
+
+结论：无任何回退，无新增缺口，D3 内容零回归。
+
+## 6. 发布建议：条件可发布
+
+11 步中 7 步直接通过（含全部代码门禁），4 步失败全部位于文档层或本机数据层，未出现 D3 数据或代码回归。但「例外」不计为通过，因此判定为**条件可发布**。
+
+放行条件（每项均需单独授权，本次未做任何改动）：
+
+1. `docs/p2/P2_BASELINE.md` 脱敏，或在 `scripts/repo-hygiene-allowlist.json` 增加 `windowsPath` 白名单——否则该门禁在发布流水线同样为红。
+2. 在目标发布库核对 bookkeeping 的 approved 官方事实数达到 1646；本机库 869 无法代表发布库。
+3. 对 6 条 bookkeeping 缺口作出决定：补齐数据，或将其中 5 条登记进已知缺口基线（属基线变更，须单独批准）。
+
+若以上按既有预期处置，则代码与 D3 数据可发布；若要求全部门禁零红才放行，当前状态为阻塞。
+
+## 7. 遗留项
+
+1. `hygiene:check` 命中已跟踪文档 `docs/p2/P2_BASELINE.md`，属长期未清理项，建议发布前完成最小改动。
+2. `audit:mvp` 已知缺口基线登记不全（1/6），使软门禁退化为硬阻断，建议评估是否补登基线。
+3. `verify:all` 的 bookkeeping 回归下限依赖完整数据集，本地库无法代表发布库，需在目标环境复核。
+4. `format:check` 在包含未跟踪审计目录的本地工作区必然失败，属约定行为；如需本地全绿，应先移出该目录再执行。
+5. `audit:mvp` 的 `qualityScore` 为 74.6，主要由 bookkeeping 缺口与缺失字段拉低，非 D3 资格所致。
+
+## 8. 证据与日志
+
+完整 stdout/stderr 已逐条落盘，路径 `%TEMP%\p2-release-check\`（本次执行机为 `C:\Users\jinlo\AppData\Local\Temp\p2-release-check\`）：
+
+| 文件                                     | 内容                              |
+| ---------------------------------------- | --------------------------------- |
+| `01-format-check.log`                    | 移出未跟踪目录后的 format:check   |
+| `01b-format-check-with-untracked.log`    | 原始工作区的 format:check（红）   |
+| `02-lint.log`                            | lint                              |
+| `03-typecheck.log`                       | typecheck                         |
+| `04-test.log`                            | vitest 全量                       |
+| `05-test-python.log`                     | pytest 全量                       |
+| `06-build.log`                           | build                             |
+| `07-verify-gate.log`                     | node --test 门禁单测              |
+| `08-hygiene.log`                         | repo hygiene                      |
+| `09-verify-all.log`                      | 22 资格端到端 JSON                |
+| `10-db-verify-staleness.log`             | 陈旧度查询校验                    |
+| `11-audit-mvp.log` / `11-audit-mvp.json` | MVP 审计全量输出（含 provenance） |
+
+## 9. 操作边界确认
+
+- 未部署、未 push、未提交
+- 未写生产库；仅对本机 `jpqm-pg18` 执行只读查询与巡检脚本
+- 未修改 `docs/p2/P2_BASELINE.md`、`scripts/repo-hygiene-allowlist.json`、任何基线或数据库
+- 复核结束后未跟踪审计目录已原样还原；工作区状态与执行前一致（仅两个既有未跟踪项）
