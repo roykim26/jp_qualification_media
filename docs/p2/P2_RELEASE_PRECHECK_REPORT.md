@@ -196,3 +196,23 @@
 - 11 步中除 `format:check`（仅受未跟踪目录影响）外，其余 10 步均已通过。
 - §6 的放行条件 2、3 在本地库层面闭合：bookkeeping 事实量达到 1646，缺口仅剩 1 条既有 known gap；生产库的 1646 事实量仍需在目标环境复核（本机数据不能替代生产核对）。
 - 发布建议由「条件可发布」上调为「可发布（本地证据层面）」，剩余前置仅为目标环境复核与部署授权。
+
+### 11.5 受控 release:check 最终全绿
+
+按 `release:check` 的 11 步顺序逐条执行（临时移出未跟踪目录，执行后原样还原），全部以退出码 0 结束。
+
+| #   | 步骤                  | 退出码 | 关键读数                                                                                                    |
+| --- | --------------------- | ------ | ----------------------------------------------------------------------------------------------------------- |
+| 1   | `format:check`        | 0      | `All matched files use Prettier code style`                                                                 |
+| 2   | `lint`                | 0      | 无告警                                                                                                      |
+| 3   | `typecheck`           | 0      | 无错误                                                                                                      |
+| 4   | `test`                | 0      | 608 passed / 36 files                                                                                       |
+| 5   | `test:python`         | 0      | 322 passed                                                                                                  |
+| 6   | `build`               | 0      | 通过                                                                                                        |
+| 7   | `test:verify-gate`    | 0      | 133 pass / 0 fail                                                                                           |
+| 8   | `hygiene:check`       | 0      | 472 tracked text files clean，12 skipped，13 allowlisted                                                    |
+| 9   | `verify:all`          | 0      | passed 22 / failed 0                                                                                        |
+| 10  | `db:verify-staleness` | 0      | `ok`、`problems []`                                                                                         |
+| 11  | `audit:mvp`           | 0      | `warning`、缺口 1（既有 bookkeeping:1 `question_count`）、`newGaps 0`、provenance 2269/2269、`unverified 0` |
+
+说明：`audit:mvp` 的 `warning` 是软门禁对既有 known gap 的设计行为，退出码为 0，不构成失败；本次无任何「本次引入」的失败项或环境例外。日志保存在执行机 `%TEMP%\p2-release-check\release-final\`。
