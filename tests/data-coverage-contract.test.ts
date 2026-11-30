@@ -44,6 +44,7 @@ describe('data coverage contract', () => {
       'hisho-kentei',
       'business-law-kentei',
       'tsukanshi',
+      'information-security-specialist',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -290,6 +291,38 @@ describe('data coverage contract', () => {
         category: 'national',
       }).field,
     ).toBe('care');
+  });
+
+  it('launches the D3 information-security-specialist with component coverage', async () => {
+    const contract = await loadContract();
+    const slug = 'information-security-specialist';
+    const contractSlugs = new Set<string>(
+      contract.qualifications.map((item) => item.slug),
+    );
+    expect(qualificationSlugs).toContain(slug);
+    expect(launchQualifications.map((item) => item.slug)).toContain(slug);
+    expect(launchSlugs).toContain(slug);
+    expect(contractSlugs.has(slug)).toBe(true);
+    const requirements = contract.qualifications.find(
+      (item) => item.slug === slug,
+    )?.requirements;
+    expect(requirements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: ['a1', 'a2', 'b'],
+          },
+          fields: expect.arrayContaining([
+            'exam_time',
+            'question_count',
+            'question_format',
+            'passing_standard',
+          ]),
+        }),
+      ]),
+    );
   });
 
   it('rejects unknown fields and missing dimensional launch coverage', async () => {

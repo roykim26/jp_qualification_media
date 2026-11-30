@@ -1372,6 +1372,53 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "information-security-specialist",
+      "requirements": [
+        {
+          "fields": [
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "eligibility",
+            "venue_rule",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "exam_time",
+            "question_count",
+            "question_format",
+            "passing_standard"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "information-security-specialist:single",
+            "examComponent": ["a1", "a2", "b"]
+          }
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

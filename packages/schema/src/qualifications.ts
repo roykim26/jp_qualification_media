@@ -111,6 +111,13 @@ export const launchQualifications: Qualification[] = [
     field: 'business',
     category: 'national',
   },
+  {
+    slug: 'information-security-specialist',
+    officialNameJa: '情報処理安全確保支援士',
+    aliasesJa: ['情報処理安全確保支援士試験', '登録セキスペ', 'セキスぺ', 'SC'],
+    field: 'it',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

@@ -86,6 +86,7 @@ export const launchSlugs = [
   'hisho-kentei',
   'business-law-kentei',
   'tsukanshi',
+  'information-security-specialist',
 ] as const;
 
 const statusLabels = {
@@ -710,6 +711,33 @@ const officialSourcesBySlug: Record<
       name: '第60回通関士試験の結果',
       url: 'https://www.customs.go.jp/tsukanshi/60_shiken/60shiken_kekka.pdf',
       scope: '受験者数・合格者数、合格基準の公式結果',
+    },
+  ],
+  'information-security-specialist': [
+    {
+      name: 'IPA 情報処理安全確保支援士試験',
+      url: 'https://www.ipa.go.jp/shiken/kubun/sc.html',
+      scope: '試験時間・出題形式・出題数、CBT方式の公式概要',
+    },
+    {
+      name: '令和8年度 申込受付期間・試験実施期間',
+      url: 'https://www.ipa.go.jp/shiken/2026/ap_koudo_sc_kikan.html',
+      scope: '後期の申込受付、科目A群・科目Bの実施期間、合格発表予定',
+    },
+    {
+      name: '試験要綱（合格基準・配点）',
+      url: 'https://www.ipa.go.jp/shiken/syllabus/rcu1hd00000141gq-att/youkou_ver5_6.pdf',
+      scope: '科目A-1・科目A-2・科目Bの配点と基準点',
+    },
+    {
+      name: 'スケジュール・受験手数料',
+      url: 'https://www.ipa.go.jp/shiken/mousikomi/schedule.html',
+      scope: '受験手数料7,500円（非課税）と試験日程',
+    },
+    {
+      name: '令和7年度秋期 合格発表',
+      url: 'https://www.ipa.go.jp/news/2025/shiken_20251225.html',
+      scope: '応募者数・受験者数・合格者数・合格率の公式統計',
     },
   ],
 };

@@ -75,6 +75,11 @@
       "slug": "tsukanshi",
       "expectedFacts": 20,
       "pageContains": "通関士"
+    },
+    {
+      "slug": "information-security-specialist",
+      "expectedFacts": 27,
+      "pageContains": "情報処理安全確保支援士"
     }
   ]
 }
