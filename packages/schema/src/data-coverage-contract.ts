@@ -22,6 +22,7 @@ const coverageQualificationSlugs = [
   'kikenbutsu-otsu-4',
   'doboku-2',
   'kenchiku-2',
+  'hoikushi',
 ] as const;
 const coverageValueTypes = [
   'date',

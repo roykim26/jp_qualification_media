@@ -28,6 +28,7 @@ from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
 from collector.hisho import HISHO_SOURCES
+from collector.hoikushi import HOIKUSHI_SOURCES
 from collector.electrician_second import ELECTRICIAN_SECOND_SOURCES
 from collector.health_supervisor_first import HEALTH_SUPERVISOR_FIRST_SOURCES
 from collector.information_security import INFORMATION_SECURITY_SOURCES
@@ -123,6 +124,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "doboku-2", source["canonical_url"], "doboku-2", allowed_domain=source["allowed_domain"])
     for source_id, source in KENCHIKU_2_SOURCES.items():
         add(source_id, "kenchiku-2", source["canonical_url"], "kenchiku-2", allowed_domain=source["allowed_domain"])
+    for source_id, source in HOIKUSHI_SOURCES.items():
+        add(source_id, "hoikushi", source["canonical_url"], "hoikushi", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

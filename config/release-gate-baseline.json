@@ -105,6 +105,11 @@
       "slug": "kenchiku-2",
       "expectedFacts": 19,
       "pageContains": "2級建築施工管理技士"
+    },
+    {
+      "slug": "hoikushi",
+      "expectedFacts": 16,
+      "pageContains": "保育士"
     }
   ]
 }

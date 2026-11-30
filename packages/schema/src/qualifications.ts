@@ -153,6 +153,13 @@ export const launchQualifications: Qualification[] = [
     field: 'construction',
     category: 'national',
   },
+  {
+    slug: 'hoikushi',
+    officialNameJa: '保育士',
+    aliasesJa: ['保育士試験', '保育士資格'],
+    field: 'care',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

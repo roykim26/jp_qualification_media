@@ -92,6 +92,7 @@ export const launchSlugs = [
   'kikenbutsu-otsu-4',
   'doboku-2',
   'kenchiku-2',
+  'hoikushi',
 ] as const;
 
 const statusLabels = {
@@ -858,6 +859,43 @@ const officialSourcesBySlug: Record<
       name: '新受検資格 第二次検定の手引',
       url: 'https://www.fcip-shiken.jp/pdf/new-qualification-apply-2nd.pdf',
       scope: '第二次検定の新受検資格（実務経験年数）',
+    },
+  ],
+  hoikushi: [
+    {
+      name: '保育士試験を受ける方へ',
+      url: 'https://hoyokyo.or.jp/exam/?code=052154',
+      scope: '令和8年後期の試験日程・受験申請期間',
+    },
+    {
+      name: '試験日程・科目（後期）',
+      url: 'https://hoyokyo.or.jp/exam/schedule02.html',
+      scope: '筆記9科目・各科目60%、実技3分野から2分野選択',
+    },
+    {
+      name: '受験手数料の決済方法',
+      url: 'https://hoyokyo.or.jp/exam/Howto-payment.html',
+      scope: '受験手数料12,700円と事務手数料',
+    },
+    {
+      name: '試験結果（後期）',
+      url: 'https://hoyokyo.or.jp/exam/result02.html',
+      scope: '筆記結果 2026-11-30／実技結果 2027-01-12',
+    },
+    {
+      name: '受験資格詳細',
+      url: 'https://hoyokyo.or.jp/exam/qualify/detail.html',
+      scope: '学歴・実務経験・知事認定を含む受験資格',
+    },
+    {
+      name: '試験会場について',
+      url: 'https://hoyokyo.or.jp/exam/guidance/venue.html',
+      scope: '筆記・実技とも同一都道府県、申請後の変更不可',
+    },
+    {
+      name: '筆記試験（後期）概要',
+      url: 'https://hoyokyo.or.jp/exam/guidance/writtenexam2.html',
+      scope: 'マークシート方式・科目別合格基準',
     },
   ],
 };

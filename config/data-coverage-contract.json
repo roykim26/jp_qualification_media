@@ -1699,6 +1699,64 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "hoikushi",
+      "requirements": [
+        {
+          "fields": [
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "eligibility",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "exam_schedule",
+            "exam_method",
+            "exam_subjects",
+            "passing_standard",
+            "result_date"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hoikushi:single",
+            "examComponent": "written"
+          }
+        },
+        {
+          "fields": [
+            "exam_date",
+            "exam_method",
+            "exam_subjects",
+            "passing_standard",
+            "result_date"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "hoikushi:single",
+            "examComponent": "practical"
+          }
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }
