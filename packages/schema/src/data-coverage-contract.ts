@@ -21,6 +21,7 @@ const coverageQualificationSlugs = [
   'health-supervisor-first',
   'kikenbutsu-otsu-4',
   'doboku-2',
+  'kenchiku-2',
 ] as const;
 const coverageValueTypes = [
   'date',

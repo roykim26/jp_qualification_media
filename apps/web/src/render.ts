@@ -91,6 +91,7 @@ export const launchSlugs = [
   'health-supervisor-first',
   'kikenbutsu-otsu-4',
   'doboku-2',
+  'kenchiku-2',
 ] as const;
 
 const statusLabels = {
@@ -825,6 +826,38 @@ const officialSourcesBySlug: Record<
       name: '令和8年度技術検定の合格基準',
       url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002046710.pdf',
       scope: '二級土木 第一次検定 45問中27問以上正解',
+    },
+  ],
+  'kenchiku-2': [
+    {
+      name: '2級建築施工管理技術検定 実施案内',
+      url: 'https://www.fcip-shiken.jp/ken2/',
+      scope: '試験日・申込受付期間・試験地・受検手数料・合格発表日',
+    },
+    {
+      name: '令和8年度 第一次検定 受検の手引',
+      url: 'https://www.fcip-shiken.jp/pdf/r08_2K_1jik_tebiki.pdf',
+      scope: '第一次検定の科目・解答形式・合格基準',
+    },
+    {
+      name: '令和8年度 第二次検定 受検の手引',
+      url: 'https://www.fcip-shiken.jp/pdf/r08_2K_2ji_tebiki.pdf',
+      scope: '第二次検定の種別・四肢択一＋記述・合格基準',
+    },
+    {
+      name: '令和8年度 第一次検定（後期）試験問題',
+      url: 'https://www.fcip-shiken.jp/pdf/r08_2kg_mondai.pdf',
+      scope: '試験時間150分・必須22問・選択18問・合計40問',
+    },
+    {
+      name: '令和8年度 第二次検定 試験問題',
+      url: 'https://www.fcip-shiken.jp/pdf/r08_2kj_mondai.pdf',
+      scope: '試験時間120分（14:15～16:15）',
+    },
+    {
+      name: '新受検資格 第二次検定の手引',
+      url: 'https://www.fcip-shiken.jp/pdf/new-qualification-apply-2nd.pdf',
+      scope: '第二次検定の新受検資格（実務経験年数）',
     },
   ],
 };

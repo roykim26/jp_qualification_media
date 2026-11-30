@@ -1638,6 +1638,67 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "kenchiku-2",
+      "requirements": [
+        {
+          "fields": [
+            "exam_date",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "venue_rule",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "exam_time",
+            "question_count",
+            "exam_method",
+            "exam_subjects",
+            "eligibility",
+            "passing_standard",
+            "result_date"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "kenchiku-2:single",
+            "examComponent": "first"
+          }
+        },
+        {
+          "fields": [
+            "exam_time",
+            "exam_method",
+            "exam_subjects",
+            "eligibility",
+            "passing_standard",
+            "result_date"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "kenchiku-2:single",
+            "examComponent": "second"
+          }
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

@@ -38,6 +38,7 @@ from collector.it_passport import IT_PASSPORT_SOURCES
 from collector.kaigo import KAIGO_SOURCES
 from collector.kanri import KANRI_SOURCES
 from collector.kashikin import KASHIKIN_SOURCES
+from collector.kenchiku_2 import KENCHIKU_2_SOURCES
 from collector.kikenbutsu_otsu4 import KIKENBUTSU_OTSU4_SOURCES
 from collector.mansion import MANSION_SOURCES
 from collector.takken import TAKKEN_SOURCE
@@ -120,6 +121,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "kikenbutsu-otsu-4", source["canonical_url"], "kikenbutsu-otsu-4", allowed_domain=source["allowed_domain"])
     for source_id, source in DOBOKU_2_SOURCES.items():
         add(source_id, "doboku-2", source["canonical_url"], "doboku-2", allowed_domain=source["allowed_domain"])
+    for source_id, source in KENCHIKU_2_SOURCES.items():
+        add(source_id, "kenchiku-2", source["canonical_url"], "kenchiku-2", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

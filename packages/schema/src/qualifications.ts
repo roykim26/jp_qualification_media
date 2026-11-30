@@ -146,6 +146,13 @@ export const launchQualifications: Qualification[] = [
     field: 'construction',
     category: 'national',
   },
+  {
+    slug: 'kenchiku-2',
+    officialNameJa: '2級建築施工管理技士',
+    aliasesJa: ['2級建築施工管理技術検定', '建築2級', '2級建築'],
+    field: 'construction',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

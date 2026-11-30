@@ -49,6 +49,7 @@ describe('data coverage contract', () => {
       'health-supervisor-first',
       'kikenbutsu-otsu-4',
       'doboku-2',
+      'kenchiku-2',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -514,6 +515,76 @@ describe('data coverage contract', () => {
       qualificationSchema.parse({
         slug,
         officialNameJa: '2級土木施工管理技士',
+        aliasesJa: [],
+        field: 'construction',
+        category: 'national',
+      }).field,
+    ).toBe('construction');
+  });
+
+  it('launches the D3 kenchiku-2 with first and second component coverage', async () => {
+    const contract = await loadContract();
+    const slug = 'kenchiku-2';
+    const contractSlugs = new Set<string>(
+      contract.qualifications.map((item) => item.slug),
+    );
+    expect(qualificationSlugs).toContain(slug);
+    expect(launchQualifications.map((item) => item.slug)).toContain(slug);
+    expect(launchSlugs).toContain(slug);
+    expect(contractSlugs.has(slug)).toBe(true);
+    const requirements =
+      contract.qualifications.find((item) => item.slug === slug)
+        ?.requirements ?? [];
+    expect(requirements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {},
+          fields: expect.arrayContaining([
+            'exam_date',
+            'application_open',
+            'application_deadline',
+            'fee',
+            'venue_rule',
+          ]),
+        }),
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: 'first',
+          },
+          fields: expect.arrayContaining([
+            'exam_time',
+            'question_count',
+            'exam_method',
+            'exam_subjects',
+            'eligibility',
+            'passing_standard',
+            'result_date',
+          ]),
+        }),
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: 'second',
+          },
+          fields: expect.arrayContaining([
+            'exam_time',
+            'exam_method',
+            'exam_subjects',
+            'eligibility',
+            'passing_standard',
+            'result_date',
+          ]),
+        }),
+      ]),
+    );
+    expect(
+      qualificationSchema.parse({
+        slug,
+        officialNameJa: '2級建築施工管理技士',
         aliasesJa: [],
         field: 'construction',
         category: 'national',
