@@ -1333,6 +1333,45 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "tsukanshi",
+      "requirements": [
+        {
+          "fields": [
+            "exam_date",
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "exam_time",
+            "question_count",
+            "question_format",
+            "eligibility",
+            "venue_rule",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "passing_standard",
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

@@ -34,6 +34,7 @@ from collector.kanri import KANRI_SOURCES
 from collector.kashikin import KASHIKIN_SOURCES
 from collector.mansion import MANSION_SOURCES
 from collector.takken import TAKKEN_SOURCE
+from collector.tsukanshi import TSUKANSHI_SOURCES
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "hisho-kentei", source["canonical_url"], "hisho", allowed_domain=source["allowed_domain"])
     for source_id, source in BUSINESS_LAW_SOURCES.items():
         add(source_id, "business-law-kentei", source["canonical_url"], "business-law", allowed_domain=source["allowed_domain"])
+    for source_id, source in TSUKANSHI_SOURCES.items():
+        add(source_id, "tsukanshi", source["canonical_url"], "tsukanshi", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

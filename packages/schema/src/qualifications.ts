@@ -104,6 +104,13 @@ export const launchQualifications: Qualification[] = [
     field: 'business',
     category: 'private',
   },
+  {
+    slug: 'tsukanshi',
+    officialNameJa: '通関士',
+    aliasesJa: ['通関士試験'],
+    field: 'business',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

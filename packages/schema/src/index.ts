@@ -24,6 +24,7 @@ export const qualificationSlugs = [
   'kaigo-fukushishi',
   'hisho-kentei',
   'business-law-kentei',
+  'tsukanshi',
 ] as const;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 

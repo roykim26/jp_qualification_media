@@ -23,6 +23,7 @@ from collector.kashikin import KASHIKIN_SOURCES
 from collector.mansion import MANSION_SOURCES
 from collector.source_registry import build_registry, registry_json
 from collector.takken import TAKKEN_SOURCE
+from collector.tsukanshi import TSUKANSHI_SOURCES
 
 
 def test_registry_covers_every_registered_url_source():
@@ -38,6 +39,7 @@ def test_registry_covers_every_registered_url_source():
         | set(INFORMATION_SECURITY_SOURCES)
         | set(HISHO_SOURCES)
         | set(BUSINESS_LAW_SOURCES)
+        | set(TSUKANSHI_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)

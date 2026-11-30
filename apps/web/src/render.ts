@@ -85,6 +85,7 @@ export const launchSlugs = [
   'information-security-management',
   'hisho-kentei',
   'business-law-kentei',
+  'tsukanshi',
 ] as const;
 
 const statusLabels = {
@@ -692,6 +693,23 @@ const officialSourcesBySlug: Record<
       name: '試験の結果について',
       url: 'https://www.j-fsa.or.jp/chief/qualifying_exam/result.php',
       scope: '第1回から第20回までの試験日・合格日と公式結果',
+    },
+  ],
+  tsukanshi: [
+    {
+      name: '税関 通関士試験',
+      url: 'https://www.customs.go.jp/tsukanshi/60_shiken.htm',
+      scope: '第60回通関士試験の日程、受験案内、結果の公式入口',
+    },
+    {
+      name: '第60回通関士試験受験案内',
+      url: 'https://www.customs.go.jp/tsukanshi/60_shiken/60_annai.pdf',
+      scope: '受験資格、試験科目・時間、出題形式、受験手数料',
+    },
+    {
+      name: '第60回通関士試験の結果',
+      url: 'https://www.customs.go.jp/tsukanshi/60_shiken/60shiken_kekka.pdf',
+      scope: '受験者数・合格者数、合格基準の公式結果',
     },
   ],
 };

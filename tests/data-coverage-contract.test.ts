@@ -43,6 +43,7 @@ describe('data coverage contract', () => {
       'information-security-management',
       'hisho-kentei',
       'business-law-kentei',
+      'tsukanshi',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -240,6 +241,7 @@ describe('data coverage contract', () => {
       'kaigo-fukushishi',
       'hisho-kentei',
       'business-law-kentei',
+      'tsukanshi',
     ];
 
     expect(qualificationSlugs).toEqual(expect.arrayContaining(d2Slugs));
@@ -256,6 +258,7 @@ describe('data coverage contract', () => {
       'information-security-management',
       'hisho-kentei',
       'business-law-kentei',
+      'tsukanshi',
     ];
     for (const slug of launchedD2Slugs) {
       expect(launchSlugs).toContain(slug);

@@ -15,6 +15,7 @@ const coverageQualificationSlugs = [
   'information-security-management',
   'hisho-kentei',
   'business-law-kentei',
+  'tsukanshi',
 ] as const;
 const coverageValueTypes = [
   'date',
