@@ -29,7 +29,7 @@
 | 5   | `test:python`         | 0      | 322 passed（与基线一致）                                                                                                                                                                          | 通过         |
 | 6   | `build`               | 0      | `tsc -p tsconfig.json` 通过                                                                                                                                                                       | 通过         |
 | 7   | `test:verify-gate`    | 0      | 133 pass / 0 fail / 0 skipped（与基线一致）                                                                                                                                                       | 通过         |
-| 8   | `hygiene:check`       | 1      | `repo hygiene: 1 problem(s) in 471 tracked text file(s)`；唯一命中 `docs/p2/P2_BASELINE.md: machine path E:\自建程序`                                                                             | 既有环境例外 |
+| 8   | `hygiene:check`       | 1      | `repo hygiene: 1 problem(s) in 471 tracked text file(s)`；唯一命中 `docs/p2/P2_BASELINE.md` 中的本机仓库根绝对路径（已脱敏，见 §4.2）                                                             | 既有环境例外 |
 | 9   | `verify:all`          | 1      | `status: blocked`，22 资格 21 通过；唯一失败 bookkeeping `approved official 869 below regression floor 1646`；D3 的 8 个资格全部 `passed: true`、`coverageGaps []`、5 页面 + `sitemap.xml` 均 200 | 既有环境例外 |
 | 10  | `db:verify-staleness` | 0      | `status: ok`，rows 1492、dueFacts 29、distinctTargets 29、`dimensionColumns` 6 项、`problems []`（本轮首次实测）                                                                                  | 通过         |
 | 11  | `audit:mvp`           | 1      | `status: blocked`；`approvedFacts 1492`、`coverageGaps 6`（全部 bookkeeping）、`knownGaps 1` / `newGaps 5`、`unverifiedFacts 0`、provenance `passed 1492/1492`、qualityScore 74.6                 | 既有环境例外 |
@@ -61,7 +61,7 @@
 
 ### 4.2 `hygiene:check` — 既有环境例外，但属跟踪文件问题
 
-- 唯一命中：`docs/p2/P2_BASELINE.md` 含机器路径 `E:\自建程序`。
+- 唯一命中：`docs/p2/P2_BASELINE.md` 含本机仓库根绝对路径（盘符路径）。
 - 该文件**已跟踪**，因此任何干净检出与 CI 都会同样失败，不是本机独有；与 D3 数据无关。
 - 放行前需在该文档中脱敏，或在 `scripts/repo-hygiene-allowlist.json` 增加 `windowsPath` 白名单（二者均需单独授权）。
 
@@ -118,7 +118,7 @@
 
 ## 8. 证据与日志
 
-完整 stdout/stderr 已逐条落盘，路径 `%TEMP%\p2-release-check\`（本次执行机为 `C:\Users\jinlo\AppData\Local\Temp\p2-release-check\`）：
+完整 stdout/stderr 已逐条落盘，路径为执行机的临时目录 `%TEMP%\p2-release-check\`：
 
 | 文件                                     | 内容                              |
 | ---------------------------------------- | --------------------------------- |
@@ -139,5 +139,18 @@
 
 - 未部署、未 push、未提交
 - 未写生产库；仅对本机 `jpqm-pg18` 执行只读查询与巡检脚本
-- 未修改 `docs/p2/P2_BASELINE.md`、`scripts/repo-hygiene-allowlist.json`、任何基线或数据库
+- 未修改 `docs/p2/P2_BASELINE.md`、`scripts/repo-hygiene-allowlist.json`、任何基线或数据库（复核执行期间；复核结束后的脱敏处理见 §10）
 - 复核结束后未跟踪审计目录已原样还原；工作区状态与执行前一致（仅两个既有未跟踪项）
+
+## 10. 复核后的脱敏处理（经授权另行执行）
+
+复核结论落盘后，按「先处理最小改动项」的建议对 `hygiene:check` 唯一命中做了处理，未改动 allowlist、未改动任何数据基线：
+
+| 项目             | 处理                                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `P2_BASELINE.md` | 将「仓库根」一行的本机绝对路径替换为仓库名 + 「本机检出路径已脱敏」，其余内容未动                                                                               |
+| 本报告           | 同步删除正文中的本机绝对路径写法，改为不含盘符的描述                                                                                                            |
+| 门禁复跑         | `format:check`（受控文件）通过；`hygiene:check` 由「1 problem」转为 `repo hygiene: 472 tracked text file(s) clean, 12 skipped, 13 allowlisted hit(s)`，退出码 0 |
+| 未改动           | `scripts/repo-hygiene-allowlist.json`、`P2_BASELINE.md` 以外的任何基线、数据库、代码                                                                            |
+
+因此 §2 第 8 步的红色结果与 §6 放行条件 1 已在复核后闭合；`verify:all`（bookkeeping 869 < 1646）与 `audit:mvp`（6 条 bookkeeping 缺口）不受影响，仍为待决策遗留项。

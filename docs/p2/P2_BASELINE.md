@@ -16,7 +16,7 @@
 
 | 项目         | 值                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 仓库根       | `E:\自建程序\jp_qualification_media`                                                                                                  |
+| 仓库根       | `jp_qualification_media`（本机检出路径已脱敏）                                                                                        |
 | 当前分支     | `main`                                                                                                                                |
 | HEAD         | `3317c96` fix(gate): honor only-when-published coverage and close IT Passport FAQ gaps                                                |
 | origin/main  | `3317c96`（`git ls-remote` 现取）                                                                                                     |
