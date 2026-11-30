@@ -10,6 +10,7 @@ const coverageQualificationSlugs = [
   'kashikin-shuninsha',
   'chintai-kanrishi',
   'kanri-gyomu-shuninsha',
+  'mansion-kanrishi',
 ] as const;
 const coverageValueTypes = [
   'date',

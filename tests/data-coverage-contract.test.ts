@@ -38,6 +38,7 @@ describe('data coverage contract', () => {
       'kashikin-shuninsha',
       'chintai-kanrishi',
       'kanri-gyomu-shuninsha',
+      'mansion-kanrishi',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -243,7 +244,11 @@ describe('data coverage contract', () => {
     );
     // D2-A and D2-A-2 have landed. The remaining D2 slugs stay unlaunched
     // until their approved facts and contract entries can be added together.
-    const launchedD2Slugs = ['chintai-kanrishi', 'kanri-gyomu-shuninsha'];
+    const launchedD2Slugs = [
+      'chintai-kanrishi',
+      'kanri-gyomu-shuninsha',
+      'mansion-kanrishi',
+    ];
     for (const slug of launchedD2Slugs) {
       expect(launchSlugs).toContain(slug);
       expect(contractSlugs.has(slug)).toBe(true);

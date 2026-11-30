@@ -45,6 +45,11 @@
       "slug": "kanri-gyomu-shuninsha",
       "expectedFacts": 21,
       "pageContains": "管理業務主任者"
+    },
+    {
+      "slug": "mansion-kanrishi",
+      "expectedFacts": 21,
+      "pageContains": "マンション管理士"
     }
   ]
 }

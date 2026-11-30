@@ -16,6 +16,7 @@ from collector.gyoseishoshi import GYoseishoshi_SOURCES
 from collector.it_passport import IT_PASSPORT_SOURCES
 from collector.kanri import KANRI_SOURCES
 from collector.kashikin import KASHIKIN_SOURCES
+from collector.mansion import MANSION_SOURCES
 from collector.source_registry import build_registry, registry_json
 from collector.takken import TAKKEN_SOURCE
 
@@ -28,6 +29,7 @@ def test_registry_covers_every_registered_url_source():
         | set(KASHIKIN_SOURCES)
         | set(CHINTAI_SOURCES)
         | set(KANRI_SOURCES)
+        | set(MANSION_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)

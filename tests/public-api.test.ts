@@ -698,11 +698,11 @@ describe('data lifecycle semantics for D1 pre-check', () => {
 
   it('never marks a qualification without a contract as verified', () => {
     const qualification = launchQualifications.find(
-      (item) => item.slug === 'mansion-kanrishi',
+      (item) => item.slug === 'kaigo-fukushishi',
     )!;
     const view = buildPublicQualificationView(qualification, [
       {
-        qualificationSlug: 'mansion-kanrishi',
+        qualificationSlug: 'kaigo-fukushishi',
         examLevelId: null,
         examYear: 2026,
         factKey: 'exam_date',
