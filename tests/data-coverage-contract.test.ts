@@ -45,6 +45,7 @@ describe('data coverage contract', () => {
       'business-law-kentei',
       'tsukanshi',
       'information-security-specialist',
+      'electrician-second',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -320,6 +321,46 @@ describe('data coverage contract', () => {
             'question_format',
             'passing_standard',
           ]),
+        }),
+      ]),
+    );
+  });
+
+  it('launches the D3 electrician-second with written and skill coverage', async () => {
+    const contract = await loadContract();
+    const slug = 'electrician-second';
+    const contractSlugs = new Set<string>(
+      contract.qualifications.map((item) => item.slug),
+    );
+    expect(qualificationSlugs).toContain(slug);
+    expect(launchQualifications.map((item) => item.slug)).toContain(slug);
+    expect(launchSlugs).toContain(slug);
+    expect(contractSlugs.has(slug)).toBe(true);
+    const requirements =
+      contract.qualifications.find((item) => item.slug === slug)
+        ?.requirements ?? [];
+    expect(requirements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: 'written',
+          },
+          fields: expect.arrayContaining([
+            'exam_time',
+            'question_count',
+            'question_format',
+            'passing_standard',
+          ]),
+        }),
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: 'skill',
+          },
+          fields: expect.arrayContaining(['passing_standard']),
         }),
       ]),
     );

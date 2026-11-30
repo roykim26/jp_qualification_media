@@ -15,6 +15,7 @@ from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.business_law import BUSINESS_LAW_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
 from collector.hisho import HISHO_SOURCES
+from collector.electrician_second import ELECTRICIAN_SECOND_SOURCES
 from collector.information_security import INFORMATION_SECURITY_SOURCES
 from collector.information_security_specialist import (
     INFORMATION_SECURITY_SPECIALIST_SOURCES,
@@ -44,6 +45,7 @@ def test_registry_covers_every_registered_url_source():
         | set(BUSINESS_LAW_SOURCES)
         | set(TSUKANSHI_SOURCES)
         | set(INFORMATION_SECURITY_SPECIALIST_SOURCES)
+        | set(ELECTRICIAN_SECOND_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)

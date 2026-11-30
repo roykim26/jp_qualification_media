@@ -118,6 +118,13 @@ export const launchQualifications: Qualification[] = [
     field: 'it',
     category: 'national',
   },
+  {
+    slug: 'electrician-second',
+    officialNameJa: '第二種電気工事士',
+    aliasesJa: ['第二種電気工事士試験', '電工二種', '電工2種'],
+    field: 'construction',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

@@ -27,6 +27,7 @@ from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
 from collector.hisho import HISHO_SOURCES
+from collector.electrician_second import ELECTRICIAN_SECOND_SOURCES
 from collector.information_security import INFORMATION_SECURITY_SOURCES
 from collector.information_security_specialist import (
     INFORMATION_SECURITY_SPECIALIST_SOURCES,
@@ -108,6 +109,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "tsukanshi", source["canonical_url"], "tsukanshi", allowed_domain=source["allowed_domain"])
     for source_id, source in INFORMATION_SECURITY_SPECIALIST_SOURCES.items():
         add(source_id, "information-security-specialist", source["canonical_url"], "information-security-specialist", allowed_domain=source["allowed_domain"])
+    for source_id, source in ELECTRICIAN_SECOND_SOURCES.items():
+        add(source_id, "electrician-second", source["canonical_url"], "electrician-second", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

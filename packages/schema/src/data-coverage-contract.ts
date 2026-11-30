@@ -17,6 +17,7 @@ const coverageQualificationSlugs = [
   'business-law-kentei',
   'tsukanshi',
   'information-security-specialist',
+  'electrician-second',
 ] as const;
 const coverageValueTypes = [
   'date',

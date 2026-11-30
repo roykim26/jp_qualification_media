@@ -80,6 +80,11 @@
       "slug": "information-security-specialist",
       "expectedFacts": 27,
       "pageContains": "情報処理安全確保支援士"
+    },
+    {
+      "slug": "electrician-second",
+      "expectedFacts": 18,
+      "pageContains": "第二種電気工事士"
     }
   ]
 }

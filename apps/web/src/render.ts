@@ -87,6 +87,7 @@ export const launchSlugs = [
   'business-law-kentei',
   'tsukanshi',
   'information-security-specialist',
+  'electrician-second',
 ] as const;
 
 const statusLabels = {
@@ -738,6 +739,28 @@ const officialSourcesBySlug: Record<
       name: '令和7年度秋期 合格発表',
       url: 'https://www.ipa.go.jp/news/2025/shiken_20251225.html',
       scope: '応募者数・受験者数・合格者数・合格率の公式統計',
+    },
+  ],
+  'electrician-second': [
+    {
+      name: '第二種電気工事士試験',
+      url: 'https://www.shiken.or.jp/construction/second/',
+      scope: '令和8年度下期の申込・学科・技能日程、受験手数料',
+    },
+    {
+      name: '学科試験のポイント（試験時間・出題数・科目）',
+      url: 'https://www.shiken.or.jp/construction/second/department/',
+      scope: '120分・50問・四肢択一、学科7科目',
+    },
+    {
+      name: '令和8年度下期 受験案内',
+      url: 'https://www.shiken.or.jp/construction/upload/r8kmousikomiannai2.pdf',
+      scope: '受験資格、合格基準、結果発表日、会場ルール',
+    },
+    {
+      name: '第二種電気工事士試験の試験結果と推移',
+      url: 'https://www.shiken.or.jp/construction/second/result/',
+      scope: '令和8年度の申込者・受験者・合格者',
     },
   ],
 };
