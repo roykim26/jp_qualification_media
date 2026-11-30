@@ -233,3 +233,15 @@
 验证方式：在临时库完整复现 CI 流程（`db:migrate` → `db:seed` → 还原夹具），`audit:mvp` 由 `blocked / newGaps 42` 变为 `warning / newGaps 0`（仅剩既有 `bookkeeping|question_count`），与真实库结果一致；本地 `test` 608、`test:python` 322、`test:verify-gate` 133/0、`ci:fixture:verify`、`prettier`、`hygiene` 全部通过。
 
 最终远端结论：运行 `46404518623`（提交 `5d7fb75`）的 `release-gate`（20 步）与 `docker-smoke`（7 步）均为 **success**，`main` 与 `origin/main` 同步。此前推送时出现的 `Required status check "release-gate" is expected` 绕过提示，已由这次成功运行满足。
+
+## 13. 发布后待办（2026-11-30）
+
+生产已完成 `0035–0052` 迁移、seed（22 个资格）与受控数据同步（+451 事实 / +76 快照 / +76 capture_runs）。以下差异按「只新增、不更新」原则保持现状，后续择机处理：
+
+- **待办：3 条事实在生产为 `superseded`、本地为 `approved`，本次同步已跳过。**
+  - `fact:candidate:takken:2b73a8d519e7d44f649f0f6e8fb41bf3470007e95736c7563e1f90c22f4c71a7:payment_deadline_rule:convenience_store`
+  - `fact:candidate:takken:2b73a8d519e7d44f649f0f6e8fb41bf3470007e95736c7563e1f90c22f4c71a7:payment_deadline_rule:pay_easy`
+  - `fact:candidate:it-passport:30b9a8bcf03614f5e50847d18d122c320dbee019caee8c780a19be484adf0d25:application_change_deadline_rule`
+  - 影响：生产 takken 14 / it-passport 13（本地 16 / 14）；生产 approved 2266（本地 2269）。
+  - 处理原则：不得用全量同步覆盖生产状态；如需重新启用，单独授权，仅针对这 3 条更新 `status` / `current_revision_id` 并补齐 revision、review、change_event。
+- 发布后补充索引迁移 `0052_provenance_lookup_indexes.sql`，修复 22 资格并发下 `/shikaku/` 与 `sitemap.xml` 超时；生产 `schema_migrations` 为 53。
