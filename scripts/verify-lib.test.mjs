@@ -11,9 +11,9 @@ import {
 import baseline from '../config/release-gate-baseline.json' with { type: 'json' };
 import coverageContract from '../config/data-coverage-contract.json' with { type: 'json' };
 
-test('launch gate contains seventeen unique qualifications with positive fact baselines', () => {
-  assert.equal(launchGate.length, 17);
-  assert.equal(new Set(launchGate.map((item) => item.slug)).size, 17);
+test('launch gate contains eighteen unique qualifications with positive fact baselines', () => {
+  assert.equal(launchGate.length, 18);
+  assert.equal(new Set(launchGate.map((item) => item.slug)).size, 18);
   assert.deepEqual(
     launchGate.map((item) => item.slug),
     [
@@ -34,6 +34,7 @@ test('launch gate contains seventeen unique qualifications with positive fact ba
       'tsukanshi',
       'information-security-specialist',
       'electrician-second',
+      'health-supervisor-first',
     ],
   );
   assert.ok(
@@ -43,7 +44,7 @@ test('launch gate contains seventeen unique qualifications with positive fact ba
   );
   assert.ok(launchGate.every((item) => item.pageContains.length > 0));
   assert.equal(qualificationWebRoutes.length, 5);
-  assert.equal(launchGate.length * qualificationWebRoutes.length, 85);
+  assert.equal(launchGate.length * qualificationWebRoutes.length, 90);
   assert.equal(baseline.version, 1);
   assert.deepEqual(launchGate, baseline.qualifications);
 });

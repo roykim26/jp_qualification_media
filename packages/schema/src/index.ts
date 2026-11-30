@@ -27,6 +27,7 @@ export const qualificationSlugs = [
   'tsukanshi',
   'information-security-specialist',
   'electrician-second',
+  'health-supervisor-first',
 ] as const;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 

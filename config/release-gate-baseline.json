@@ -85,6 +85,11 @@
       "slug": "electrician-second",
       "expectedFacts": 18,
       "pageContains": "第二種電気工事士"
+    },
+    {
+      "slug": "health-supervisor-first",
+      "expectedFacts": 12,
+      "pageContains": "第一種衛生管理者"
     }
   ]
 }

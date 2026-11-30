@@ -125,6 +125,13 @@ export const launchQualifications: Qualification[] = [
     field: 'construction',
     category: 'national',
   },
+  {
+    slug: 'health-supervisor-first',
+    officialNameJa: '第一種衛生管理者',
+    aliasesJa: ['第一種衛生管理者試験', '一種衛生管理者', '衛生管理者'],
+    field: 'business',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

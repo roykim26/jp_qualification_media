@@ -88,6 +88,7 @@ export const launchSlugs = [
   'tsukanshi',
   'information-security-specialist',
   'electrician-second',
+  'health-supervisor-first',
 ] as const;
 
 const statusLabels = {
@@ -761,6 +762,23 @@ const officialSourcesBySlug: Record<
       name: '第二種電気工事士試験の試験結果と推移',
       url: 'https://www.shiken.or.jp/construction/second/result/',
       scope: '令和8年度の申込者・受験者・合格者',
+    },
+  ],
+  'health-supervisor-first': [
+    {
+      name: '第一種衛生管理者 資格紹介・受験資格',
+      url: 'https://www.exam.or.jp/introduction/h_shokai502/',
+      scope: '試験科目・時間・配点、受験資格、合格基準、結果通知',
+    },
+    {
+      name: '免許試験の試験手数料',
+      url: 'https://www.exam.or.jp/h_tesuryo/',
+      scope: '各免許試験 8,800円（非課税）',
+    },
+    {
+      name: '第一種・第二種衛生管理者の試験日程',
+      url: 'https://www.exam.or.jp/schedule/h_nittei502/',
+      scope: '各安全衛生技術センターごとの実施日（全国統一日なし）',
     },
   ],
 };

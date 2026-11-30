@@ -1489,6 +1489,47 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "health-supervisor-first",
+      "requirements": [
+        {
+          "fields": [
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "exam_subjects",
+            "eligibility",
+            "venue_rule",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": ["exam_time", "question_count", "passing_standard"],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "health-supervisor-first:single",
+            "examComponent": "written"
+          }
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }
