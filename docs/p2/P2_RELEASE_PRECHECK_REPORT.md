@@ -216,3 +216,20 @@
 | 11  | `audit:mvp`           | 0      | `warning`、缺口 1（既有 bookkeeping:1 `question_count`）、`newGaps 0`、provenance 2269/2269、`unverified 0` |
 
 说明：`audit:mvp` 的 `warning` 是软门禁对既有 known gap 的设计行为，退出码为 0，不构成失败；本次无任何「本次引入」的失败项或环境例外。日志保存在执行机 `%TEMP%\p2-release-check\release-final\`。
+
+## 12. 远端流水线（GitHub Actions）
+
+分支 `main` 首次推送后，`Release gate` 工作流连续暴露 4 个 D1–D3 遗留的 CI 缺口，逐一修复后转绿。推送前的本地门禁全绿并不覆盖这些缺口，因为它们只存在于 CI 环境与提交的脱敏夹具中。
+
+| 缺口                         | 现象                                                                                              | 修复                                                                                                | 提交      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------- |
+| `pdfplumber` 未声明为依赖    | 14 个采集模块顶层 import 该库，CI 收集阶段 16 个测试模块报 `ModuleNotFoundError`，pytest 退出码 2 | `services/collector/pyproject.toml` 的 `dependencies` 增加 `pdfplumber>=0.11`                       | `5eca8b5` |
+| 夹具只覆盖 P1 的 6 个资格    | CI 还原夹具后 hoikushi 等事实为 0，`approved official 0 below regression floor 16`                | `export-ci-db-fixture.mjs` 的 `slugs` 改为从 `qualifications` 表动态读取（22 项）                   | `11a87fd` |
+| 夹具丢失 `exam_session` 维度 | CI 审计出现 1677 条「缺标签」警告与虚增覆盖缺口                                                   | 导出语句为 `candidate_facts`、`facts` 补 `exam_session`；`verify-ci-fixture` 增加该维度断言         | `6763dd1` |
+| 脱敏夹具的覆盖审计误判       | `audit:mvp` 把「无 reviews、快照为 `ci://`」判成覆盖缺口（73 条、`newGaps 42`），门禁阻断         | 审计在 `sanitizedCiFixture` 模式下豁免 3 类脱敏痕迹，校验时间回落为快照采集时间；真实库路径行为不变 | `6763dd1` |
+
+配套把 `docker-smoke`、`verify-ci-fixture` 的固定数量断言（1815 facts / 47 snapshots）改为从夹具动态推导，避免每次扩资格都要改脚本。
+
+验证方式：在临时库完整复现 CI 流程（`db:migrate` → `db:seed` → 还原夹具），`audit:mvp` 由 `blocked / newGaps 42` 变为 `warning / newGaps 0`（仅剩既有 `bookkeeping|question_count`），与真实库结果一致；本地 `test` 608、`test:python` 322、`test:verify-gate` 133/0、`ci:fixture:verify`、`prettier`、`hygiene` 全部通过。
+
+最终远端结论：运行 `46404518623`（提交 `5d7fb75`）的 `release-gate`（20 步）与 `docker-smoke`（7 步）均为 **success**，`main` 与 `origin/main` 同步。此前推送时出现的 `Required status check "release-gate" is expected` 绕过提示，已由这次成功运行满足。
