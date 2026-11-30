@@ -90,6 +90,7 @@ export const launchSlugs = [
   'electrician-second',
   'health-supervisor-first',
   'kikenbutsu-otsu-4',
+  'doboku-2',
 ] as const;
 
 const statusLabels = {
@@ -797,6 +798,33 @@ const officialSourcesBySlug: Record<
       name: '試験科目及び問題数',
       url: 'https://www.shoubo-shiken.or.jp/kikenbutsu/annai/subject.html',
       scope: '乙種3科目の内訳と問題数（合計35問）',
+    },
+  ],
+  'doboku-2': [
+    {
+      name: '2級土木施工管理技術検定 実施案内',
+      url: 'https://www.jctc.jp/exam/doboku-2/',
+      scope: '試験日・申込受付期間・試験地・受検手数料・合格発表日',
+    },
+    {
+      name: '令和8年度 第一次検定 受検の手引',
+      url: 'https://www.jctc.jp/kentei/themes/tebiki_2d01_08.pdf',
+      scope: '第一次検定の試験時間・科目・受検資格',
+    },
+    {
+      name: '令和8年度 第二次検定 受検の手引（新受検資格）',
+      url: 'https://www.jctc.jp/kentei/themes/tebiki_2d04_08_new.pdf',
+      scope: '第二次検定の試験時間・記述式・合格基準・受検資格',
+    },
+    {
+      name: '令和8年度 第一次検定（後期）試験問題（土木）',
+      url: 'https://www.jctc.jp/wjctcp/wp-content/uploads/2026/10/20261026d_mondaia1.pdf',
+      scope: '必須24問・選択21問・合計45問の解答指示',
+    },
+    {
+      name: '令和8年度技術検定の合格基準',
+      url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002046710.pdf',
+      scope: '二級土木 第一次検定 45問中27問以上正解',
     },
   ],
 };

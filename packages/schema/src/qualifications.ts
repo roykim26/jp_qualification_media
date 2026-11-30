@@ -139,6 +139,13 @@ export const launchQualifications: Qualification[] = [
     field: 'security',
     category: 'national',
   },
+  {
+    slug: 'doboku-2',
+    officialNameJa: '2級土木施工管理技士',
+    aliasesJa: ['2級土木施工管理技術検定', '土木2級', '2級土木'],
+    field: 'construction',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

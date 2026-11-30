@@ -14,7 +14,7 @@ import {
 
 describe('stage 0 contracts', () => {
   it('contains the launch qualifications including D1 and D2 and stable aliases only', () => {
-    expect(launchQualifications).toHaveLength(19);
+    expect(launchQualifications).toHaveLength(20);
     expect(launchQualifications.map((x) => x.slug)).toEqual([
       'takken',
       'gyoseishoshi',
@@ -35,6 +35,7 @@ describe('stage 0 contracts', () => {
       'electrician-second',
       'health-supervisor-first',
       'kikenbutsu-otsu-4',
+      'doboku-2',
     ]);
     expect(launchQualifications.every((x) => !('examYear' in x))).toBe(true);
     expect(

@@ -10,6 +10,7 @@ from collector.capture_takken import (
     DIRECTLY_CITED_CAPTURE_SOURCES as TAKKEN_CAPTURE_ONLY,
 )
 from collector.chintai import CHINTAI_SOURCES
+from collector.doboku_2 import DOBOKU_2_SOURCES
 from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.business_law import BUSINESS_LAW_SOURCES
@@ -50,6 +51,7 @@ def test_registry_covers_every_registered_url_source():
         | set(ELECTRICIAN_SECOND_SOURCES)
         | set(HEALTH_SUPERVISOR_FIRST_SOURCES)
         | set(KIKENBUTSU_OTSU4_SOURCES)
+        | set(DOBOKU_2_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)

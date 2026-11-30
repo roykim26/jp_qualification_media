@@ -20,6 +20,7 @@ const coverageQualificationSlugs = [
   'electrician-second',
   'health-supervisor-first',
   'kikenbutsu-otsu-4',
+  'doboku-2',
 ] as const;
 const coverageValueTypes = [
   'date',

@@ -23,6 +23,7 @@ from collector.capture_takken import (
     DIRECTLY_CITED_CAPTURE_SOURCES as TAKKEN_CAPTURE_ONLY,
 )
 from collector.chintai import CHINTAI_SOURCES
+from collector.doboku_2 import DOBOKU_2_SOURCES
 from collector.fp import FP_SOURCES
 from collector.fundamental_it import FUNDAMENTAL_IT_SOURCES
 from collector.gyoseishoshi import GYoseishoshi_SOURCES
@@ -117,6 +118,8 @@ def build_registry() -> dict[str, RegisteredSource]:
         add(source_id, "health-supervisor-first", source["canonical_url"], "health-supervisor-first", allowed_domain=source["allowed_domain"])
     for source_id, source in KIKENBUTSU_OTSU4_SOURCES.items():
         add(source_id, "kikenbutsu-otsu-4", source["canonical_url"], "kikenbutsu-otsu-4", allowed_domain=source["allowed_domain"])
+    for source_id, source in DOBOKU_2_SOURCES.items():
+        add(source_id, "doboku-2", source["canonical_url"], "doboku-2", allowed_domain=source["allowed_domain"])
     for source_id, (url, _provider) in FP_SOURCES.items():
         add(source_id, "fp", url, "fp")
     for source_id, (url, _provider, _suffix) in FP_CAPTURE_ONLY.items():

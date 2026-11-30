@@ -95,6 +95,11 @@
       "slug": "kikenbutsu-otsu-4",
       "expectedFacts": 14,
       "pageContains": "危険物取扱者"
+    },
+    {
+      "slug": "doboku-2",
+      "expectedFacts": 19,
+      "pageContains": "2級土木施工管理技士"
     }
   ]
 }
