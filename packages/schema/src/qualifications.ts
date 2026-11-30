@@ -132,6 +132,13 @@ export const launchQualifications: Qualification[] = [
     field: 'business',
     category: 'national',
   },
+  {
+    slug: 'kikenbutsu-otsu-4',
+    officialNameJa: '危険物取扱者（乙種第4類）',
+    aliasesJa: ['危険物取扱者試験 乙種第4類', '危険物乙4', '乙種第4類'],
+    field: 'security',
+    category: 'national',
+  },
 ];
 
 export type QualificationSearchResult = Qualification & {

@@ -28,6 +28,7 @@ export const qualificationSlugs = [
   'information-security-specialist',
   'electrician-second',
   'health-supervisor-first',
+  'kikenbutsu-otsu-4',
 ] as const;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 
@@ -75,6 +76,7 @@ export const qualificationSchema = z.object({
     'realestate',
     'care',
     'construction',
+    'security',
   ]),
   category: z.enum(['national', 'public', 'private']),
 });

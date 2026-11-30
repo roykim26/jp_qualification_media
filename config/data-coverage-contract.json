@@ -1530,6 +1530,53 @@
           "dimensions": {}
         }
       ]
+    },
+    {
+      "slug": "kikenbutsu-otsu-4",
+      "requirements": [
+        {
+          "fields": [
+            "exam_schedule",
+            "application_open",
+            "application_deadline",
+            "application_method",
+            "fee",
+            "exam_method",
+            "exam_subjects",
+            "eligibility",
+            "venue_rule",
+            "result_date",
+            "source_url",
+            "official_verified_at"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {}
+        },
+        {
+          "fields": [
+            "exam_time",
+            "question_count",
+            "question_format",
+            "passing_standard"
+          ],
+          "requiredLevel": "required",
+          "dimensions": {
+            "examLevelId": "kikenbutsu-otsu-4:single",
+            "examComponent": "written"
+          }
+        },
+        {
+          "fields": [
+            "applicants",
+            "examinees",
+            "passed",
+            "pass_rate",
+            "statistics_methodology"
+          ],
+          "requiredLevel": "post_event",
+          "dimensions": {}
+        }
+      ]
     }
   ]
 }

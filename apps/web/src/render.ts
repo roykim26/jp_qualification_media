@@ -89,6 +89,7 @@ export const launchSlugs = [
   'information-security-specialist',
   'electrician-second',
   'health-supervisor-first',
+  'kikenbutsu-otsu-4',
 ] as const;
 
 const statusLabels = {
@@ -779,6 +780,23 @@ const officialSourcesBySlug: Record<
       name: '第一種・第二種衛生管理者の試験日程',
       url: 'https://www.exam.or.jp/schedule/h_nittei502/',
       scope: '各安全衛生技術センターごとの実施日（全国統一日なし）',
+    },
+  ],
+  'kikenbutsu-otsu-4': [
+    {
+      name: '危険物取扱者試験',
+      url: 'https://www.shoubo-shiken.or.jp/kikenbutsu/',
+      scope: '試験日程（支部ごと）・試験地、受験資格、手数料、申請方法',
+    },
+    {
+      name: '試験の方法',
+      url: 'https://www.shoubo-shiken.or.jp/kikenbutsu/annai/way.html',
+      scope: '筆記試験・五肢択一、乙種120分、合格基準、合格発表',
+    },
+    {
+      name: '試験科目及び問題数',
+      url: 'https://www.shoubo-shiken.or.jp/kikenbutsu/annai/subject.html',
+      scope: '乙種3科目の内訳と問題数（合計35問）',
     },
   ],
 };

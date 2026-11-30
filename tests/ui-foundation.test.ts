@@ -52,7 +52,7 @@ describe('shared UI foundation', () => {
     expect(home).not.toContain(siteCss);
     // Each launched qualification adds one home-page card; the critical inline
     // budget grows with those cards while the full stylesheet stays external.
-    expect(home.length).toBeLessThan(44_000);
+    expect(home.length).toBeLessThan(46_000);
   });
 
   it('serves the hero image as AVIF/WebP with a preload hint', () => {

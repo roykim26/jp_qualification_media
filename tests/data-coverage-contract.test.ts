@@ -47,6 +47,7 @@ describe('data coverage contract', () => {
       'information-security-specialist',
       'electrician-second',
       'health-supervisor-first',
+      'kikenbutsu-otsu-4',
     ]);
     expect(Object.keys(contract.fieldCatalog)).toEqual(
       expect.arrayContaining([
@@ -401,6 +402,52 @@ describe('data coverage contract', () => {
         }),
       ]),
     );
+  });
+
+  it('launches the D3 kikenbutsu-otsu-4 with branch-level schedules', async () => {
+    const contract = await loadContract();
+    const slug = 'kikenbutsu-otsu-4';
+    const contractSlugs = new Set<string>(
+      contract.qualifications.map((item) => item.slug),
+    );
+    expect(qualificationSlugs).toContain(slug);
+    expect(launchQualifications.map((item) => item.slug)).toContain(slug);
+    expect(launchSlugs).toContain(slug);
+    expect(contractSlugs.has(slug)).toBe(true);
+    const requirements =
+      contract.qualifications.find((item) => item.slug === slug)
+        ?.requirements ?? [];
+    const globalFields = requirements
+      .filter((item) => Object.keys(item.dimensions).length === 0)
+      .flatMap((item) => item.fields);
+    expect(globalFields).toContain('exam_schedule');
+    expect(globalFields).not.toContain('exam_date');
+    expect(requirements).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          requiredLevel: 'required',
+          dimensions: {
+            examLevelId: `${slug}:single`,
+            examComponent: 'written',
+          },
+          fields: expect.arrayContaining([
+            'exam_time',
+            'question_count',
+            'question_format',
+            'passing_standard',
+          ]),
+        }),
+      ]),
+    );
+    expect(
+      qualificationSchema.parse({
+        slug,
+        officialNameJa: '危険物取扱者（乙種第4類）',
+        aliasesJa: [],
+        field: 'security',
+        category: 'national',
+      }).field,
+    ).toBe('security');
   });
 
   it('rejects unknown fields and missing dimensional launch coverage', async () => {

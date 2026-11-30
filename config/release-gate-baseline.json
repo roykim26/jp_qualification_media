@@ -90,6 +90,11 @@
       "slug": "health-supervisor-first",
       "expectedFacts": 12,
       "pageContains": "第一種衛生管理者"
+    },
+    {
+      "slug": "kikenbutsu-otsu-4",
+      "expectedFacts": 14,
+      "pageContains": "危険物取扱者"
     }
   ]
 }

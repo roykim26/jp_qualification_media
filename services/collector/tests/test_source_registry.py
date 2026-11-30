@@ -25,6 +25,7 @@ from collector.it_passport import IT_PASSPORT_SOURCES
 from collector.kaigo import KAIGO_SOURCES
 from collector.kanri import KANRI_SOURCES
 from collector.kashikin import KASHIKIN_SOURCES
+from collector.kikenbutsu_otsu4 import KIKENBUTSU_OTSU4_SOURCES
 from collector.mansion import MANSION_SOURCES
 from collector.source_registry import build_registry, registry_json
 from collector.takken import TAKKEN_SOURCE
@@ -48,6 +49,7 @@ def test_registry_covers_every_registered_url_source():
         | set(INFORMATION_SECURITY_SPECIALIST_SOURCES)
         | set(ELECTRICIAN_SECOND_SOURCES)
         | set(HEALTH_SUPERVISOR_FIRST_SOURCES)
+        | set(KIKENBUTSU_OTSU4_SOURCES)
         | set(FP_SOURCES)
         | set(FP_CAPTURE_ONLY)
         | set(BOOKKEEPING_SOURCES)
