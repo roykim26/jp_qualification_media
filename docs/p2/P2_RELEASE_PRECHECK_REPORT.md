@@ -153,4 +153,46 @@
 | 门禁复跑         | `format:check`（受控文件）通过；`hygiene:check` 由「1 problem」转为 `repo hygiene: 472 tracked text file(s) clean, 12 skipped, 13 allowlisted hit(s)`，退出码 0 |
 | 未改动           | `scripts/repo-hygiene-allowlist.json`、`P2_BASELINE.md` 以外的任何基线、数据库、代码                                                                            |
 
-因此 §2 第 8 步的红色结果与 §6 放行条件 1 已在复核后闭合；`verify:all`（bookkeeping 869 < 1646）与 `audit:mvp`（6 条 bookkeeping 缺口）不受影响，仍为待决策遗留项。
+因此 §2 第 8 步的红色结果与 §6 放行条件 1 已在复核后闭合；`verify:all`（bookkeeping 869 < 1646）与 `audit:mvp`（6 条 bookkeeping 缺口）当时仍为待决策遗留项，其后按「方案 a 补数据」处理，结果见 §11。
+
+## 11. bookkeeping 补数据（经授权另行执行）
+
+按「方案 a：补齐本机库 bookkeeping 数据」执行，过程中纠正过一次方向，最终走采集与审核的正规链路。仅写本地开发库 `jpqm-pg18`，未触生产库、未部署、未改代码与基线。
+
+### 11.1 第一次尝试（已回滚，留档备查）
+
+直接以 `fixtures/ci/approved-facts.sql` 增量导入簿记 1646 条（`ON CONFLICT DO NOTHING`）。事实数达标，但 provenance 由 1492/1492 变为 1492/2269：夹具为**脱敏产物**（无 `reviews` 记录、快照对象为 `ci://` 占位），导入即构成无审核链路的入库，违反「候选→审核批准」硬约束。已精准回滚 777 条事实/修订/候选（`change_events`、`fact_retractions` 均为 0 影响），并清除 4 条残留孤立候选。
+
+### 11.2 正规链路
+
+| 步骤 | 操作                                                                                                             | 结果                              |
+| ---- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| 预检 | `collector.precheck_bookkeeping --breakdown`（只读）                                                             | `would_stage=779`，全部 high 风险 |
+| 入库 | `collector.ingest_bookkeeping`（`BOOKKEEPING_LOCAL_WRITE=1`，仅 localhost；来源为 2026-11-25 本地官方快照）      | 779 条 `pending_review`           |
+| 审核 | admin `/internal/reviews/:id` 逐条批准，`reviewer=p2-release-backfill-review`                                    | 779 条批准、0 失败、待审归 0      |
+| 纠偏 | 2 条 `statistics_methodology` 被表头文本覆盖，用 `rollback:fact --to-revision` 回退至官方原文并留 `change_event` | 2 条已回退                        |
+
+入库覆盖来源：`candidate-data-class1/2/3`（196／288／288）、`class3-exam`（5）、`candidate-data-class23-net`（2），年份跨度 2002–2026。
+
+### 11.3 终态与门禁
+
+| 指标              | 补数前 | 补数后 |
+| ----------------- | ------ | ------ |
+| approved 事实总数 | 1492   | 2269   |
+| bookkeeping 事实  | 869    | 1646   |
+| reviews           | 1561   | 2340   |
+| `pending_review`  | 0      | 0      |
+
+| 检查                  | 结果                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `verify:all`          | **22/22 passed**，exit 0                                                                                                                 |
+| `audit:mvp`           | `warning`；缺口 1 条（既有 bookkeeping:1 `question_count`）、`newGaps 0`、provenance **2269/2269**、`unverified 0`、quality 79.4，exit 0 |
+| `db:verify-staleness` | `ok`、`problems []`、dueFacts 29                                                                                                         |
+
+补数前的数据库快照保存在执行机 `%TEMP%\p2-release-check\pre-backfill.dump`（`pg_dump -Fc`），可完整还原。
+
+### 11.4 结论修正
+
+- 11 步中除 `format:check`（仅受未跟踪目录影响）外，其余 10 步均已通过。
+- §6 的放行条件 2、3 在本地库层面闭合：bookkeeping 事实量达到 1646，缺口仅剩 1 条既有 known gap；生产库的 1646 事实量仍需在目标环境复核（本机数据不能替代生产核对）。
+- 发布建议由「条件可发布」上调为「可发布（本地证据层面）」，剩余前置仅为目标环境复核与部署授权。
