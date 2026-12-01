@@ -1866,6 +1866,33 @@ describe('section content gating and discovery', () => {
     expect(annual).not.toContain('<meta name="robots"');
   });
 
+  it('keeps only the latest five annual pages indexable (SC-02)', () => {
+    const years = [2011, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+    const windowView = view(
+      years.map((year) => fact('exam_date', year, `${year}年10月18日`)),
+    );
+
+    // The sitemap advertises the current and four preceding years only.
+    expect(qualificationSitemapContent(windowView).annualYears).toEqual([
+      2026, 2025, 2024, 2023, 2022,
+    ]);
+
+    const indexable = renderQualificationSectionPage(
+      windowView,
+      'annual',
+      2022,
+    );
+    expect(indexable).not.toContain('<meta name="robots"');
+
+    const thin = renderQualificationSectionPage(windowView, 'annual', 2021);
+    expect(thin).toContain('<meta name="robots" content="noindex,follow">');
+    // The page is still reachable and still points readers at the current year.
+    expect(thin).toContain('/shikaku/it-passport/2026/');
+
+    const oldest = renderQualificationSectionPage(windowView, 'annual', 2011);
+    expect(oldest).toContain('<meta name="robots" content="noindex,follow">');
+  });
+
   it('gives every section a distinct title and description', () => {
     const html = (
       ['overview', 'application', 'exam-content', 'pass-rate'] as const
