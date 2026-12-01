@@ -39,6 +39,14 @@ let stubServer: ReturnType<typeof createServer>;
 let stubBaseUrl = '';
 
 /**
+ * How many requests the stub official-information API has answered. The web
+ * server caches rendered documents, so this counter is the observable proof
+ * that a repeat request and a collapsed concurrent burst never touch the
+ * upstream (and therefore never reach the renderer that produced the document).
+ */
+let upstreamRequests = 0;
+
+/**
  * Responses the stub accepted but deliberately never answered.  They are
  * destroyed on teardown so `stubServer.close()` cannot wait on them forever.
  */
@@ -100,6 +108,7 @@ function stubSummaryView() {
 
 beforeAll(async () => {
   stubServer = createServer((req, res) => {
+    upstreamRequests += 1;
     if (stubMode === 'hang') {
       // Accept the connection, read the request, then answer nothing: the
       // exact shape of a hung upstream that the fetch deadline must cut off.
@@ -173,6 +182,7 @@ async function startWeb(
   if (options.upstreamTimeoutMs === undefined)
     delete process.env.UPSTREAM_TIMEOUT_MS;
   else process.env.UPSTREAM_TIMEOUT_MS = String(options.upstreamTimeoutMs);
+  upstreamRequests = 0;
   vi.resetModules();
   const { handleRequest } = (await import('../apps/web/src/server.js')) as {
     handleRequest: (
@@ -208,7 +218,7 @@ describe('web server upstream failure handling', () => {
     }
   });
 
-  it('negotiates HTML caching with a weak ETag and must-revalidate', async () => {
+  it('negotiates HTML caching with a weak ETag and a shared-cache window', async () => {
     stubMode = 'ok';
     const web = await startWeb(stubBaseUrl);
     try {
@@ -216,8 +226,12 @@ describe('web server upstream failure handling', () => {
       expect(first.status).toBe(200);
       const etag = first.headers.get('etag');
       expect(etag).toMatch(/^W\/".+"$/);
+      // SC-07: browsers still revalidate (max-age=0), but the edge may hold a
+      // copy for a minute and serve a stale one while it refreshes. Without
+      // this, every request reached the renderer and the process serialised
+      // under a burst.
       expect(first.headers.get('cache-control')).toBe(
-        'public, max-age=0, must-revalidate',
+        'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
       );
       await first.text();
       const second = await web.get('/shikaku/it-passport/', {
@@ -416,6 +430,89 @@ describe('web server upstream failure handling', () => {
       expect(await recovered.text()).toContain('ITパスポート');
     } finally {
       stubMode = 'ok';
+      await web.close();
+    }
+  });
+
+  it('answers a repeat request from the retained document without re-rendering', async () => {
+    // SC-07: the render is the expensive half. A document that is still fresh
+    // must be answered from memory, so the upstream read count stays flat.
+    stubMode = 'ok';
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const first = await web.get('/shikaku/it-passport/');
+      expect(first.status).toBe(200);
+      const firstBody = await first.text();
+      const readsAfterFirst = upstreamRequests;
+      expect(readsAfterFirst).toBeGreaterThan(0);
+
+      const second = await web.get('/shikaku/it-passport/');
+      expect(second.status).toBe(200);
+      expect(second.headers.get('etag')).toBe(first.headers.get('etag'));
+      expect(await second.text()).toBe(firstBody);
+      expect(upstreamRequests).toBe(readsAfterFirst);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('answers a revalidation from the retained document without re-rendering', async () => {
+    // The 304 path used to render the whole document only to hash it. It now
+    // compares the cached ETag, so a conditional request costs neither a
+    // render nor an upstream read.
+    stubMode = 'ok';
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const first = await web.get('/shikaku/it-passport/');
+      const etag = first.headers.get('etag')!;
+      await first.text();
+      const readsAfterFirst = upstreamRequests;
+
+      const revalidated = await web.get('/shikaku/it-passport/', {
+        headers: { 'if-none-match': etag },
+      });
+      expect(revalidated.status).toBe(304);
+      expect(await revalidated.text()).toBe('');
+      expect(upstreamRequests).toBe(readsAfterFirst);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('collapses concurrent requests for one document onto a single render', async () => {
+    // The 2026-12-01 benchmark opened eight connections to the bookkeeping
+    // full-history page and the process rebuilt the same megabyte eight times,
+    // serialising the event loop until the first seven responses were cut off
+    // and the eighth failed with 502. One render per key must serve the burst.
+    stubMode = 'ok';
+
+    const control = await startWeb(stubBaseUrl);
+    let readsPerRender = 0;
+    try {
+      const single = await control.get('/shikaku/it-passport/');
+      expect(single.status).toBe(200);
+      readsPerRender = upstreamRequests;
+      await single.text();
+    } finally {
+      await control.close();
+    }
+    expect(readsPerRender).toBeGreaterThan(0);
+
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const burst = await Promise.all(
+        Array.from({ length: 8 }, () => web.get('/shikaku/it-passport/')),
+      );
+      const bodies = await Promise.all(
+        burst.map((response) => response.text()),
+      );
+      expect(burst.map((response) => response.status)).toEqual(
+        Array.from({ length: 8 }, () => 200),
+      );
+      expect(new Set(bodies).size).toBe(1);
+      // One render, not eight: the waiters never reached the upstream.
+      expect(upstreamRequests).toBe(readsPerRender);
+    } finally {
       await web.close();
     }
   });

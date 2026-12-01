@@ -708,15 +708,140 @@ export function closeAfterResponseStarted(
 }
 
 /**
- * G-11: every HTML document gets a weak ETag over its body plus
- * `max-age=0, must-revalidate`. Freshness is never assumed — the client must
- * revalidate — but a revalidation that matches costs 0 bytes (304). The body
- * is rendered before the status line is written, so a renderer that throws
- * still reaches the catch below with a clean 502/503 instead of a truncated
- * 200 (the `headersSent` guard remains for streams that fail mid-write).
+ * G-11 / SC-07: rendering an HTML document is the expensive half of a request
+ * (the bookkeeping full-history variant is ~1.2MB of rows built from ~1.6k
+ * facts), and the upstream read that feeds it is not free either. Before this
+ * cache every request — including a revalidation answered with 304 — walked the
+ * whole path, so the event loop serialised concurrent requests and one document
+ * could hold the process for a second.
+ *
+ * Two layers now sit in front of the renderer:
+ *
+ *   - `htmlCache` keeps a rendered document per path+query for
+ *     `HTML_CACHE_TTL_MS`, so a repeat request answers 200 or 304 from memory
+ *     with no upstream read and no render at all;
+ *   - `inflightRenders` collapses concurrent requests for the same key onto one
+ *     render (and one upstream read) instead of building the same megabyte N
+ *     times.
+ *
+ * Freshness wording: `max-age=0` keeps browsers revalidating; `s-maxage=60`
+ * lets the edge hold a copy for a minute; `stale-while-revalidate=300` lets it
+ * serve the stale copy while it refreshes. The trade-off is explicit: a page may
+ * be up to 60 seconds old. That is far below the pace at which official
+ * qualification data changes (daily collector runs), and it is the difference
+ * between a shared cache that can carry traffic and one that cannot.
  */
-const HTML_CACHE_CONTROL = 'public, max-age=0, must-revalidate';
+const HTML_CACHE_CONTROL =
+  'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 
+/** How long a rendered document may be reused without re-rendering. */
+const HTML_CACHE_TTL_MS = 60_000;
+/** Hard cap on retained documents: the entry cap bounds bookkeeping. */
+const HTML_CACHE_MAX_ENTRIES = 64;
+/** Hard cap on retained bytes; the heaviest documents are ~1.2MB each. */
+const HTML_CACHE_MAX_BYTES = 32 * 1024 * 1024;
+
+interface HtmlCacheEntry {
+  body: string;
+  etag: string;
+  storedAt: number;
+}
+
+interface InflightRender {
+  promise: Promise<HtmlCacheEntry | null>;
+  release: (entry: HtmlCacheEntry | null) => void;
+}
+
+const htmlCache = new Map<string, HtmlCacheEntry>();
+const inflightRenders = new Map<string, InflightRender>();
+let htmlCacheBytes = 0;
+
+/**
+ * The cache key is the request path plus its query string: everything the
+ * renderer reads is derived from those two (qualification, section, `?year=`,
+ * `?history=all`, `?q=`), and nothing on these pages is personalised by cookie
+ * or header, so two callers with the same key get the same document.
+ */
+function htmlResponseKey(req: IncomingMessage): string | undefined {
+  const method = req.method ?? 'GET';
+  if (method !== 'GET' && method !== 'HEAD') return undefined;
+  const raw = req.url;
+  if (!raw) return undefined;
+  let parsed: URL;
+  try {
+    parsed = new URL(raw, 'http://127.0.0.1');
+  } catch {
+    return undefined;
+  }
+  return `${parsed.pathname}${parsed.search}`;
+}
+
+function weakEtag(html: string): string {
+  return `W/"${createHash('sha256').update(html).digest('base64url').slice(0, 32)}"`;
+}
+
+function storeHtmlCache(key: string, entry: HtmlCacheEntry): void {
+  const previous = htmlCache.get(key);
+  if (previous) {
+    htmlCacheBytes -= previous.body.length;
+    htmlCache.delete(key);
+  }
+  htmlCache.set(key, entry);
+  htmlCacheBytes += entry.body.length;
+  while (
+    htmlCache.size > HTML_CACHE_MAX_ENTRIES ||
+    htmlCacheBytes > HTML_CACHE_MAX_BYTES
+  ) {
+    const oldest = htmlCache.keys().next();
+    if (oldest.done) break;
+    const evicted = htmlCache.get(oldest.value);
+    htmlCache.delete(oldest.value);
+    if (evicted) htmlCacheBytes -= evicted.body.length;
+  }
+}
+
+function readHtmlCache(key: string): HtmlCacheEntry | undefined {
+  const entry = htmlCache.get(key);
+  if (!entry) return undefined;
+  if (Date.now() - entry.storedAt >= HTML_CACHE_TTL_MS) {
+    htmlCache.delete(key);
+    htmlCacheBytes -= entry.body.length;
+    return undefined;
+  }
+  // Refresh recency so the LRU eviction drops the coldest document.
+  htmlCache.delete(key);
+  htmlCache.set(key, entry);
+  return entry;
+}
+
+function sendCachedHtml(
+  req: IncomingMessage,
+  res: ServerResponse,
+  entry: HtmlCacheEntry,
+): ServerResponse {
+  if (req.headers['if-none-match'] === entry.etag) {
+    res.writeHead(304, {
+      etag: entry.etag,
+      'cache-control': HTML_CACHE_CONTROL,
+    });
+    return res.end();
+  }
+  res.writeHead(200, {
+    'content-type': 'text/html; charset=utf-8',
+    etag: entry.etag,
+    'cache-control': HTML_CACHE_CONTROL,
+  });
+  return res.end(entry.body);
+}
+
+/**
+ * The body is rendered before the status line is written, so a renderer that
+ * throws still reaches the catch below with a clean 502/503 instead of a
+ * truncated 200 (the `headersSent` guard remains for streams that fail
+ * mid-write). Only a 200 is retained: an outage page must never be cached, and
+ * a request waiting on this render is woken with `null` so it retries instead of
+ * inheriting an answer that is not a document.
+ */
 function sendHtml(
   req: IncomingMessage,
   res: ServerResponse,
@@ -724,7 +849,20 @@ function sendHtml(
   html: string,
   extraHeaders: Record<string, string> = {},
 ): ServerResponse {
-  const etag = `W/"${createHash('sha256').update(html).digest('base64url').slice(0, 32)}"`;
+  const etag = weakEtag(html);
+  const key = htmlResponseKey(req);
+  if (key) {
+    const entry: HtmlCacheEntry | null =
+      status === 200 && html.length > 0
+        ? { body: html, etag, storedAt: Date.now() }
+        : null;
+    if (entry) storeHtmlCache(key, entry);
+    const inflight = inflightRenders.get(key);
+    if (inflight) {
+      inflightRenders.delete(key);
+      inflight.release(entry);
+    }
+  }
   if (status === 200 && req.headers['if-none-match'] === etag) {
     res.writeHead(304, { etag, 'cache-control': HTML_CACHE_CONTROL });
     return res.end();
@@ -742,7 +880,29 @@ export async function handleRequest(
   req: IncomingMessage,
   res: ServerResponse,
 ): Promise<void | ServerResponse> {
+  const cacheKey = htmlResponseKey(req);
+  let ledRender: string | undefined;
   try {
+    if (cacheKey) {
+      // Serve a retained document, or wait for the one render already in
+      // flight for this key. A waiter that is woken with `null` (the leader
+      // answered 404/502/503) loops and either finds a fresh entry or takes
+      // over as the leader itself.
+      for (;;) {
+        const cached = readHtmlCache(cacheKey);
+        if (cached) return sendCachedHtml(req, res, cached);
+        const pending = inflightRenders.get(cacheKey);
+        if (!pending) break;
+        const shared = await pending.promise;
+        if (shared) return sendCachedHtml(req, res, shared);
+      }
+      let release!: (entry: HtmlCacheEntry | null) => void;
+      const promise = new Promise<HtmlCacheEntry | null>((resolve) => {
+        release = resolve;
+      });
+      inflightRenders.set(cacheKey, { promise, release });
+      ledRender = cacheKey;
+    }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const pathname = url.pathname;
     const imageMatch = pathname.match(
@@ -1137,6 +1297,17 @@ export async function handleRequest(
       });
     }
     return sendHtml(req, res, 502, renderErrorPage());
+  } finally {
+    // A route that answers without sendHtml (ics, robots.txt, sitemap.xml)
+    // never publishes an entry, and a throw can skip it entirely: wake any
+    // waiter with `null` so it re-checks instead of waiting forever.
+    if (ledRender) {
+      const owned = inflightRenders.get(ledRender);
+      if (owned) {
+        inflightRenders.delete(ledRender);
+        owned.release(null);
+      }
+    }
   }
 }
 
