@@ -35,6 +35,14 @@ const itPassport = launchQualifications.find(
   (qualification) => qualification.slug === 'it-passport',
 )!;
 
+/** Slice the source module out of a page so footer boilerplate cannot mask it. */
+function sourceModuleHtml(html: string): string {
+  const start = html.indexOf('id="official-sources"');
+  if (start === -1) return '';
+  const end = html.indexOf('</section>', start);
+  return end === -1 ? html.slice(start) : html.slice(start, end);
+}
+
 describe('IT Passport public page rendering', () => {
   it('renders Fundamental IT subject A/B specifications as distinct facts', () => {
     const qualification = launchQualifications.find(
@@ -1994,7 +2002,7 @@ describe('section content gating and discovery', () => {
       '訂正の確認',
       '確認の頻度と更新の記録',
       '運営者の承認のもとで必要に応じて再取得',
-      '事実ごとに公式確認日',
+      '掲載している事実ごとに公式確認日（未確認の場合はその状態）',
       '同一の担当者が複数工程を兼ねる場合があります',
       '運営者情報の開示方針に準じます',
     ]) {
@@ -2018,13 +2026,17 @@ describe('section content gating and discovery', () => {
     }
   });
 
-  it('links the editing and correction policy from context pages and the footer', () => {
+  it('links the editing and correction policy from the source module', () => {
     const overview = renderQualificationSectionPage(
       view([fact('exam_method', 2026, 'CBT方式')]),
       'overview',
     );
-    expect(overview).toContain('href="/about/editorial-policy/"');
-    expect(overview).toContain('href="/about/corrections/"');
+    // The footer links both policies site-wide, so counting alone proves nothing;
+    // scope the assertion to the inline source module itself.
+    const module = sourceModuleHtml(overview);
+    expect(module).toContain('id="official-sources"');
+    expect(module).toContain('href="/about/editorial-policy/"');
+    expect(module).toContain('href="/about/corrections/"');
 
     // Annual pages use the slim source module, so the policies stay reachable
     // through the site footer rather than an inline link.
@@ -2033,8 +2045,11 @@ describe('section content gating and discovery', () => {
       'annual',
       2026,
     );
+    const slim = sourceModuleHtml(annual);
+    expect(slim).toContain('id="official-sources"');
+    expect(slim).not.toContain('href="/about/editorial-policy/"');
+    expect(slim).not.toContain('href="/about/corrections/"');
     expect(annual).toContain('href="/about/editorial-policy/"');
-    expect(annual).toContain('href="/about/corrections/"');
   });
 
   it('publishes the legal and trust pages with unique titles', () => {
