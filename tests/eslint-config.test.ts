@@ -35,4 +35,14 @@ describe('eslint flat config', () => {
     );
     expect(enabled.length).toBeGreaterThan(10);
   });
+
+  it('reports unused variables instead of leaving them to nobody', () => {
+    const tsEntry = entries.find(
+      (entry) => Array.isArray(entry.files) && entry.files.includes('**/*.ts'),
+    );
+    expect(tsEntry?.rules?.['@typescript-eslint/no-unused-vars']).toBeDefined();
+    expect(tsEntry?.rules?.['@typescript-eslint/no-unused-vars']).not.toBe(
+      'off',
+    );
+  });
 });

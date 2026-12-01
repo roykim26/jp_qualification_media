@@ -8,7 +8,6 @@ import {
   jsonb,
   index,
   uniqueIndex,
-  primaryKey,
 } from 'drizzle-orm/pg-core';
 
 export const factStatus = pgEnum('fact_status', [

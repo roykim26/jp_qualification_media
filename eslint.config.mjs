@@ -39,9 +39,18 @@ export default [
     plugins: { '@typescript-eslint': tseslint.plugin },
     rules: {
       ...recommendedRules,
-      // The codebase intentionally documents argument shapes for readability and
-      // relies on tsc for unused-symbol checks.
-      '@typescript-eslint/no-unused-vars': 'off',
+      // Unused parameters are common in adapter/callback shapes; ignore those
+      // that the author marked with a leading underscore, and report the rest.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        {
+          args: 'after-used',
+          argsIgnorePattern: '^_',
+          varsIgnorePattern: '^_',
+          caughtErrors: 'none',
+          ignoreRestSiblings: true,
+        },
+      ],
     },
   },
 ];
