@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { launchQualificationSlugs } from './qualification-manifest.js';
 
 export {
   coverageFieldSchema,
@@ -9,30 +10,7 @@ export {
 } from './data-coverage-contract.js';
 export type { DataCoverageContract } from './data-coverage-contract.js';
 
-export const qualificationSlugs = [
-  'takken',
-  'gyoseishoshi',
-  'it-passport',
-  'fundamental-it-engineer',
-  'bookkeeping',
-  'fp',
-  'kashikin-shuninsha',
-  'chintai-kanrishi',
-  'kanri-gyomu-shuninsha',
-  'mansion-kanrishi',
-  'information-security-management',
-  'kaigo-fukushishi',
-  'hisho-kentei',
-  'business-law-kentei',
-  'tsukanshi',
-  'information-security-specialist',
-  'electrician-second',
-  'health-supervisor-first',
-  'kikenbutsu-otsu-4',
-  'doboku-2',
-  'kenchiku-2',
-  'hoikushi',
-] as const;
+export const qualificationSlugs = launchQualificationSlugs;
 export type QualificationSlug = (typeof qualificationSlugs)[number];
 
 export const factStatus = [
