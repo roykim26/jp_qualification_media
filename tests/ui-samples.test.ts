@@ -83,8 +83,29 @@ describe('stage 4 representative UI samples', () => {
     expect(annual).toContain('申込み日程');
     expect(examContent).toContain('試験方式と時間');
     expect(examContent).toContain('科目・出題内容');
-    expect(passRate).toContain('数値の見方');
-    expect(passRate).toContain('個人の合格可能性を示すものではありません');
+    // SC-03: the stress view only carries a statistics-shaped fact key that no
+    // history table consumes, so the page must not explain how to read numbers
+    // it does not show.
+    expect(passRate).not.toContain('数値の見方');
+    const withNumbers = renderQualificationSectionPage(
+      {
+        ...fpUiStressView,
+        facts: [
+          ...fpUiStressView.facts,
+          {
+            ...fpUiStressView.facts[0],
+            factKey: 'pass_rate',
+            examYear: 2025,
+            valueType: 'decimal' as const,
+            normalizedValue: '47.4',
+            displayValue: '47.4%',
+          },
+        ],
+      },
+      'pass-rate',
+    );
+    expect(withNumbers).toContain('数値の見方');
+    expect(withNumbers).toContain('個人の合格可能性を示すものではありません');
   });
 
   it('shows verification history separately from page update time', () => {

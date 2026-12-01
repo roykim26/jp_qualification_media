@@ -528,3 +528,36 @@ test('the pass-rate gate marker holds for both statistics and standards-only pag
   assert.ok(withStatistics.includes(marker));
   assert.ok(standardsOnly.includes(marker));
 });
+
+test('the gate refuses a pass-rate page that promises statistics it hides', () => {
+  // SC-03: the marker alone only proves the hero rendered. A page whose meta
+  // description still advertises 合格率・申込者数・受験者数・合格者数 has to render
+  // the history tables, otherwise the commit ships an unkept promise green.
+  const base = {
+    suffix: 'pass-rate/',
+    statusLabel: '確認済み',
+    pageContains: '日商簿記',
+    marker: '合格基準',
+  };
+  const description =
+    '<meta name="description" content="日商簿記の合格率、申込者数、受験者数、合格者数を年度別に確認できます。">';
+  const body = '<body><p>日商簿記 合格基準 確認済み</p>';
+  const promised = evaluatePublicPage({
+    ...base,
+    html: `<html><head>${description}</head>${body}</body></html>`,
+  });
+  assert.ok(
+    promised.errors.some((error) => error.includes('promises statistics')),
+    promised.errors.join('\n'),
+  );
+  const kept = evaluatePublicPage({
+    ...base,
+    html: `<html><head>${description}</head>${body}<h2>受験者数・合格者数・合格率の年次推移</h2></body></html>`,
+  });
+  assert.deepEqual(kept.errors, []);
+  const standardsOnlyPage = evaluatePublicPage({
+    ...base,
+    html: '<html><body><p>日商簿記 合格基準 確認済み</p></body></html>',
+  });
+  assert.deepEqual(standardsOnlyPage.errors, []);
+});
