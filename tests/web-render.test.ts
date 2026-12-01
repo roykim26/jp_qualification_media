@@ -35,6 +35,14 @@ const itPassport = launchQualifications.find(
   (qualification) => qualification.slug === 'it-passport',
 )!;
 
+/** Slice the source module out of a page so footer boilerplate cannot mask it. */
+function sourceModuleHtml(html: string): string {
+  const start = html.indexOf('id="official-sources"');
+  if (start === -1) return '';
+  const end = html.indexOf('</section>', start);
+  return end === -1 ? html.slice(start) : html.slice(start, end);
+}
+
 describe('IT Passport public page rendering', () => {
   it('renders Fundamental IT subject A/B specifications as distinct facts', () => {
     const qualification = launchQualifications.find(
@@ -1977,6 +1985,71 @@ describe('section content gating and discovery', () => {
     expect(html).toContain(`href="mailto:${contactEmail}"`);
     expect(html).toContain('<link rel="canonical" href="/about/corrections/">');
     expect(html).not.toContain('<meta name="robots"');
+  });
+
+  it('publishes the editing roles and the correction record (SC-09)', () => {
+    const policy = renderEditorialPage(
+      editorialAboutPage('editorial-policy')!,
+      'about',
+      '/about/editorial-policy/',
+    );
+    // Accountability is described by process, without naming a private person.
+    for (const phrase of [
+      '確認と承認の役割',
+      '出典登録',
+      '事実の確認',
+      '承認と公開',
+      '訂正の確認',
+      '確認の頻度と更新の記録',
+      '運営者の承認のもとで必要に応じて再取得',
+      '掲載している事実ごとに公式確認日（未確認の場合はその状態）',
+      '同一の担当者が複数工程を兼ねる場合があります',
+      '運営者情報の開示方針に準じます',
+    ]) {
+      expect(policy).toContain(phrase);
+    }
+    // The page must not leak a phone number even though it describes contact.
+    expect(policy).not.toMatch(/\d{2,4}-\d{2,4}-\d{4}/);
+
+    const corrections = renderEditorialPage(
+      editorialAboutPage('corrections')!,
+      'about',
+      '/about/corrections/',
+    );
+    for (const phrase of [
+      '受付：メールまたは GitHub Issue で受け取る',
+      '照合：対象ページの事実と、保存済みの公式ソースを突き合わせる',
+      '訂正の記録',
+      '変更前の値をたどれます',
+    ]) {
+      expect(corrections).toContain(phrase);
+    }
+  });
+
+  it('links the editing and correction policy from the source module', () => {
+    const overview = renderQualificationSectionPage(
+      view([fact('exam_method', 2026, 'CBT方式')]),
+      'overview',
+    );
+    // The footer links both policies site-wide, so counting alone proves nothing;
+    // scope the assertion to the inline source module itself.
+    const module = sourceModuleHtml(overview);
+    expect(module).toContain('id="official-sources"');
+    expect(module).toContain('href="/about/editorial-policy/"');
+    expect(module).toContain('href="/about/corrections/"');
+
+    // Annual pages use the slim source module, so the policies stay reachable
+    // through the site footer rather than an inline link.
+    const annual = renderQualificationSectionPage(
+      view([fact('exam_date', 2026, '2026年10月18日')]),
+      'annual',
+      2026,
+    );
+    const slim = sourceModuleHtml(annual);
+    expect(slim).toContain('id="official-sources"');
+    expect(slim).not.toContain('href="/about/editorial-policy/"');
+    expect(slim).not.toContain('href="/about/corrections/"');
+    expect(annual).toContain('href="/about/editorial-policy/"');
   });
 
   it('publishes the legal and trust pages with unique titles', () => {
