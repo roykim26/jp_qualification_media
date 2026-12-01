@@ -23,6 +23,13 @@ const methodLabels: Record<string, string> = {
   paper: '紙筆方式',
   cbt: 'CBT方式',
   net: 'ネット方式',
+  network: 'ネット試験',
+  pbt: 'PBT方式',
+  ibt: 'IBT方式',
+  unified: '統一試験',
+  interview: '面接',
+  convenience_store: 'コンビニ支払い',
+  pay_easy: 'ペイジー',
 };
 
 const dateKeyPrefixes = [
