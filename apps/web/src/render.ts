@@ -1839,13 +1839,28 @@ export function renderQualificationSectionPage(
   const hasHistoryStats = view.facts.some((fact) =>
     historyNumericKeys.includes(fact.factKey),
   );
+  // SC-03: the pass-rate copy must not promise statistics the page does not
+  // have. Ten of the 22 launched qualifications carry no numeric history, and
+  // nine of them stay indexable, so a fixed "合格率・申込者数・受験者数・合格者数"
+  // title and description would be an unkept promise in the search result.
+  const passRateStatsMissing = section === 'pass-rate' && !hasHistoryStats;
+  const passRateSectionTitle = passRateStatsMissing
+    ? '合格基準'
+    : sectionMeta?.title;
+  const sectionIntro = passRateStatsMissing
+    ? '公式に確認できた合格基準と試験情報を表示します。受験者数・合格者数などの統計は、公式発表が確認できた年度のみ掲載します。'
+    : sectionMeta?.intro;
   const heroSectionTitle =
-    section === 'annual' && year ? `${year}年試験日程` : sectionMeta?.title;
+    section === 'annual' && year
+      ? `${year}年試験日程`
+      : (passRateSectionTitle ?? sectionMeta?.title);
   const documentSectionTitle =
     section === 'overview' ? '試験情報' : (heroSectionTitle ?? '試験情報');
   const documentDescription =
     section === 'overview'
-      ? `${qualification.officialNameJa}の試験日程、申込み条件、試験内容、合格率を、公式確認済み情報で整理しています。`
+      ? hasHistoryStats
+        ? `${qualification.officialNameJa}の試験日程、申込み条件、試験内容、合格率を、公式確認済み情報で整理しています。`
+        : `${qualification.officialNameJa}の試験日程、申込み条件、試験内容を、公式確認済み情報で整理しています。`
       : section === 'annual'
         ? year
           ? `${qualification.officialNameJa}の${year}年試験日程。申込開始、申込締切、試験日、合格発表を公式情報から確認できます。`
@@ -1854,7 +1869,9 @@ export function renderQualificationSectionPage(
           ? `${qualification.officialNameJa}の申込み方法、受験資格、受験料、支払期限を公式確認済み情報で整理しています。`
           : section === 'exam-content'
             ? `${qualification.officialNameJa}の試験方式、試験科目、出題形式、合格基準を公式要綱に基づいて整理しています。`
-            : `${qualification.officialNameJa}の合格率、申込者数、受験者数、合格者数、合格基準を年度別に確認できます。`;
+            : passRateStatsMissing
+              ? `${qualification.officialNameJa}の合格基準と、公式に確認できた試験情報を整理しています。受験者数・合格者数などの統計は、公式発表が確認できた年度のみ掲載しています。`
+              : `${qualification.officialNameJa}の合格率、申込者数、受験者数、合格者数、合格基準を年度別に確認できます。`;
   const sectionEmpty = sortedFacts.length === 0 && !historyTables;
   const sectionMissingLabel = missingMessage(
     view,
@@ -1961,7 +1978,7 @@ export function renderQualificationSectionPage(
     section === 'annual'
       ? renderAnnualSourceModule(qualification.slug, navigationYear)
       : renderSourceModule(qualification.slug);
-  const body = `<div class="container"><header class="page-hero detail-hero"><div class="tag-row"><span class="tag">${escapeHtml(fieldLabel(qualification.field))}</span><span class="tag">${escapeHtml(categoryLabel(qualification.category))}</span></div><h1>${escapeHtml(qualification.officialNameJa)}</h1>${heroSectionTitle ? `<p class="detail-hero__section">${escapeHtml(heroSectionTitle)}</p>` : ''}<p>${qualification.aliasesJa.map(escapeHtml).join(' / ') || '公式情報を整理して掲載します。'}</p>${sectionMeta ? `<p class="detail-hero__intro">${escapeHtml(sectionMeta.intro)}</p>` : ''}<div class="page-hero__meta">${status}<span class="meta">${escapeHtml(timeLabels.officialVerified)}: ${escapeHtml(formatSiteDateTime(view.officialVerifiedAt))}</span></div><nav class="detail-hero__years" aria-label="年度を選ぶ">${yearLinks}</nav>${annualIcs}</header><div class="detail-layout"><div class="detail-main">${detailSummary}${qualificationScopeNotice(qualification.slug)}${interpretationNote}${historyTables}${scopeNote}${facts}${renderVerificationHistory(sortedFacts)}${sourceModule}</div>${sidebar}</div></div>`;
+  const body = `<div class="container"><header class="page-hero detail-hero"><div class="tag-row"><span class="tag">${escapeHtml(fieldLabel(qualification.field))}</span><span class="tag">${escapeHtml(categoryLabel(qualification.category))}</span></div><h1>${escapeHtml(qualification.officialNameJa)}</h1>${heroSectionTitle ? `<p class="detail-hero__section">${escapeHtml(heroSectionTitle)}</p>` : ''}<p>${qualification.aliasesJa.map(escapeHtml).join(' / ') || '公式情報を整理して掲載します。'}</p>${sectionIntro ? `<p class="detail-hero__intro">${escapeHtml(sectionIntro)}</p>` : ''}<div class="page-hero__meta">${status}<span class="meta">${escapeHtml(timeLabels.officialVerified)}: ${escapeHtml(formatSiteDateTime(view.officialVerifiedAt))}</span></div><nav class="detail-hero__years" aria-label="年度を選ぶ">${yearLinks}</nav>${annualIcs}</header><div class="detail-layout"><div class="detail-main">${detailSummary}${qualificationScopeNotice(qualification.slug)}${interpretationNote}${historyTables}${scopeNote}${facts}${renderVerificationHistory(sortedFacts)}${sourceModule}</div>${sidebar}</div></div>`;
   const canonicalPath =
     section === 'overview'
       ? `/shikaku/${qualification.slug}/`
@@ -1975,7 +1992,9 @@ export function renderQualificationSectionPage(
       section === 'annual' && year
         ? `${qualification.officialNameJa}の${year}年試験日程｜申込・試験日・合格発表｜シカクチェック`
         : section === 'overview'
-          ? `${qualification.officialNameJa}の試験情報｜日程・受験料・合格率｜シカクチェック`
+          ? hasHistoryStats
+            ? `${qualification.officialNameJa}の試験情報｜日程・受験料・合格率｜シカクチェック`
+            : `${qualification.officialNameJa}の試験情報｜日程・受験料｜シカクチェック`
           : `${qualification.officialNameJa}の${documentSectionTitle}｜公式確認済み｜シカクチェック`,
     description: documentDescription,
     currentNav: 'qualifications',

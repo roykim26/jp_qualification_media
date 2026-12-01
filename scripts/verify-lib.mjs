@@ -13,7 +13,10 @@ export const qualificationWebRoutes = [
   { suffix: '2026/', marker: '2026年試験日程' },
   { suffix: 'application/', marker: '申込み・受験資格' },
   { suffix: 'exam-content/', marker: '試験内容' },
-  { suffix: 'pass-rate/', marker: '合格率・合格基準' },
+  // SC-03: the pass-rate page only promises 合格率 for qualifications that have
+  // statistics; every variant (statistics, standards-only, empty state) still
+  // carries 合格基準, so that is the marker the gate can require of all of them.
+  { suffix: 'pass-rate/', marker: '合格基準' },
 ];
 
 function matchesCoverageDimensions(fact, dimensions) {

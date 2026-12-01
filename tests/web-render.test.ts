@@ -2669,3 +2669,91 @@ describe('kashikin-shuninsha D1 page rendering', () => {
     expect(html).not.toContain('2026年11月15日');
   });
 });
+
+describe('SC-03 pass-rate metadata matches the data on the page', () => {
+  // Nine launched qualifications are indexable without any numeric history
+  // (gyoseishoshi, it-passport, fp, electrician-second, health-supervisor-first,
+  // kikenbutsu-otsu-4, doboku-2, kenchiku-2, hoikushi). Their titles and
+  // descriptions must not promise 合格率/申込者数/受験者数/合格者数.
+  const withoutStats = {
+    qualification: launchQualifications.find(
+      (item) => item.slug === 'gyoseishoshi',
+    )!,
+    status: 'verified' as const,
+    officialVerifiedAt: '2026-08-11T00:00:00.000Z',
+    facts: [
+      {
+        qualificationSlug: 'gyoseishoshi',
+        examLevelId: null,
+        examYear: 2026,
+        factKey: 'passing_standard',
+        valueType: 'text',
+        normalizedValue: '総得点の60%程度',
+        displayValue: '総得点の60%程度',
+        status: 'approved',
+        riskLevel: 'medium',
+        sourceId: 'source:gyoseishoshi:standard',
+        sourceSnapshotId: 'snapshot:gyoseishoshi:standard',
+        synthetic: false,
+        verifiedAt: '2026-08-11T00:00:00.000Z',
+      },
+    ] satisfies PublicFact[],
+  };
+
+  it('states the criterion instead of promising statistics it does not have', () => {
+    const html = renderQualificationSectionPage(withoutStats, 'pass-rate');
+    expect(html).toContain(
+      '<title>行政書士の合格基準｜公式確認済み｜シカクチェック</title>',
+    );
+    expect(html).not.toContain('合格率、申込者数、受験者数、合格者数');
+    expect(html).not.toContain(
+      '受験者数、合格者数、合格基準を年度と実施区分ごとに',
+    );
+    // Still a real page about a real criterion, so it stays indexable.
+    expect(html).not.toContain('<meta name="robots" content="noindex,follow">');
+  });
+
+  it('drops the pass-rate promise from the overview as well', () => {
+    const html = renderQualificationPage(withoutStats);
+    expect(html).toContain(
+      '<title>行政書士の試験情報｜日程・受験料｜シカクチェック</title>',
+    );
+    expect(html).not.toContain('試験内容、合格率を、公式確認済み情報で');
+  });
+
+  it('keeps the statistics wording for a qualification that has them', () => {
+    const bookkeeping = {
+      qualification: launchQualifications.find(
+        (item) => item.slug === 'bookkeeping',
+      )!,
+      status: 'verified' as const,
+      officialVerifiedAt: '2026-08-11T00:00:00.000Z',
+      facts: [
+        {
+          qualificationSlug: 'bookkeeping',
+          examLevelId: 'bookkeeping:1',
+          examYear: 2025,
+          factKey: 'pass_rate',
+          valueType: 'text',
+          normalizedValue: '10%',
+          displayValue: '10.0%',
+          status: 'approved',
+          riskLevel: 'high',
+          sourceId: 'source:bookkeeping:stats',
+          sourceSnapshotId: 'snapshot:bookkeeping:stats',
+          synthetic: false,
+          verifiedAt: '2026-08-11T00:00:00.000Z',
+        },
+      ] satisfies PublicFact[],
+    };
+    const passRate = renderQualificationSectionPage(bookkeeping, 'pass-rate');
+    expect(passRate).toContain(
+      '<title>日商簿記の合格率・合格基準｜公式確認済み｜シカクチェック</title>',
+    );
+    expect(passRate).toContain('合格者数、合格基準を年度別に確認できます');
+    const overview = renderQualificationPage(bookkeeping);
+    expect(overview).toContain(
+      '<title>日商簿記の試験情報｜日程・受験料・合格率｜シカクチェック</title>',
+    );
+  });
+});
