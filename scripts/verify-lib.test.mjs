@@ -514,3 +514,17 @@ test('officially withheld required fields remain gaps instead of being downgrade
   assert.ok(!feeLevels.has('optional'));
   assert.ok(!feeLevels.has('not_applicable'));
 });
+
+test('the pass-rate gate marker holds for both statistics and standards-only pages', () => {
+  // SC-03: pages without statistics no longer promise 合格率 in their title or
+  // headings, but they still publish the passing standard, so the gate marker
+  // must match the standards-only variant too. It stays a substring of the
+  // statistics variant, which keeps the check meaningful for both.
+  const marker = qualificationWebRoutes.find(
+    (route) => route.suffix === 'pass-rate/',
+  ).marker;
+  const withStatistics = '<h2>日商簿記の合格率・合格基準</h2>';
+  const standardsOnly = '<h2>行政書士の合格基準</h2>';
+  assert.ok(withStatistics.includes(marker));
+  assert.ok(standardsOnly.includes(marker));
+});
