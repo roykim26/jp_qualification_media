@@ -1979,6 +1979,51 @@ describe('section content gating and discovery', () => {
     expect(html).not.toContain('<meta name="robots"');
   });
 
+  it('publishes the editing roles and the correction record (SC-09)', () => {
+    const policy = renderEditorialPage(
+      editorialAboutPage('editorial-policy')!,
+      'about',
+      '/about/editorial-policy/',
+    );
+    // Accountability is described by role, without naming a private person.
+    for (const phrase of [
+      '確認と承認の役割',
+      '出典登録',
+      '事実の確認',
+      '承認と公開',
+      '訂正の確認',
+      '確認の頻度と更新の記録',
+      '日次で再取得',
+      '編集責任者',
+    ]) {
+      expect(policy).toContain(phrase);
+    }
+    expect(policy).not.toContain('氏名を公開');
+
+    const corrections = renderEditorialPage(
+      editorialAboutPage('corrections')!,
+      'about',
+      '/about/corrections/',
+    );
+    for (const phrase of [
+      '受付：メールまたは GitHub Issue で受け取る',
+      '照合：対象ページの事実と、保存済みの公式ソースを突き合わせる',
+      '訂正の記録',
+      '変更前の値をたどれます',
+    ]) {
+      expect(corrections).toContain(phrase);
+    }
+  });
+
+  it('links the editing and correction policy from every qualification page', () => {
+    const html = renderQualificationSectionPage(
+      view([fact('exam_method', 2026, 'CBT方式')]),
+      'overview',
+    );
+    expect(html).toContain('href="/about/editorial-policy/"');
+    expect(html).toContain('href="/about/corrections/"');
+  });
+
   it('publishes the legal and trust pages with unique titles', () => {
     const legalSlugs = [
       'operator',
