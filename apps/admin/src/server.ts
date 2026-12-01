@@ -329,13 +329,6 @@ const eligibilityFactKeys = new Set([
   'application_rule',
   'application_change_deadline_rule',
 ]);
-const statisticsFactKeys = new Set([
-  'pass_rate',
-  'applicants',
-  'examinees',
-  'passed',
-  'statistics_methodology',
-]);
 
 function factWindowDays(factKey: string): number {
   if (feeFactKeys.has(factKey) || factKey.startsWith('fee_'))

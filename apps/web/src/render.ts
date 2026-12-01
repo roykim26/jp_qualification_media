@@ -1604,7 +1604,7 @@ function renderHistoryTables(
   const oldestAllowed = options.window
     ? currentYear - options.window + 1
     : Number.NEGATIVE_INFINITY;
-  let hiddenYears = new Set<number>();
+  const hiddenYears = new Set<number>();
   const windowed = new Map<string, Map<string, HistoryRow>>();
   for (const [groupKey, rows] of groups) {
     const visible = new Map<string, HistoryRow>();
