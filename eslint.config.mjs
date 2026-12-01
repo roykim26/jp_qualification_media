@@ -30,7 +30,9 @@ export default [
     rules: {},
   },
   {
-    files: ['**/*.ts'],
+    // `.mts` covers the two `scripts/*.d.mts` declaration files, which would
+    // otherwise be the only TypeScript in the repo that ESLint never sees.
+    files: ['**/*.ts', '**/*.mts'],
     languageOptions: {
       parser: tseslint.parser,
       ecmaVersion: 2022,
