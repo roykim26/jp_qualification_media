@@ -1901,6 +1901,9 @@ export function renderQualificationSectionPage(
     showSectionMissing ? sectionMissingLabel : statusLabels[view.status],
     showSectionMissing || view.status !== 'verified' ? 'warning' : 'verified',
   );
+  // SC-02 exception to "do not link noindex URLs": annual pages outside the
+  // five-year index window stay linked from the year switcher so readers can
+  // still walk back through history. They are noindex,follow, not orphans.
   const yearOptions =
     section === 'annual'
       ? availableYears.filter((availableYear) =>
@@ -2863,8 +2866,9 @@ export function renderPassRateIndex(
       if (!latest) continue;
       rows.push({
         // Link the indexable section page, never the noindex ?year= variant
-        // (G-18 / ADR 0002 §2): internal links must not point at a URL the
-        // site itself asks search engines to drop.
+        // (G-18 / ADR 0002 §2). This rule is about parameter variants; the
+        // annual history links taken by the year switcher are covered by the
+        // SC-02 exception above.
         href: `/shikaku/${qualification.slug}/pass-rate/`,
         name: qualification.officialNameJa,
         dimension: historyGroupDimensionLabel(groupKey),

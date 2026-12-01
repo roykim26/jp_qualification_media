@@ -1909,7 +1909,7 @@ describe('section content gating and discovery', () => {
       ...[2022, 2023, 2024, 2025, 2026].map((year) =>
         fact('exam_date', year, `${year}年10月18日`),
       ),
-      fact('exam_fee', 2027, '7,500円'),
+      fact('fee', 2027, '7,500円'),
     ]);
     expect(qualificationSitemapContent(windowView).annualYears).toEqual([
       2026, 2025, 2024, 2023, 2022,

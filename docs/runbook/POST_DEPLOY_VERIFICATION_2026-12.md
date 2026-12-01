@@ -117,15 +117,38 @@ printf '%s' "$H" | grep -q 'noindex' && ng "C5 2026 page became noindex" || ok "
 
 echo "== D. SC-09：编辑与订正政策 =="
 H=$(body "$BASE/about/editorial-policy/")
-for p in '確認と承認の役割' '出典登録' '承認と公開' '日次で再取得' '編集責任者'; do
+for p in '確認と承認の役割' '出典登録' '承認と公開' \
+  '運営者の承認のもとで必要に応じて再取得' \
+  '掲載している事実ごとに公式確認日（未確認の場合はその状態）' \
+  '同一の担当者が複数工程を兼ねる場合があります' \
+  '運営者がこの編集方針に基づいて行います' \
+  '運営者情報の開示方針に準じます'; do
   printf '%s' "$H" | grep -q "$p" && ok "D1 editorial-policy has $p" || ng "D1 editorial-policy missing $p"
 done
+# 旧口径必须消失：不能再承诺日次再取得，也不能虚构「編集責任者」这个角色。
+for p in '日次で再取得' '編集責任者'; do
+  printf '%s' "$H" | grep -q "$p" && ng "D1 editorial-policy still says $p" || ok "D1 editorial-policy dropped $p"
+done
 H=$(body "$BASE/about/corrections/")
-for p in '照合：対象ページの事実と' '訂正の記録' '変更前の値をたどれます'; do
+for p in '受付：メールまたは GitHub Issue で受け取る' '照合：対象ページの事実と' '訂正の記録' '変更前の値をたどれます'; do
   printf '%s' "$H" | grep -q "$p" && ok "D2 corrections has $p" || ng "D2 corrections missing $p"
 done
+# 页脚本来就全站输出这两条链接，只在页面范围内 grep 会恒过；
+# 必须切出 #official-sources 区块再查，才证明来源模块里的内联链接真的存在。
 H=$(body "$BASE/shikaku/takken/")
-printf '%s' "$H" | grep -q 'href="/about/editorial-policy/"' && ok "D3 qualification page links editorial policy" || ng "D3 qualification page missing editorial link"
+MODULE=$(printf '%s' "$H" | sed -n '/id="official-sources"/,/<\/section>/p')
+printf '%s' "$MODULE" | grep -q 'href="/about/editorial-policy/"' \
+  && ok "D3 overview source module links editorial policy" \
+  || ng "D3 overview source module missing editorial link"
+printf '%s' "$MODULE" | grep -q 'href="/about/corrections/"' \
+  && ok "D3 overview source module links corrections" \
+  || ng "D3 overview source module missing corrections link"
+# 年度页走 slim 来源模块：只有页脚提供两个链接，模块内不应重复。
+H=$(body "$BASE/shikaku/takken/2026/")
+MODULE=$(printf '%s' "$H" | sed -n '/id="official-sources"/,/<\/section>/p')
+printf '%s' "$MODULE" | grep -q 'href="/about/editorial-policy/"' \
+  && ng "D3 annual source module duplicates the inline link" \
+  || ok "D3 annual source module stays slim"
 # D4 不披露身份：运营者页保持「按需开示」
 body "$BASE/about/operator/" | grep -q '開示をご請求ください' && ok "D4 operator page keeps on-request disclosure" || ng "D4 operator page wording changed"
 
