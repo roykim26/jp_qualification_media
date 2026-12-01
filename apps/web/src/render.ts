@@ -1742,8 +1742,18 @@ export function qualificationSectionHasContent(
  */
 export const INDEXABLE_ANNUAL_YEAR_WINDOW = 5;
 
+/**
+ * SC-02: not the newest year with data of any kind, but the current indexing
+ * anchor. A qualification that only carries 2019 facts therefore gets an empty
+ * indexable window instead of a window that silently depends on stale data.
+ */
+const ANNUAL_INDEX_ANCHOR_YEAR = 2026;
+
 function latestAnnualYear(view: PublicQualificationView): number {
-  return Math.max(...qualificationAvailableYears(view), 2026);
+  const annualYears = qualificationAvailableYears(view).filter((year) =>
+    qualificationSectionHasContent(view, 'annual', year),
+  );
+  return Math.max(...annualYears, ANNUAL_INDEX_ANCHOR_YEAR);
 }
 
 export function isAnnualYearIndexable(
