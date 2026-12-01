@@ -279,6 +279,9 @@ export function renderQualificationSubnav(
   current: 'overview' | 'annual' | 'application' | 'exam-content' | 'pass-rate',
   year = 2026,
   visibleSections?: readonly string[],
+  // SC-03: a page that publishes only the passing standard must not carry a tab
+  // labelled 合格率, so the caller passes the wording it actually renders.
+  passRateLabel = '合格率',
 ): string {
   const basePath = `/shikaku/${escapeHtml(slug)}`;
   const items = [
@@ -294,7 +297,11 @@ export function renderQualificationSubnav(
       label: '試験内容',
       href: `${basePath}/exam-content/`,
     },
-    { key: 'pass-rate', label: '合格率', href: `${basePath}/pass-rate/` },
+    {
+      key: 'pass-rate',
+      label: passRateLabel,
+      href: `${basePath}/pass-rate/`,
+    },
   ];
   const links = items
     .filter((item) => !visibleSections || visibleSections.includes(item.key))

@@ -431,7 +431,18 @@ describe('shared qualification page rendering', () => {
     expect(overview).toContain('/shikaku/takken/application/');
     expect(overview).not.toContain('/shikaku/takken/pass-rate/');
     const passRate = renderQualificationSectionPage(view, 'pass-rate');
-    expect(passRate).toContain('aria-current="page">合格率<');
+    // SC-03: with no facts at all the page publishes only the empty state, so the
+    // tab must say 合格基準 rather than 合格率, and the empty state itself must
+    // not reuse the statistics promise that the hero just dropped.
+    expect(passRate).toContain('aria-current="page">合格基準<');
+    expect(passRate).not.toContain('aria-current="page">合格率<');
+    expect(passRate).not.toContain('合格率・合格基準：');
+    expect(passRate).not.toContain(
+      '公式発表された合格率、受験者数、合格者数、合格基準',
+    );
+    expect(passRate).toContain(
+      '受験者数・合格者数などの統計は、公式発表が確認できた年度のみ掲載します',
+    );
   });
 
   it('keeps the pass-rate subnav tab when history stats exist', () => {

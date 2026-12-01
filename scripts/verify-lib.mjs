@@ -167,6 +167,12 @@ export function expectedCoverageStatus(coverageGaps) {
 }
 
 const emptySectionMessage = '公開できる公式情報はありません';
+// SC-03: a pass-rate page may only promise statistics if it actually renders the
+// history tables. Without this the gate passes as long as the hero mentions 合格基準,
+// so a page whose description advertises 合格率・申込者数・受験者数・合格者数 while
+// the body carries none of them would ship green.
+const passRateStatisticsPromise = '合格率、申込者数、受験者数、合格者数';
+const historyTableHeading = '受験者数・合格者数・合格率の年次推移';
 
 export function evaluatePublicPage({
   suffix,
@@ -195,6 +201,12 @@ export function evaluatePublicPage({
     errors.push(`Web ${label} missing ${pageContains}`);
   if (marker && !html.includes(marker))
     errors.push(`Web ${suffix} missing ${marker}`);
+  if (
+    (suffix ?? '').includes('pass-rate') &&
+    html.includes(passRateStatisticsPromise) &&
+    !html.includes(historyTableHeading)
+  )
+    errors.push(`Web ${suffix} promises statistics it does not render`);
   return { indexable, errors };
 }
 

@@ -1791,6 +1791,22 @@ export function renderQualificationSectionPage(
         })
       : '';
   const factsForPage = sectionPageFacts(view, section, year);
+  // SC-03: the pass-rate copy must not promise statistics the page does not
+  // have. Ten of the 22 launched qualifications carry no numeric history, and
+  // nine of them stay indexable, so a fixed "合格率・申込者数・受験者数・合格者数"
+  // title and description would be an unkept promise in the search result.
+  // Computed before the fact groups so the empty state, which is built from the
+  // same section metadata, cannot keep the old wording.
+  const hasHistoryStats = view.facts.some((fact) =>
+    historyNumericKeys.includes(fact.factKey),
+  );
+  const passRateStatsMissing = section === 'pass-rate' && !hasHistoryStats;
+  const passRateSectionTitle = passRateStatsMissing
+    ? '合格基準'
+    : sectionMeta?.title;
+  const sectionIntro = passRateStatsMissing
+    ? '公式に確認できた合格基準と試験情報を表示します。受験者数・合格者数などの統計は、公式発表が確認できた年度のみ掲載します。'
+    : sectionMeta?.intro;
   const sortedFacts = [...factsForPage].sort(
     (left, right) =>
       factPriority(left.factKey) - factPriority(right.factKey) ||
@@ -1808,10 +1824,10 @@ export function renderQualificationSectionPage(
       : renderFeedbackState({
           kind: 'empty',
           title: sectionMeta
-            ? `${sectionMeta.title}：${missingMessage(view, sectionMeta.factKeyPrefixes)}`
+            ? `${passRateSectionTitle ?? sectionMeta.title}：${missingMessage(view, sectionMeta.factKeyPrefixes)}`
             : missingMessage(view, []),
           body:
-            sectionMeta?.intro ??
+            sectionIntro ??
             `${qualification.officialNameJa}の動的情報は、公式発表を確認し、必要な審査を完了した後に掲載します。未確認の日付や費用は表示しません。`,
           actions: renderButtonLink({
             href: '#official-sources',
@@ -1819,20 +1835,6 @@ export function renderQualificationSectionPage(
             variant: 'secondary',
           }),
         });
-  const hasHistoryStats = view.facts.some((fact) =>
-    historyNumericKeys.includes(fact.factKey),
-  );
-  // SC-03: the pass-rate copy must not promise statistics the page does not
-  // have. Ten of the 22 launched qualifications carry no numeric history, and
-  // nine of them stay indexable, so a fixed "合格率・申込者数・受験者数・合格者数"
-  // title and description would be an unkept promise in the search result.
-  const passRateStatsMissing = section === 'pass-rate' && !hasHistoryStats;
-  const passRateSectionTitle = passRateStatsMissing
-    ? '合格基準'
-    : sectionMeta?.title;
-  const sectionIntro = passRateStatsMissing
-    ? '公式に確認できた合格基準と試験情報を表示します。受験者数・合格者数などの統計は、公式発表が確認できた年度のみ掲載します。'
-    : sectionMeta?.intro;
   const heroSectionTitle =
     section === 'annual' && year
       ? `${year}年試験日程`
@@ -1910,7 +1912,7 @@ export function renderQualificationSectionPage(
     {
       section: 'pass-rate',
       href: `/shikaku/${qualification.slug}/pass-rate/`,
-      label: '合格率',
+      label: passRateStatsMissing ? '合格基準' : '合格率',
     },
   ]
     .filter(
@@ -1940,7 +1942,7 @@ export function renderQualificationSectionPage(
     : '';
   const sidebar = `<aside class="detail-sidebar" aria-label="ページ情報"><section class="sidebar-panel"><h2>情報ステータス</h2>${status}<dl class="status-list"><div><dt>${escapeHtml(timeLabels.officialVerified)}</dt><dd>${escapeHtml(formatSiteDateTime(view.officialVerifiedAt))}</dd></div><div><dt>このページの事実</dt><dd>${sortedFacts.length}件</dd></div></dl></section><section class="sidebar-panel"><h2>年度を選ぶ</h2><div class="year-links">${yearLinks}</div></section><section class="sidebar-panel"><h2>関連ページ</h2><nav class="sidebar-links" aria-label="関連ページ">${relatedLinks}</nav></section>${comparisonGuidePanel}${officialSiteCta}</aside>`;
   const interpretationNote =
-    section === 'pass-rate'
+    section === 'pass-rate' && hasHistoryStats
       ? `<aside class="alert alert--info interpretation-note"><div><h2 class="alert__title">数値の見方</h2><p>過去の合格率は集団の実績であり、個人の合格可能性を示すものではありません。年度、級、実施区分と統計の母数をあわせて確認してください。</p></div></aside>`
       : '';
   const scopeNote =
@@ -2007,6 +2009,7 @@ export function renderQualificationSectionPage(
         qualificationSectionHasContent(view, 'pass-rate')
         ? undefined
         : ['overview', 'annual', 'application', 'exam-content'],
+      passRateStatsMissing ? '合格基準' : '合格率',
     ),
     canonicalPath,
     // Three independent reasons a section page must not be indexed.
