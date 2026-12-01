@@ -31,15 +31,144 @@ describe('launch qualification manifest', () => {
     expect(launchQualificationSlugs.at(-1)).toBe('hoikushi');
   });
 
-  it('gives every slug an identity and no identity an extra slug', () => {
+  it('pins every identity so a retyped record cannot drift silently', () => {
     expect(Object.keys(launchQualificationIdentities).sort()).toEqual(
       [...launchQualificationSlugs].sort(),
     );
-    for (const slug of launchQualificationSlugs) {
-      const identity = launchQualificationIdentities[slug];
-      expect(identity.officialNameJa.length).toBeGreaterThan(0);
-      expect(identity.aliasesJa.length).toBeGreaterThanOrEqual(0);
+    // SC-01/SC-05 follow-up: the 22 identity records were re-typed into the
+    // manifest by hand, so this table is the independent pin. It is a literal
+    // copy of the payload on purpose — a derived assertion cannot catch a
+    // dropped alias or a mistyped official name.
+    const pinned: ReadonlyArray<
+      readonly [
+        keyof typeof launchQualificationIdentities,
+        string,
+        readonly string[],
+        string,
+        string,
+      ]
+    > = [
+      ['takken', '宅地建物取引士', ['宅建'], 'law', 'national'],
+      ['gyoseishoshi', '行政書士', [], 'law', 'national'],
+      ['it-passport', 'ITパスポート', ['ITパス'], 'it', 'national'],
+      ['fundamental-it-engineer', '基本情報技術者', ['FE'], 'it', 'national'],
+      ['bookkeeping', '日商簿記', ['簿記'], 'accounting', 'private'],
+      [
+        'fp',
+        'FP技能検定',
+        ['FP', 'ファイナンシャル・プランニング技能検定'],
+        'finance',
+        'national',
+      ],
+      [
+        'kashikin-shuninsha',
+        '貸金業務取扱主任者',
+        ['貸金主任者', '貸金業務取扱主任者資格試験'],
+        'finance',
+        'national',
+      ],
+      [
+        'chintai-kanrishi',
+        '賃貸不動産経営管理士',
+        ['賃貸不動産経営管理士試験', '賃貸経営管理士'],
+        'realestate',
+        'national',
+      ],
+      [
+        'kanri-gyomu-shuninsha',
+        '管理業務主任者',
+        ['管理業務主任者試験'],
+        'realestate',
+        'national',
+      ],
+      [
+        'mansion-kanrishi',
+        'マンション管理士',
+        ['マンション管理士試験'],
+        'realestate',
+        'national',
+      ],
+      [
+        'kaigo-fukushishi',
+        '介護福祉士',
+        ['介護福祉士国家試験'],
+        'care',
+        'national',
+      ],
+      [
+        'information-security-management',
+        '情報セキュリティマネジメント',
+        [
+          '情報セキュリティマネジメント試験',
+          '情報セキュリティマネジメント試験（SG）',
+          'SG',
+        ],
+        'it',
+        'national',
+      ],
+      ['hisho-kentei', '秘書検定', ['秘書技能検定'], 'business', 'private'],
+      [
+        'business-law-kentei',
+        'ビジネス実務法務検定',
+        ['ビジネス実務法務検定試験', 'ビジ法'],
+        'business',
+        'private',
+      ],
+      ['tsukanshi', '通関士', ['通関士試験'], 'business', 'national'],
+      [
+        'information-security-specialist',
+        '情報処理安全確保支援士',
+        ['情報処理安全確保支援士試験', '登録セキスペ', 'セキスぺ', 'SC'],
+        'it',
+        'national',
+      ],
+      [
+        'electrician-second',
+        '第二種電気工事士',
+        ['第二種電気工事士試験', '電工二種', '電工2種'],
+        'construction',
+        'national',
+      ],
+      [
+        'health-supervisor-first',
+        '第一種衛生管理者',
+        ['第一種衛生管理者試験', '一種衛生管理者', '衛生管理者'],
+        'business',
+        'national',
+      ],
+      [
+        'kikenbutsu-otsu-4',
+        '危険物取扱者（乙種第4類）',
+        ['危険物取扱者試験 乙種第4類', '危険物乙4', '乙種第4類'],
+        'security',
+        'national',
+      ],
+      [
+        'doboku-2',
+        '2級土木施工管理技士',
+        ['2級土木施工管理技術検定', '土木2級', '2級土木'],
+        'construction',
+        'national',
+      ],
+      [
+        'kenchiku-2',
+        '2級建築施工管理技士',
+        ['2級建築施工管理技術検定', '建築2級', '2級建築'],
+        'construction',
+        'national',
+      ],
+      ['hoikushi', '保育士', ['保育士試験', '保育士資格'], 'care', 'national'],
+    ];
+    expect(pinned).toHaveLength(launchQualificationSlugs.length);
+    for (const [slug, officialNameJa, aliasesJa, field, category] of pinned) {
+      expect(launchQualificationIdentities[slug]).toEqual({
+        officialNameJa,
+        aliasesJa,
+        field,
+        category,
+      });
     }
+    expect(pinned.map(([slug]) => slug)).toEqual([...launchQualificationSlugs]);
   });
 
   it('derives the schema enum, the public list and the web directory from it', () => {

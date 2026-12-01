@@ -26,8 +26,9 @@
    `Record<LaunchQualificationSlug, …>` 会在漏填时报类型错误。
 2. 补数据：`config/data-coverage-contract.json` 里加该 slug 的 required 字段与
    `config/release-gate-baseline.json` 里的 `expectedFacts` / `pageContains`（顺序与 manifest 一致）。
-3. 采集与批准事实走既有门禁（见 `docs/data-gate-semantics.md`），新资格在没有任何已批准事实前
-   会落在「公式発表待ち」空态，页面仍可索引。
+3. 采集与批准事实走既有门禁（见 `docs/data-gate-semantics.md`）。新资格在没有任何已批准事实前
+   **不可索引**：概览与各分栏都渲染「公式発表待ち」空态并带 `noindex,follow`，`release-gate` 也会
+   因为概览必须可索引而拦住这个 slug——所以「先上线空壳、再补数据」不是这里的做法，必须先有已批准事实。
 4. `node node_modules/vitest/vitest.mjs run tests/qualification-manifest.test.ts` 先确认清单四处一致，
    再跑全量 `pnpm test`、`pnpm typecheck`、`pnpm lint`、`pnpm build`。
 5. 更新 README 里「22 个已发布资格」这类数字（以及本文件的数字），保持对外口径与代码同步。

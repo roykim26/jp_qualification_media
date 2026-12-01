@@ -20,6 +20,14 @@ import type { Qualification } from './index.js';
  *
  * The order is the order users see in /shikaku/ and on the homepage, so adding a
  * qualification appends to the end instead of being inserted by field.
+ *
+ * Recorded decision (SC-01 follow-up): where the old copies disagreed, this
+ * manifest keeps the display order — the homepage cards, the /shikaku/ directory
+ * and both config JSONs already used it, so positions 11/12 (kaigo-fukushishi
+ * before information-security-management) now match what visitors see instead of
+ * the order `launchQualifications` happened to have. The swap is intentional and
+ * user-visible; tests/qualification-manifest.test.ts pins the whole sequence so a
+ * later reorder has to be a reviewed edit rather than an accident.
  */
 export const launchQualificationSlugs = [
   'takken',
