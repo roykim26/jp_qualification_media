@@ -1733,6 +1733,36 @@ export function qualificationSectionHasContent(
   return sectionPageFacts(view, section, year).length > 0;
 }
 
+/**
+ * SC-02: an annual page for a year far enough in the past carries only the
+ * couple of facts that happened to be collected for that year, so it is a thin
+ * programmatic page that competes with the current-year page. The URL stays
+ * reachable (old links and bookmarks keep working), but only the latest five
+ * annual pages stay indexable and in the sitemap.
+ */
+export const INDEXABLE_ANNUAL_YEAR_WINDOW = 5;
+
+/**
+ * SC-02: not the newest year with data of any kind, but the current indexing
+ * anchor. A qualification that only carries 2019 facts therefore gets an empty
+ * indexable window instead of a window that silently depends on stale data.
+ */
+const ANNUAL_INDEX_ANCHOR_YEAR = 2026;
+
+function latestAnnualYear(view: PublicQualificationView): number {
+  const annualYears = qualificationAvailableYears(view).filter((year) =>
+    qualificationSectionHasContent(view, 'annual', year),
+  );
+  return Math.max(...annualYears, ANNUAL_INDEX_ANCHOR_YEAR);
+}
+
+export function isAnnualYearIndexable(
+  view: PublicQualificationView,
+  year: number,
+): boolean {
+  return year > latestAnnualYear(view) - INDEXABLE_ANNUAL_YEAR_WINDOW;
+}
+
 export function qualificationSitemapContent(view: PublicQualificationView): {
   sections: QualificationSection[];
   annualYears: number[];
@@ -1740,8 +1770,10 @@ export function qualificationSitemapContent(view: PublicQualificationView): {
   const sections = (
     ['overview', 'application', 'exam-content', 'pass-rate'] as const
   ).filter((section) => qualificationSectionHasContent(view, section));
-  const annualYears = qualificationAvailableYears(view).filter((year) =>
-    qualificationSectionHasContent(view, 'annual', year),
+  const annualYears = qualificationAvailableYears(view).filter(
+    (year) =>
+      isAnnualYearIndexable(view, year) &&
+      qualificationSectionHasContent(view, 'annual', year),
   );
   return { sections: [...sections], annualYears };
 }
@@ -2026,8 +2058,14 @@ export function renderQualificationSectionPage(
     // 3. The ?year= and ?history=all variants of pass-rate render the same
     //    history tables and only swap the card set or the table window, so they
     //    are parameter filters per product-design 18.2.
+    // 4. SC-02: an annual page older than the indexable window (five years) is
+    //    a thin page kept only so old links resolve. It stays follow-able so
+    //    readers reach the current year, but it must not compete in the index.
     noindex:
       sectionEmpty ||
+      (section === 'annual' &&
+        year !== undefined &&
+        !isAnnualYearIndexable(view, year)) ||
       (section === 'pass-rate' &&
         (year !== undefined || options.historyAllYears === true)) ||
       parameterVariant,

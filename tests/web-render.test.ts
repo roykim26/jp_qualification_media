@@ -1866,6 +1866,63 @@ describe('section content gating and discovery', () => {
     expect(annual).not.toContain('<meta name="robots"');
   });
 
+  it('keeps only the latest five annual pages indexable (SC-02)', () => {
+    const years = [2011, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026];
+    const windowView = view(
+      years.map((year) => fact('exam_date', year, `${year}年10月18日`)),
+    );
+
+    // The sitemap advertises the current and four preceding years only.
+    expect(qualificationSitemapContent(windowView).annualYears).toEqual([
+      2026, 2025, 2024, 2023, 2022,
+    ]);
+
+    const indexable = renderQualificationSectionPage(
+      windowView,
+      'annual',
+      2022,
+    );
+    expect(indexable).not.toContain('<meta name="robots"');
+
+    const thin = renderQualificationSectionPage(windowView, 'annual', 2021);
+    expect(thin).toContain('<meta name="robots" content="noindex,follow">');
+    // The page is still reachable and still points readers at the current year.
+    expect(thin).toContain('/shikaku/it-passport/2026/');
+
+    const oldest = renderQualificationSectionPage(windowView, 'annual', 2011);
+    expect(oldest).toContain('<meta name="robots" content="noindex,follow">');
+  });
+
+  it('anchors the window on annual pages, not on every fact year (SC-02)', () => {
+    // A 2027 fee fact must not push 2022 out of the indexable window: the
+    // window is about how many annual pages are thin, not about the newest
+    // year any fact happens to mention.
+    const windowView = view([
+      ...[2022, 2023, 2024, 2025, 2026].map((year) =>
+        fact('exam_date', year, `${year}年10月18日`),
+      ),
+      fact('exam_fee', 2027, '7,500円'),
+    ]);
+    expect(qualificationSitemapContent(windowView).annualYears).toEqual([
+      2026, 2025, 2024, 2023, 2022,
+    ]);
+    const oldestIndexable = renderQualificationSectionPage(
+      windowView,
+      'annual',
+      2022,
+    );
+    expect(oldestIndexable).not.toContain('<meta name="robots"');
+  });
+
+  it('leaves the whole window unindexed when every annual page is stale (SC-02)', () => {
+    // Only 2019 facts: the anchor year keeps the window at "current + 4", so
+    // the single annual page is treated as thin instead of being resurrected.
+    const staleView = view([fact('exam_date', 2019, '2019年10月20日')]);
+    expect(qualificationSitemapContent(staleView).annualYears).toEqual([]);
+    const stale = renderQualificationSectionPage(staleView, 'annual', 2019);
+    expect(stale).toContain('<meta name="robots" content="noindex,follow">');
+  });
+
   it('gives every section a distinct title and description', () => {
     const html = (
       ['overview', 'application', 'exam-content', 'pass-rate'] as const
