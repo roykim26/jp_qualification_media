@@ -1328,8 +1328,9 @@ export async function handleRequest(
     }
     return sendHtml(req, res, 502, renderErrorPage());
   } finally {
-    // A route that answers without sendHtml (ics, robots.txt, sitemap.xml)
-    // never publishes an entry, and a throw can skip it entirely: wake any
+    // Only document paths ever join the gate (`htmlResponseKey` rejects static,
+    // ICS, robots.txt and sitemap.xml), but a document route that throws or
+    // answers non-200 can still end without publishing an entry: wake any
     // waiter with `null` so it re-checks instead of waiting forever.
     if (ledRender) {
       const owned = inflightRenders.get(ledRender);
