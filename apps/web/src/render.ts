@@ -70,30 +70,13 @@ export type QualificationDirectoryItem = Qualification & {
 };
 
 /** 首页资格卡片与 /shikaku/ 目录共同展示的上线资格。 */
-export const launchSlugs = [
-  'takken',
-  'gyoseishoshi',
-  'it-passport',
-  'fundamental-it-engineer',
-  'bookkeeping',
-  'fp',
-  'kashikin-shuninsha',
-  'chintai-kanrishi',
-  'kanri-gyomu-shuninsha',
-  'mansion-kanrishi',
-  'kaigo-fukushishi',
-  'information-security-management',
-  'hisho-kentei',
-  'business-law-kentei',
-  'tsukanshi',
-  'information-security-specialist',
-  'electrician-second',
-  'health-supervisor-first',
-  'kikenbutsu-otsu-4',
-  'doboku-2',
-  'kenchiku-2',
-  'hoikushi',
-] as const;
+/**
+ * 首页資格カードと /shikaku/ ディレクトリが同じ順で並べる、上半級の資格。
+ * SC-01/SC-05: 並び順は package 側の manifest が唯一の出所。
+ */
+export const launchSlugs = launchQualifications.map(
+  (qualification) => qualification.slug,
+);
 
 const statusLabels = {
   verified: '公式確認済み',

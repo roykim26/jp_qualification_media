@@ -1,29 +1,10 @@
 import { z } from 'zod';
+import { launchQualificationSlugs } from './qualification-manifest.js';
 
-const coverageQualificationSlugs = [
-  'takken',
-  'gyoseishoshi',
-  'it-passport',
-  'fundamental-it-engineer',
-  'bookkeeping',
-  'fp',
-  'kashikin-shuninsha',
-  'chintai-kanrishi',
-  'kanri-gyomu-shuninsha',
-  'mansion-kanrishi',
-  'kaigo-fukushishi',
-  'information-security-management',
-  'hisho-kentei',
-  'business-law-kentei',
-  'tsukanshi',
-  'information-security-specialist',
-  'electrician-second',
-  'health-supervisor-first',
-  'kikenbutsu-otsu-4',
-  'doboku-2',
-  'kenchiku-2',
-  'hoikushi',
-] as const;
+// SC-05: the coverage contract covers exactly the launched qualifications, in
+// the manifest order, so a new qualification cannot be added to the site while
+// quietly keeping its coverage requirements in a stale copy of the list.
+const coverageQualificationSlugs = launchQualificationSlugs;
 const coverageValueTypes = [
   'date',
   'datetime',

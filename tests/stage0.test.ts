@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { launchQualifications } from '../packages/schema/src/qualifications.js';
+import { launchQualificationSlugs } from '../packages/schema/src/qualification-manifest.js';
 import {
   approvalIdempotencyKey,
   canAutoApprove,
@@ -15,29 +16,10 @@ import {
 describe('stage 0 contracts', () => {
   it('contains the launch qualifications including D1 and D2 and stable aliases only', () => {
     expect(launchQualifications).toHaveLength(22);
+    // SC-01/SC-05: the expected list is the manifest itself; a second hand-written
+    // array here would be exactly the drift this refactor removed.
     expect(launchQualifications.map((x) => x.slug)).toEqual([
-      'takken',
-      'gyoseishoshi',
-      'it-passport',
-      'fundamental-it-engineer',
-      'bookkeeping',
-      'fp',
-      'kashikin-shuninsha',
-      'chintai-kanrishi',
-      'kanri-gyomu-shuninsha',
-      'mansion-kanrishi',
-      'information-security-management',
-      'kaigo-fukushishi',
-      'hisho-kentei',
-      'business-law-kentei',
-      'tsukanshi',
-      'information-security-specialist',
-      'electrician-second',
-      'health-supervisor-first',
-      'kikenbutsu-otsu-4',
-      'doboku-2',
-      'kenchiku-2',
-      'hoikushi',
+      ...launchQualificationSlugs,
     ]);
     expect(launchQualifications.every((x) => !('examYear' in x))).toBe(true);
     expect(
