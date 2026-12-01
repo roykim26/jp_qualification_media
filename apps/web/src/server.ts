@@ -743,6 +743,8 @@ const HTML_CACHE_MAX_BYTES = 32 * 1024 * 1024;
 
 interface HtmlCacheEntry {
   body: string;
+  /** UTF-8 byte length of `body`: the budget is bytes, not UTF-16 units. */
+  bytes: number;
   etag: string;
   storedAt: number;
 }
@@ -773,6 +775,7 @@ function htmlResponseKey(req: IncomingMessage): string | undefined {
   } catch {
     return undefined;
   }
+  if (!isDocumentPath(parsed.pathname)) return undefined;
   return `${parsed.pathname}${parsed.search}`;
 }
 
@@ -780,14 +783,36 @@ function weakEtag(html: string): string {
   return `W/"${createHash('sha256').update(html).digest('base64url').slice(0, 32)}"`;
 }
 
+/**
+ * Only a real document may be stored by a shared cache. An outage or not-found
+ * page must never be: `s-maxage`/`stale-while-revalidate` on a 502 would let an
+ * edge keep serving the error for minutes after the origin recovered.
+ */
+function cacheControlFor(status: number): string {
+  return status === 200 ? HTML_CACHE_CONTROL : 'no-store';
+}
+
+/**
+ * Paths that answer with something other than an HTML document. They never
+ * publish a cache entry, so letting their requests join the render gate would
+ * only serialise them one by one for no benefit.
+ */
+const NON_DOCUMENT_PATHS = new Set(['/robots.txt', '/sitemap.xml']);
+const NON_DOCUMENT_PREFIXES = ['/assets/', '/images/', '/ics/'];
+
+function isDocumentPath(pathname: string): boolean {
+  if (NON_DOCUMENT_PATHS.has(pathname)) return false;
+  return !NON_DOCUMENT_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
 function storeHtmlCache(key: string, entry: HtmlCacheEntry): void {
   const previous = htmlCache.get(key);
   if (previous) {
-    htmlCacheBytes -= previous.body.length;
+    htmlCacheBytes -= previous.bytes;
     htmlCache.delete(key);
   }
   htmlCache.set(key, entry);
-  htmlCacheBytes += entry.body.length;
+  htmlCacheBytes += entry.bytes;
   while (
     htmlCache.size > HTML_CACHE_MAX_ENTRIES ||
     htmlCacheBytes > HTML_CACHE_MAX_BYTES
@@ -796,7 +821,7 @@ function storeHtmlCache(key: string, entry: HtmlCacheEntry): void {
     if (oldest.done) break;
     const evicted = htmlCache.get(oldest.value);
     htmlCache.delete(oldest.value);
-    if (evicted) htmlCacheBytes -= evicted.body.length;
+    if (evicted) htmlCacheBytes -= evicted.bytes;
   }
 }
 
@@ -805,7 +830,7 @@ function readHtmlCache(key: string): HtmlCacheEntry | undefined {
   if (!entry) return undefined;
   if (Date.now() - entry.storedAt >= HTML_CACHE_TTL_MS) {
     htmlCache.delete(key);
-    htmlCacheBytes -= entry.body.length;
+    htmlCacheBytes -= entry.bytes;
     return undefined;
   }
   // Refresh recency so the LRU eviction drops the coldest document.
@@ -854,7 +879,12 @@ function sendHtml(
   if (key) {
     const entry: HtmlCacheEntry | null =
       status === 200 && html.length > 0
-        ? { body: html, etag, storedAt: Date.now() }
+        ? {
+            body: html,
+            bytes: Buffer.byteLength(html, 'utf8'),
+            etag,
+            storedAt: Date.now(),
+          }
         : null;
     if (entry) storeHtmlCache(key, entry);
     const inflight = inflightRenders.get(key);
@@ -870,7 +900,7 @@ function sendHtml(
   res.writeHead(status, {
     'content-type': 'text/html; charset=utf-8',
     etag,
-    'cache-control': HTML_CACHE_CONTROL,
+    'cache-control': cacheControlFor(status),
     ...extraHeaders,
   });
   return res.end(html);

@@ -278,6 +278,26 @@ describe('web server upstream failure handling', () => {
     }
   });
 
+  it('never lets a shared cache keep an outage or a missing page', async () => {
+    // Review finding: `s-maxage` on a 502/503/404 would let an edge serve the
+    // error for minutes after the origin recovered. Only a 200 is cacheable.
+    stubMode = 'server-error';
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const outage = await web.get('/shikaku/it-passport/');
+      expect(outage.status).toBe(503);
+      expect(outage.headers.get('cache-control')).toBe('no-store');
+      await outage.text();
+      const missing = await web.get('/no-such-page/');
+      expect(missing.status).toBe(404);
+      expect(missing.headers.get('cache-control')).toBe('no-store');
+      await missing.text();
+    } finally {
+      stubMode = 'ok';
+      await web.close();
+    }
+  });
+
   it('answers 503 when the upstream cannot be reached at all', async () => {
     const web = await startWeb(`http://127.0.0.1:${closedPort}`);
     try {
