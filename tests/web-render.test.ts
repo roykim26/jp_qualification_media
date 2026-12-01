@@ -1985,7 +1985,7 @@ describe('section content gating and discovery', () => {
       'about',
       '/about/editorial-policy/',
     );
-    // Accountability is described by role, without naming a private person.
+    // Accountability is described by process, without naming a private person.
     for (const phrase of [
       '確認と承認の役割',
       '出典登録',
@@ -1993,12 +1993,15 @@ describe('section content gating and discovery', () => {
       '承認と公開',
       '訂正の確認',
       '確認の頻度と更新の記録',
-      '日次で再取得',
-      '編集責任者',
+      '運営者の承認のもとで必要に応じて再取得',
+      '事実ごとに公式確認日',
+      '同一の担当者が複数工程を兼ねる場合があります',
+      '運営者情報の開示方針に準じます',
     ]) {
       expect(policy).toContain(phrase);
     }
-    expect(policy).not.toContain('氏名を公開');
+    // The page must not leak a phone number even though it describes contact.
+    expect(policy).not.toMatch(/\d{2,4}-\d{2,4}-\d{4}/);
 
     const corrections = renderEditorialPage(
       editorialAboutPage('corrections')!,
@@ -2015,13 +2018,23 @@ describe('section content gating and discovery', () => {
     }
   });
 
-  it('links the editing and correction policy from every qualification page', () => {
-    const html = renderQualificationSectionPage(
+  it('links the editing and correction policy from context pages and the footer', () => {
+    const overview = renderQualificationSectionPage(
       view([fact('exam_method', 2026, 'CBT方式')]),
       'overview',
     );
-    expect(html).toContain('href="/about/editorial-policy/"');
-    expect(html).toContain('href="/about/corrections/"');
+    expect(overview).toContain('href="/about/editorial-policy/"');
+    expect(overview).toContain('href="/about/corrections/"');
+
+    // Annual pages use the slim source module, so the policies stay reachable
+    // through the site footer rather than an inline link.
+    const annual = renderQualificationSectionPage(
+      view([fact('exam_date', 2026, '2026年10月18日')]),
+      'annual',
+      2026,
+    );
+    expect(annual).toContain('href="/about/editorial-policy/"');
+    expect(annual).toContain('href="/about/corrections/"');
   });
 
   it('publishes the legal and trust pages with unique titles', () => {
