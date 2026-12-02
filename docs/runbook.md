@@ -30,13 +30,13 @@ docker compose -f deploy/docker-compose.prod.yml exec -T web node -e "fetch('htt
 
 `fixtures/official-snapshots` 中的内容必须使用 `synthetic`/`test-only` 标识；当前没有动态生产事实种子。公开 API 仅返回已批准正式事实，空库时返回空集合。
 
-当前阶段 2 用户页面范围为 6 个首发资格。统一页面入口为 `/shikaku/`，每个资格提供概要、`/{year}/` 年度日程、`/application/`、`/exam-content/` 和 `/pass-rate/` 五类页面；页面只通过公开 API 读取事实，年度页严格按 `examYear` 隔离。日程页和资格年度页提供 `/ics/{qualification}/{year}.ics` 全年下载，日程事件提供单事件下载；没有明确日期的事实不会生成 ICS。`/compare/` 提供动态比较器与 3 篇静态比较指南；`/guide/` 提供 4 篇不包含动态事实的通用指南。
+当前已发布资格为 **22 个**（唯一清单：`packages/schema/src/qualification-manifest.ts`；发布状态台账：[docs/QUALIFICATION_RELEASE_INVENTORY.md](QUALIFICATION_RELEASE_INVENTORY.md)）。阶段 2 的 6 个首发资格页面已完成并继续保留。统一页面入口为 `/shikaku/`，每个资格提供概要、`/{year}/` 年度日程、`/application/`、`/exam-content/` 和 `/pass-rate/` 五类页面；页面只通过公开 API 读取事实，年度页严格按 `examYear` 隔离。日程页和资格年度页提供 `/ics/{qualification}/{year}.ics` 全年下载，日程事件提供单事件下载；没有明确日期的事实不会生成 ICS。`/compare/` 提供动态比较器与 3 篇静态比较指南；`/guide/` 提供 4 篇不包含动态事实的通用指南。
 
 ## 当前范围
 
-阶段 0/1/2/3 已归档：六资格页面、跨资格日程/比较/更新、ICS 下载与技术 SEO 基线均已完成。生产站自 2026-11-15 起在 `https://shikakucheck.com` 运行。
+阶段 0/1/2/3 已归档：22 资格页面（阶段 2 的 6 个首发资格 + P2 新增 16 个）、跨资格日程/比较/更新、ICS 下载与技术 SEO 基线均已完成。生产站自 2026-11-15 起在 `https://shikakucheck.com` 运行。
 
-数据侧当前状态为 **1007 条**已批准正式事实（宅建 16／行政書士 15／IT Passport 10／基本情報技術者 28／簿記 863／FP 75）、覆盖缺口 0、`pnpm verify:all` 六资格全通过（读数见 `docs/data-gate-semantics.md` 第 10 节）。注意 1007 条里簿記占 863 条（85.7%）且几乎全是历年合格率统计，**条数不代表六个资格信息同等丰富**；`coverageGaps=0` 也不代表字段齐备（`conditional` 档在维度未命中时整条跳过、`post_event` 档永不参与），语义见 `docs/data-gate-semantics.md`。
+数据基线分三种口径，不能混读，也不要把 CI 夹具数字当成生产现状：**仓库导出夹具／CI 基线＝2269 facts／121 snapshots**（`fixtures/ci/approved-facts.sql`，2026-12-02 计数；`config/release-gate-baseline.json` 以 22 资格逐项 `expectedFacts` 作为回归下限）；**本机开发库最近一次只读审计＝2269 approved facts／knownGaps 1／newGaps 0／qualityScore 79.4**（2026-11-30，`var/data-sync/audit-local.json`）；**生产数据同步包 manifest＝facts 2269／snapshots 121／candidate_facts 2269／fact_revisions 2269**（2026-11-30，`var/data-sync/production/manifest.json`；远端生产实际条数以部署后 `audit:mvp` 现取为准）。`pnpm verify:all` 最近本地预检为 22/22 passed（2026-11-30）；生产 bookkeeping 事实量仍需在目标发布库复核。注意夹具 2269 条中簿記 1646 条（72.5%），**条数不代表 22 个资格信息同等丰富**；`coverageGaps=0` 也不代表字段齐备（`conditional` 档在维度未命中时整条跳过、`post_event` 档永不参与），语义见 `docs/data-gate-semantics.md`。
 
 仍不在生产范围：实时定时采集与采集链本身（采集继续在开发机本机跑）。admin 已作为独立容器部署在 `/admin/`（HTTP Basic，见「admin 后台部署与鉴权」）。页面完成不等于数据完成；每个资格哪些字段有官方事实、哪些靠规则型说明闭合，以对应的 `docs/<qualification>-source-contract.md` 为准。
 
@@ -115,7 +115,7 @@ $env:DATABASE_URL='postgresql://qualification_dev:qualification_dev@127.0.0.1:54
 pnpm release:check
 ```
 
-该命令依次执行格式检查、全项目 Lint、类型检查、完整 JavaScript 测试、Python 测试、构建、门禁配置测试，以及 6 个首发资格的数据库 → API → Web 回归。任一代码检查或测试失败，或任一资格存在真实官方待审核候选、正式事实数量偏离基线、API 未 verified、Web 检查失败时，命令均以非零状态退出。CI 安装 Node.js 24、Python 3.13 和两个本地 Python 包后，直接调用同一命令。
+该命令依次执行格式检查、全项目 Lint、类型检查、完整 JavaScript 测试、Python 测试、构建、门禁配置测试，以及 22 个已发布资格的数据库 → API → Web 回归。任一代码检查或测试失败，或任一资格存在真实官方待审核候选、正式事实数量偏离基线、API 未 verified、Web 检查失败时，命令均以非零状态退出。CI 安装 Node.js 24、Python 3.13 和两个本地 Python 包后，直接调用同一命令。
 
 事实数量基线位于 `config/release-gate-baseline.json`，禁止手工随意修改。只有在官方候选已全部审核、事实数量变化已确认时，才运行：
 
@@ -143,7 +143,7 @@ pnpm release:check
 
 导出命令仅允许 localhost 数据库，真实候选存在 pending 时拒绝生成，并采用固定时间和 `ci://` object key 保证输出可审查、可重复。提交前必须同时审查基线 JSON 与 fixture SQL 的差异。
 
-夹具现为 1007 facts / 1007 candidate_facts / 1007 fact_revisions / 37 snapshots（2026-11-12 重导、2026-11-13 随 PR #79 合并）；重导后必须同步修改 `scripts/verify-ci-fixture.mjs` 第 9–12 行的四个计数断言与 `scripts/docker-smoke.mjs` 的四处冒烟断言（第 346／356 行事实数、第 359／360 行快照数），否则门禁或 docker-smoke 会以 `ERR_ASSERTION`／计数不符失败。完整口径见 `docs/data-gate-semantics.md` 第 5、9 节。
+夹具当前为 **2269 facts / 2269 candidate_facts / 2269 fact_revisions / 121 snapshots**（2026-12-02 计数；数量随资格批次增长，不在文档里硬编码为门禁）。重导后必须同步更新 `config/release-gate-baseline.json`，并让 `scripts/verify-ci-fixture.mjs` 的结构不变量断言（facts / candidate_facts / fact_revisions 三者相等，夹具不得低于 P1 规模）与 `scripts/docker-smoke.mjs` 的动态计数断言保持通过，否则门禁或 docker-smoke 会以 `ERR_ASSERTION`／计数不符失败。完整口径见 `docs/data-gate-semantics.md` 第 5、9 节。
 
 ## 采集与入库授权
 
@@ -298,7 +298,7 @@ $env:DATABASE_URL="postgresql://qualification_prod:<pw>@127.0.0.1:15432/qualific
 
 ## 来源巡检与落库（patrol）
 
-用途：把全部登记来源统一抓一遍，判定 `unchanged`／`changed`／`failed`／`blocked`，留下连续失败记录。分两步、两次授权：巡检抓取（采集类，不连库）与巡检落库（只写运营表）。来源清单由 `collector.source_registry` 聚合六链现有登记（含 capture-only 证据），不新增 URL。
+用途：把全部登记来源统一抓一遍，判定 `unchanged`／`changed`／`failed`／`blocked`，留下连续失败记录。分两步、两次授权：巡检抓取（采集类，不连库）与巡检落库（只写运营表）。来源清单由 `collector.source_registry` 聚合各资格现有登记（含 capture-only 证据），不新增 URL。
 
 判定口径：200 同 hash 或 304 → `unchanged`；200 新 hash → `changed`（写快照文件，不产候选）；404/410/网络错误/5xx 重试耗尽/跨域被拒 → `failed`；200 但最终 URL 路径偏离登记路径 → `blocked`（疑似改版，人工定新 URL，不自动改登记）。持久 ETag 缓存在 `var/patrol/cache.json`，304 跨运行生效。
 
@@ -790,7 +790,7 @@ scp <备份文件> root@<VPS_IP>:/tmp/prod.dump && cd /opt/jpqm && docker compos
 cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T db psql -U qualification_prod -d qualification_media -tAc "select count(*) from facts where status='approved'"
 ```
 
-输出与备份时点一致（2026-10-26 开发机基线是 **981**、2026-11-13 现取是 **1007**；以实际备份时点为准，别硬套）。
+输出应与备份时点一致；当前数据量以实际现取为准，不要硬套历史参考值。
 
 7. 起全部服务并验收：
 
@@ -827,7 +827,7 @@ docker compose -f deploy/docker-compose.prod.yml exec -T api node -e "fetch('htt
 
 判据＝六个路径全 200（ICS 为 `text/calendar`，`/sitemap.xml` 为 XML，其余 `text/html`）；robots 里 Sitemap 行是 `https://shikakucheck.com/sitemap.xml`；sitemap 含簿記 pass-rate 页、`?year=` 计数为 **0**；年份筛选页 noindex 计数为 **1**。再抽一眼内容：首页含「資格試験の日程・受験料を」（H1）与「本サイトは個人が運営する非公式の参考情報サイト」、`/shikaku/bookkeeping/` 含「日商簿記」。**不要再用「資格試験の公式情報」当判据**：2026-11-24 复核时首页已无该短语（它只剩在 `/guide/*` 三处正文里，见 `docs/compliance-audit-2026-11-13.md` 的 H1 遗留项）。
 
-以上第 3–7 步的机器版＝`pnpm smoke:docker`（CI 的 `docker-smoke` job 跑同一条命令）：构建镜像 → 临时 `postgres:18-alpine` → migrate（含二次幂等）→ seed → 恢复 CI 夹具 → 开通只读角色并验证写被拒 → 起 api+web → 断言 1007 条事实与 37 个夹具快照、首页/资格页/API/sitemap/noindex/ICS/robots/404。改动 Dockerfile、compose 或依赖后先让这条冒烟绿，再上 VPS。
+以上第 3–7 步的机器版＝`pnpm smoke:docker`（CI 的 `docker-smoke` job 跑同一条命令）：构建镜像 → 临时 `postgres:18-alpine` → migrate（含二次幂等）→ seed → 恢复 CI 夹具 → 开通只读角色并验证写被拒 → 起 api+web → 断言与 CI 夹具实际计数一致（脚本动态读取 `fixtures/ci/approved-facts.sql`；当前为 2269 条事实、121 个快照）、首页/资格页/API/sitemap/noindex/ICS/robots/404。改动 Dockerfile、compose 或依赖后先让这条冒烟绿，再上 VPS。
 
 ### 例行备份（VPS root crontab）
 
