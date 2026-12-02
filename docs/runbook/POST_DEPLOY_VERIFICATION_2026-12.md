@@ -135,8 +135,10 @@ for p in '受付：メールまたは GitHub Issue で受け取る' '照合：�
 done
 # 页脚本来就全站输出这两条链接，只在页面范围内 grep 会恒过；
 # 必须切出 #official-sources 区块再查，才证明来源模块里的内联链接真的存在。
+# 页面是单行 HTML，sed 的地址区间按行匹配会整页命中，所以先把 </section> 切开。
+sources_block(){ printf '%s' "$1" | sed 's|</section>|</section>\n|g' | sed -n '/id="official-sources"/,/<\/section>/p'; }
 H=$(body "$BASE/shikaku/takken/")
-MODULE=$(printf '%s' "$H" | sed -n '/id="official-sources"/,/<\/section>/p')
+MODULE=$(sources_block "$H")
 printf '%s' "$MODULE" | grep -q 'href="/about/editorial-policy/"' \
   && ok "D3 overview source module links editorial policy" \
   || ng "D3 overview source module missing editorial link"
@@ -145,7 +147,7 @@ printf '%s' "$MODULE" | grep -q 'href="/about/corrections/"' \
   || ng "D3 overview source module missing corrections link"
 # 年度页走 slim 来源模块：只有页脚提供两个链接，模块内不应重复。
 H=$(body "$BASE/shikaku/takken/2026/")
-MODULE=$(printf '%s' "$H" | sed -n '/id="official-sources"/,/<\/section>/p')
+MODULE=$(sources_block "$H")
 printf '%s' "$MODULE" | grep -q 'href="/about/editorial-policy/"' \
   && ng "D3 annual source module duplicates the inline link" \
   || ok "D3 annual source module stays slim"
