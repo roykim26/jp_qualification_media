@@ -25,6 +25,13 @@ import {
   type QualificationSection,
 } from './render.js';
 import { siteCss, siteCssPath } from './assets.js';
+import { v2PageEnabled } from './design-v2.js';
+import {
+  renderV2AboutPage,
+  renderV2EditorialPage,
+  renderV2GuideIndex,
+  renderV2UpdatesPage,
+} from './render-v2.js';
 import {
   editorialAboutPage,
   editorialAboutSlugs,
@@ -1084,6 +1091,17 @@ export async function handleRequest(
       );
     }
     if (pathname === '/guide' || pathname === '/guide/') {
+      if (v2PageEnabled('guide')) {
+        return sendHtml(
+          req,
+          res,
+          200,
+          renderV2GuideIndex(
+            editorialGuideEntries(),
+            `${siteOrigin()}${pathname}`,
+          ),
+        );
+      }
       return sendHtml(req, res, 200, renderGuideIndex(editorialGuideEntries()));
     }
     if (pathname === '/pass-rate' || pathname === '/pass-rate/') {
@@ -1164,7 +1182,9 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(page, 'about', `/about/${aboutMatch[1]}/`),
+        v2PageEnabled('about')
+          ? renderV2AboutPage(page, `${siteOrigin()}${pathname}`)
+          : renderEditorialPage(page, 'about', `/about/${aboutMatch[1]}/`),
       );
     }
     const comparisonGuideMatch = pathname.match(/^\/compare\/([^/]+)\/?$/);
@@ -1194,7 +1214,9 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
+        v2PageEnabled('guide')
+          ? renderV2EditorialPage(page, 'guide', `${siteOrigin()}${pathname}`)
+          : renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
       );
     }
     if (pathname === '/updates' || pathname === '/updates/') {
@@ -1205,12 +1227,20 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderUpdatesPage(updates.data, {
-          filtered: Boolean(qualification),
-          page,
-          hasMore: Boolean(updates.pagination?.hasMore),
-          qualification,
-        }),
+        v2PageEnabled('updates')
+          ? renderV2UpdatesPage(updates.data, {
+              filtered: Boolean(qualification),
+              page,
+              hasMore: Boolean(updates.pagination?.hasMore),
+              qualification,
+              canonical: `${siteOrigin()}${pathname}`,
+            })
+          : renderUpdatesPage(updates.data, {
+              filtered: Boolean(qualification),
+              page,
+              hasMore: Boolean(updates.pagination?.hasMore),
+              qualification,
+            }),
       );
     }
     if (routeMatch) {

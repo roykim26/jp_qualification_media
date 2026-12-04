@@ -87,6 +87,8 @@ services:
       WEB_PORT: '3000'
       API_BASE_URL: http://api:4100
       SITE_ORIGIN: https://shikakucheck.com
+      # Comma-separated V2 pages, e.g. guide,about. Empty keeps the old renderer.
+      UI_V2_PAGE: ${UI_V2_PAGE:-}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     depends_on:
