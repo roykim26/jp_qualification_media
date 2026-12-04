@@ -12,13 +12,13 @@
 
 ## 新增/修改文件
 
-| 文件 | 作用 |
-|---|---|
+| 文件                        | 作用                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------ |
 | `apps/web/src/design-v2.ts` | V2 共享 tokens、header/footer/cookie/menu、`renderV2Document`、`v2PageEnabled` |
-| `apps/web/src/render-v2.ts` | guide / guide 文章 / about / updates 的 V2 renderer |
-| `apps/web/src/server.ts` | 在对应 route 中按 `UI_V2_PAGE` 选择 V2 或旧 renderer |
-| `tests/design-v2.test.ts` | 开关解析、document、guide、about、updates 聚合 |
-| `scripts/v2_mock_api.py` | 本地验证 updates 用的最小 API（不参与生产） |
+| `apps/web/src/render-v2.ts` | guide / guide 文章 / about / updates 的 V2 renderer                            |
+| `apps/web/src/server.ts`    | 在对应 route 中按 `UI_V2_PAGE` 选择 V2 或旧 renderer                           |
+| `tests/design-v2.test.ts`   | 开关解析、document、guide、about、updates 聚合                                 |
+| `scripts/v2_mock_api.py`    | 本地验证 updates 用的最小 API（不参与生产）                                    |
 
 ## 开关
 
@@ -38,12 +38,12 @@ UI_V2_PAGE=all
 
 ## 路由
 
-| 路径 | V2 renderer | 旧 renderer |
-|---|---|---|
-| `/guide/` | `renderV2GuideIndex` | `renderGuideIndex` |
+| 路径            | V2 renderer                            | 旧 renderer           |
+| --------------- | -------------------------------------- | --------------------- |
+| `/guide/`       | `renderV2GuideIndex`                   | `renderGuideIndex`    |
 | `/guide/:slug/` | `renderV2EditorialPage(page, 'guide')` | `renderEditorialPage` |
-| `/about/:slug/` | `renderV2AboutPage` | `renderEditorialPage` |
-| `/updates/` | `renderV2UpdatesPage` | `renderUpdatesPage` |
+| `/about/:slug/` | `renderV2AboutPage`                    | `renderEditorialPage` |
+| `/updates/`     | `renderV2UpdatesPage`                  | `renderUpdatesPage`   |
 
 `guide` 当前有 4 个 slug；`about` 当前有 `sources` 等 slug。canonical 使用 `${siteOrigin()}${pathname}`。
 
