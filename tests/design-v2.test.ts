@@ -60,6 +60,22 @@ describe('V2 static-page renderer', () => {
     expect(html).toContain('資格試験ガイド');
   });
 
+  it('links to the real legal and contact routes', () => {
+    const html = renderV2GuideIndex(
+      editorialGuideEntries(),
+      'https://shikakucheck.com/guide/',
+    );
+    for (const href of [
+      '/about/privacy/',
+      '/about/terms/',
+      '/about/advertising-policy/',
+      '/about/contact/',
+    ]) {
+      expect(html).toContain(`href="${href}"`);
+    }
+    expect(html).not.toContain('/legal/');
+  });
+
   it('renders about sections, toc and callout', () => {
     const page = editorialAboutPage('sources');
     expect(page).toBeDefined();

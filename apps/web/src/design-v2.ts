@@ -38,10 +38,10 @@ const V2_FOOTER = [
   {
     title: '法務・連絡',
     links: [
-      { href: '/legal/privacy/', label: 'プライバシーポリシー' },
-      { href: '/legal/terms/', label: '利用規約' },
-      { href: '/legal/ad-policy/', label: '広告・PR方針' },
-      { href: '/about/corrections/', label: 'お問い合わせ' },
+      { href: '/about/privacy/', label: 'プライバシーポリシー' },
+      { href: '/about/terms/', label: '利用規約' },
+      { href: '/about/advertising-policy/', label: '広告・PR方針' },
+      { href: '/about/contact/', label: 'お問い合わせ' },
       { href: '/about/corrections/', label: '訂正のご連絡' },
       { href: '/updates/', label: '更新情報' },
     ],
@@ -232,7 +232,7 @@ function footer(): string {
     ).join('')}</div>
     <div class="v2-footer-brand"><a class="v2-brand" href="/"><span class="v2-brand-mark" aria-hidden="true">✓</span><span class="v2-brand-name">シカクチェック</span></a><span class="v2-badge">非公式・個人運営</span></div>
     <p class="v2-footer-note">本サイトは個人が運営する非公式の参考情報サイトであり、各試験実施機関の公式サイトではありません。掲載内容は公式発表を出典として整理したものです。「公式確認済み」は公式発表と照合・確認済みであることを示し、実施機関による公認・背書を意味しません。</p>
-    <p class="v2-footer-note">© 2026 シカクチェック　<a href="/legal/privacy/">プライバシー</a>・<a href="/legal/terms/">利用規約</a>・<a href="/about/corrections/">お問い合わせ</a></p>
+    <p class="v2-footer-note">© 2026 シカクチェック　<a href="/about/privacy/">プライバシー</a>・<a href="/about/terms/">利用規約</a>・<a href="/about/contact/">お問い合わせ</a></p>
     <p class="v2-proto-note">UIプロトタイプ v2（2026.12・実装） — データは2026-12-04時点の承認済み事実にもとづく表示例です。</p>
   </div></footer>`;
 }
@@ -240,7 +240,7 @@ function footer(): string {
 function cookie(show: boolean): string {
   if (!show) return '';
   return `<div class="v2-cookie" id="v2Cookie" role="region" aria-label="Cookieの利用について"><div class="v2-cookie-inner">
-    <p class="v2-cookie-text">当サイトでは、利用状況の把握のためにGoogle Analytics 4を利用します。「すべて同意」を選ぶと、Cookie等により閲覧情報がGoogleへ送信されます。送信される情報と利用目的は<a href="/legal/privacy/">プライバシーポリシー</a>をご確認ください。</p>
+    <p class="v2-cookie-text">当サイトでは、利用状況の把握のためにGoogle Analytics 4を利用します。「すべて同意」を選ぶと、Cookie等により閲覧情報がGoogleへ送信されます。送信される情報と利用目的は<a href="/about/privacy/">プライバシーポリシー</a>をご確認ください。</p>
     <div class="v2-cookie-actions"><button class="v2-btn v2-btn--ghost" type="button" id="v2CookieNecessary">必要なCookieのみ</button><button class="v2-btn" type="button" id="v2CookieAll">すべて同意</button><button class="v2-cookie-close" type="button" id="v2CookieClose" aria-label="閉じる">×</button></div>
   </div></div>`;
 }
@@ -253,7 +253,7 @@ function mobileMenu(current: string): string {
         `<a href="${item.href}"${item.key === current ? ' aria-current="page"' : ''}>${item.label}</a>`,
     ).join('')}</div>
     <div class="v2-mobile-group"><b>ガイド・運営</b><a href="/guide/">資格試験ガイド</a><a href="/about/operator/">運営者情報</a><a href="/about/sources/">情報源について</a><a href="/about/editorial-policy/">編集方針・AI方針</a></div>
-    <div class="v2-mobile-group"><b>連絡・法務</b><a href="/about/corrections/">お問い合わせ</a><a href="/legal/privacy/">プライバシーポリシー</a><a href="/legal/terms/">利用規約</a></div>
+    <div class="v2-mobile-group"><b>連絡・法務</b><a href="/about/contact/">お問い合わせ</a><a href="/about/privacy/">プライバシーポリシー</a><a href="/about/terms/">利用規約</a></div>
   </div></div>`;
 }
 
