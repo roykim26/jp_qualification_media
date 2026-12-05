@@ -187,7 +187,7 @@ def patrol_registered_sources(
                 source_id=source.source_id,
                 allowed_hosts=frozenset({source.allowed_domain}),
                 max_redirects=3,
-                max_bytes=5 * 1024 * 1024,
+                max_bytes=source.max_bytes,
                 max_retries=2,
                 backoff_seconds=0.25,
             )

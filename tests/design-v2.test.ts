@@ -66,7 +66,9 @@ describe('V2 static-page renderer', () => {
     expect(html).toContain(
       'rel="canonical" href="https://shikakucheck.com/guide/"',
     );
-    expect((html.match(/class="v2-guide-card"/g) ?? []).length).toBe(4);
+    expect((html.match(/class="v2-guide-card"/g) ?? []).length).toBe(
+      editorialGuideEntries().length,
+    );
     expect(html).toContain('資格試験ガイド');
   });
 

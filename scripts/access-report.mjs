@@ -33,6 +33,36 @@ const SEARCH_HOST_PATTERN =
 const SNS_HOST_PATTERN =
   /(^|\.)(t\.co|twitter\.com|x\.com|facebook\.com|instagram\.com|line\.me|youtube\.com|threads\.net|bsky\.app)$/i;
 
+// GEO: AI answer engines cite and recommend pages, so their crawlers are
+// counted separately from generic bots. `Google-Extended` only appears on
+// robots.txt requests (it gates Gemini grounding, not Googlebot indexing);
+// keeping it visible is the point.
+const AI_CRAWLER_PATTERNS = [
+  [/GPTBot/i, 'gptbot'],
+  [/OAI-SearchBot/i, 'oaiSearchBot'],
+  [/ChatGPT-User/i, 'chatgptUser'],
+  [/PerplexityBot/i, 'perplexityBot'],
+  [/Perplexity-User/i, 'perplexityUser'],
+  [/Claude-SearchBot/i, 'claudeSearchBot'],
+  [/ClaudeBot/i, 'claudeBot'],
+  [/Claude-User/i, 'claudeUser'],
+  [/Google-Extended/i, 'googleExtended'],
+  [/CCBot/i, 'ccbot'],
+  [/Applebot-Extended/i, 'applebotExtended'],
+  [/meta-externalagent/i, 'metaExternalAgent'],
+];
+
+const AI_REFERRER_PATTERNS = [
+  [/^(?:www\.)?(?:chatgpt\.com|chat\.openai\.com|openai\.com)$/i, 'chatgpt'],
+  [/^(?:www\.)?perplexity\.ai$/i, 'perplexity'],
+  [/^(?:www\.)?(?:gemini\.google\.com|bard\.google\.com)$/i, 'gemini'],
+  [/^(?:www\.)?copilot\.microsoft\.com$/i, 'copilot'],
+  [
+    /^(?:www\.)?(?:claude\.ai|you\.com|phind\.com|kagi\.com|poe\.com)$/i,
+    'other',
+  ],
+];
+
 const ASSET_PATTERN =
   /\.(png|jpe?g|gif|svg|webp|ico|css|js|mjs|woff2?|ttf|map)$/i;
 
@@ -100,6 +130,29 @@ export function isBot(userAgent) {
   return BOT_PATTERN.test(userAgent);
 }
 
+export function classifyAiCrawler(userAgent) {
+  if (typeof userAgent !== 'string') return null;
+  for (const [pattern, name] of AI_CRAWLER_PATTERNS) {
+    if (pattern.test(userAgent)) return name;
+  }
+  return null;
+}
+
+export function classifyAiReferrer(referer) {
+  if (typeof referer !== 'string' || !referer) return null;
+  let host;
+  try {
+    host = new URL(referer).hostname;
+  } catch {
+    return null;
+  }
+  if (!host) return null;
+  for (const [pattern, name] of AI_REFERRER_PATTERNS) {
+    if (pattern.test(host)) return name;
+  }
+  return null;
+}
+
 export function classifyReferer(referer, siteHost = 'shikakucheck.com') {
   if (!referer) return 'direct';
   let host;
@@ -110,6 +163,9 @@ export function classifyReferer(referer, siteHost = 'shikakucheck.com') {
   }
   if (!host) return 'other';
   if (host === siteHost || host === `www.${siteHost}`) return 'internal';
+  // AI hosts must win over the search pattern: gemini.google.com would
+  // otherwise be classified as an ordinary Google search referrer.
+  if (classifyAiReferrer(referer)) return 'ai';
   if (SEARCH_HOST_PATTERN.test(host)) return 'search';
   if (SNS_HOST_PATTERN.test(host)) return 'sns';
   return 'other';
@@ -174,7 +230,21 @@ export function summarize(entries, options = {}) {
       )
       .slice(0, top);
 
-  const referrers = { direct: 0, search: 0, sns: 0, internal: 0, other: 0 };
+  const referrers = {
+    direct: 0,
+    search: 0,
+    sns: 0,
+    internal: 0,
+    ai: 0,
+    other: 0,
+  };
+  const aiReferrals = {
+    chatgpt: 0,
+    perplexity: 0,
+    gemini: 0,
+    copilot: 0,
+    other: 0,
+  };
   const pageCounts = new Map();
   const featureStats = {
     ics: { requests: 0, ips: new Set() },
@@ -184,6 +254,8 @@ export function summarize(entries, options = {}) {
   const dayStats = new Map();
   for (const entry of human) {
     referrers[classifyReferer(entry.referer, siteHost)] += 1;
+    const aiReferral = classifyAiReferrer(entry.referer);
+    if (aiReferral) aiReferrals[aiReferral] += 1;
     const isPageView =
       (entry.method === 'GET' || entry.method === 'HEAD') &&
       entry.status > 0 &&
@@ -226,6 +298,48 @@ export function summarize(entries, options = {}) {
     }))
     .sort((left, right) => left.date.localeCompare(right.date));
 
+  // AI crawler coverage is measured across every request (bots included) but
+  // excludes static assets: "did PerplexityBot fetch our pages" is the question,
+  // not "did it fetch the stylesheet".
+  const aiBotCounts = {};
+  const aiBotPaths = new Map();
+  for (const [, name] of AI_CRAWLER_PATTERNS) aiBotCounts[name] = 0;
+  for (const entry of filtered) {
+    const bot = classifyAiCrawler(entry.userAgent);
+    if (!bot) continue;
+    aiBotCounts[bot] += 1;
+    if (!ASSET_PATTERN.test(entry.pathname)) {
+      aiBotPaths.set(entry.pathname, (aiBotPaths.get(entry.pathname) ?? 0) + 1);
+    }
+  }
+  const aiBotTotal = Object.values(aiBotCounts).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
+
+  const serverErrors = filtered.filter((entry) => entry.status >= 500);
+  const errorPaths = new Map();
+  for (const entry of serverErrors) {
+    const key = `${entry.status} ${entry.pathname}`;
+    errorPaths.set(key, (errorPaths.get(key) ?? 0) + 1);
+  }
+  const top5xx = [...errorPaths.entries()]
+    .map(([key, count]) => {
+      const space = key.indexOf(' ');
+      return {
+        status: Number(key.slice(0, space)),
+        path: key.slice(space + 1),
+        count,
+      };
+    })
+    .sort(
+      (left, right) =>
+        right.count - left.count ||
+        left.status - right.status ||
+        left.path.localeCompare(right.path),
+    )
+    .slice(0, top);
+
   return {
     status: 'ok',
     window: { since: since || null, until: until || null },
@@ -244,6 +358,24 @@ export function summarize(entries, options = {}) {
       topReal404Paths: topCounts(realPaths),
     },
     referrers,
+    ai: {
+      crawlers: {
+        total: aiBotTotal,
+        byBot: aiBotCounts,
+        topPaths: topCounts(aiBotPaths),
+      },
+      referrals: {
+        total: Object.values(aiReferrals).reduce(
+          (sum, count) => sum + count,
+          0,
+        ),
+        ...aiReferrals,
+      },
+    },
+    errors: {
+      server5xx: serverErrors.length,
+      top5xx,
+    },
     featureUsage,
     topPages,
     days,
@@ -279,8 +411,39 @@ export function renderTextReport(report, files) {
   }
   const ref = report.referrers;
   lines.push(
-    `参照元: 直接=${ref.direct} 検索=${ref.search} SNS=${ref.sns} 内部=${ref.internal} その他=${ref.other}`,
+    `参照元: 直接=${ref.direct} 検索=${ref.search} SNS=${ref.sns} 内部=${ref.internal} AI=${ref.ai} その他=${ref.other}`,
   );
+  const ai = report.ai;
+  if (ai) {
+    const botText = Object.entries(ai.crawlers.byBot)
+      .filter(([, count]) => count > 0)
+      .map(([name, count]) => `${name}=${count}`)
+      .join(' ');
+    lines.push(
+      `AIクローラー: 合計=${ai.crawlers.total}${botText ? `（${botText}）` : ''}`,
+    );
+    if (ai.crawlers.topPaths.length > 0) {
+      lines.push(
+        `  AI取得ページ: ${ai.crawlers.topPaths.map((p) => `${p.path}(${p.count})`).join(' ')}`,
+      );
+    }
+    const referralText = Object.entries(ai.referrals)
+      .filter(([name, count]) => name !== 'total' && count > 0)
+      .map(([name, count]) => `${name}=${count}`)
+      .join(' ');
+    lines.push(
+      `AI参照: 合計=${ai.referrals.total}${referralText ? `（${referralText}）` : ''}`,
+    );
+  }
+  const errors = report.errors;
+  if (errors) {
+    lines.push(`5xx: ${errors.server5xx}件`);
+    if (errors.top5xx.length > 0) {
+      lines.push(
+        `  ${errors.top5xx.map((e) => `${e.status} ${e.path}(${e.count})`).join(' ')}`,
+      );
+    }
+  }
   const featureText = Object.entries(report.featureUsage)
     .map(
       ([feature, stats]) =>

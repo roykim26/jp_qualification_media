@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import {
+  buildCoverageMatrix,
   evaluateMvpCoverage,
+  evaluateMvpCoverageDetailed,
   mvpGapKey,
+  renderCoverageMatrixMarkdown,
   splitGapsAgainstBaseline,
 } from './mvp-coverage.mjs';
 
@@ -261,6 +264,125 @@ test('question_count launches on the published child components, not the parent'
     ['academic:applied'],
   );
   assert.equal(gaps[0].dimensionMismatch, false);
+});
+
+function matrixRow(matrix, slug, field, dimensions = {}) {
+  return matrix.rows.find(
+    (row) =>
+      row.qualificationSlug === slug &&
+      row.field === field &&
+      Object.entries(dimensions).every(([key, value]) => row[key] === value),
+  );
+}
+
+test('coverage matrix expands every contract cell with its own status', () => {
+  const matrix = buildCoverageMatrix({
+    facts: [],
+    pendingFacts: [],
+    examYear: 2026,
+  });
+  assert.ok(matrix.summary.rows > 0);
+  assert.equal(
+    matrix.summary.rows,
+    Object.values(matrix.summary.byStatus).reduce(
+      (sum, count) => sum + count,
+      0,
+    ),
+  );
+  // The three required families must be visible, not collapsed into "gaps".
+  assert.ok(matrix.summary.byStatus.missing_required > 0);
+  assert.ok(matrix.summary.byStatus.missing_conditional > 0);
+  assert.ok(matrix.summary.byStatus.not_applicable > 0);
+  assert.ok(matrix.summary.byStatus.post_event_skipped > 0);
+  assert.equal(matrix.summary.byStatus.pending_review, 0);
+
+  const fee = matrixRow(matrix, 'bookkeeping', 'fee', {
+    examLevelId: 'bookkeeping:2',
+    deliveryMode: 'unified',
+  });
+  assert.equal(fee.status, 'missing_required');
+  assert.equal(fee.requiredLevel, 'required');
+
+  // The matrix must expand the same detail evaluation, not a second opinion.
+  const detailed = evaluateMvpCoverageDetailed([], 2026);
+  assert.equal(
+    matrix.summary.byStatus.missing_required +
+      matrix.summary.byStatus.missing_conditional,
+    detailed.gaps.length,
+  );
+});
+
+test('coverage matrix marks an approved fact as satisfied', () => {
+  const matrix = buildCoverageMatrix({
+    facts: [fact()],
+    pendingFacts: [],
+    examYear: 2026,
+  });
+  const row = matrixRow(matrix, 'bookkeeping', 'fee', {
+    examLevelId: 'bookkeeping:2',
+    deliveryMode: 'unified',
+  });
+  assert.equal(row.status, 'satisfied');
+});
+
+test('coverage matrix keeps pending candidates separate from missing facts', () => {
+  const matrix = buildCoverageMatrix({
+    facts: [],
+    pendingFacts: [
+      {
+        qualificationSlug: 'takken',
+        examYear: 2026,
+        paymentMethod: 'convenience_store',
+        factKey: 'payment_deadline',
+      },
+    ],
+    examYear: 2026,
+  });
+  const pending = matrixRow(matrix, 'takken', 'payment_deadline', {
+    paymentMethod: 'convenience_store',
+  });
+  const stillMissing = matrixRow(matrix, 'takken', 'payment_deadline', {
+    paymentMethod: 'pay_easy',
+  });
+  assert.equal(pending.status, 'pending_review');
+  assert.equal(stillMissing.status, 'missing_conditional');
+});
+
+test('coverage matrix reports not_applicable and post_event_skipped explicitly', () => {
+  const matrix = buildCoverageMatrix({ facts: [], examYear: 2026 });
+  const notApplicable = matrixRow(
+    matrix,
+    'fundamental-it-engineer',
+    'application_rule',
+    { deliveryMode: 'cbt' },
+  );
+  assert.equal(notApplicable.status, 'not_applicable');
+  assert.equal(notApplicable.requiredLevel, 'not_applicable');
+
+  const postEvent = matrixRow(matrix, 'takken', 'pass_rate');
+  assert.equal(postEvent.status, 'post_event_skipped');
+  assert.equal(postEvent.requiredLevel, 'post_event');
+});
+
+test('coverage matrix markdown renders status totals and per-row axes', () => {
+  const markdown = renderCoverageMatrixMarkdown(
+    buildCoverageMatrix({ facts: [], examYear: 2026 }),
+  );
+  assert.ok(markdown.includes('# 数据覆盖矩阵 2026'));
+  assert.ok(markdown.includes('## 状态统计'));
+  assert.ok(markdown.includes('| pending_review | 0 |'));
+  assert.ok(markdown.includes('### bookkeeping'));
+  assert.ok(markdown.includes('| field | requiredLevel | status |'));
+});
+
+test('coverage matrix CLI without a database reports not_run', () => {
+  const result = spawnSync(process.execPath, ['scripts/mvp-coverage.mjs'], {
+    cwd: new URL('..', import.meta.url),
+    encoding: 'utf8',
+    env: { ...process.env, DATABASE_URL: '' },
+  });
+  assert.equal(result.status, 0);
+  assert.equal(JSON.parse(result.stdout).status, 'not_run');
 });
 
 test('a fact from another qualification or year never counts as a labelling problem', () => {

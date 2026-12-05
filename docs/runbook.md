@@ -30,17 +30,35 @@ docker compose -f deploy/docker-compose.prod.yml exec -T web node -e "fetch('htt
 
 `fixtures/official-snapshots` 中的内容必须使用 `synthetic`/`test-only` 标识；当前没有动态生产事实种子。公开 API 仅返回已批准正式事实，空库时返回空集合。
 
-当前阶段 2 用户页面范围为 6 个首发资格。统一页面入口为 `/shikaku/`，每个资格提供概要、`/{year}/` 年度日程、`/application/`、`/exam-content/` 和 `/pass-rate/` 五类页面；页面只通过公开 API 读取事实，年度页严格按 `examYear` 隔离。日程页和资格年度页提供 `/ics/{qualification}/{year}.ics` 全年下载，日程事件提供单事件下载；没有明确日期的事实不会生成 ICS。`/compare/` 提供动态比较器与 3 篇静态比较指南；`/guide/` 提供 4 篇不包含动态事实的通用指南。
+当前已发布资格为 **22 个**（唯一清单：`packages/schema/src/qualification-manifest.ts`；发布状态台账：[docs/QUALIFICATION_RELEASE_INVENTORY.md](QUALIFICATION_RELEASE_INVENTORY.md)）。阶段 2 的 6 个首发资格页面已完成并继续保留。统一页面入口为 `/shikaku/`，每个资格提供概要、`/{year}/` 年度日程、`/application/`、`/exam-content/` 和 `/pass-rate/` 五类页面；页面只通过公开 API 读取事实，年度页严格按 `examYear` 隔离。日程页和资格年度页提供 `/ics/{qualification}/{year}.ics` 全年下载，日程事件提供单事件下载；没有明确日期的事实不会生成 ICS。`/compare/` 提供动态比较器与 4 篇静态比较指南；`/guide/` 提供 7 篇不包含动态事实的通用指南（T19 新增 3 篇合格率读法与 1 篇比较指南）。
 
 ## 当前范围
 
-阶段 0/1/2/3 已归档：六资格页面、跨资格日程/比较/更新、ICS 下载与技术 SEO 基线均已完成。生产站自 2026-11-15 起在 `https://shikakucheck.com` 运行。
+阶段 0/1/2/3 已归档：22 资格页面（阶段 2 的 6 个首发资格 + P2 新增 16 个）、跨资格日程/比较/更新、ICS 下载与技术 SEO 基线均已完成。生产站自 2026-11-15 起在 `https://shikakucheck.com` 运行。
 
-数据侧当前状态为 **1007 条**已批准正式事实（宅建 16／行政書士 15／IT Passport 10／基本情報技術者 28／簿記 863／FP 75）、覆盖缺口 0、`pnpm verify:all` 六资格全通过（读数见 `docs/data-gate-semantics.md` 第 10 节）。注意 1007 条里簿記占 863 条（85.7%）且几乎全是历年合格率统计，**条数不代表六个资格信息同等丰富**；`coverageGaps=0` 也不代表字段齐备（`conditional` 档在维度未命中时整条跳过、`post_event` 档永不参与），语义见 `docs/data-gate-semantics.md`。
+数据基线分三种口径，不能混读，也不要把 CI 夹具数字当成生产现状：**仓库导出夹具／CI 基线＝2269 facts／121 snapshots**（`fixtures/ci/approved-facts.sql`，2026-12-02 计数；`config/release-gate-baseline.json` 以 22 资格逐项 `expectedFacts` 作为回归下限）；**本机开发库最近一次只读审计＝2269 approved facts／knownGaps 1／newGaps 0／qualityScore 79.4**（2026-11-30，`var/data-sync/audit-local.json`）；**生产数据同步包 manifest＝facts 2269／snapshots 121／candidate_facts 2269／fact_revisions 2269**（2026-11-30，`var/data-sync/production/manifest.json`；远端生产实际条数以部署后 `audit:mvp` 现取为准）。`pnpm verify:all` 最近本地预检为 22/22 passed（2026-11-30）；生产 bookkeeping 事实量仍需在目标发布库复核。注意夹具 2269 条中簿記 1646 条（72.5%），**条数不代表 22 个资格信息同等丰富**；`coverageGaps=0` 也不代表字段齐备（`conditional` 档在维度未命中时整条跳过、`post_event` 档永不参与），语义见 `docs/data-gate-semantics.md`。
 
 仍不在生产范围：实时定时采集与采集链本身（采集继续在开发机本机跑）。admin 已作为独立容器部署在 `/admin/`（HTTP Basic，见「admin 后台部署与鉴权」）。页面完成不等于数据完成；每个资格哪些字段有官方事实、哪些靠规则型说明闭合，以对应的 `docs/<qualification>-source-contract.md` 为准。
 
 API 契约见 [docs/api-contract.md](api-contract.md)。阶段 1 宅建闭环说明见 [docs/stage1-takken.md](stage1-takken.md)。门禁语义、判级规则与三级授权边界见 [docs/data-gate-semantics.md](data-gate-semantics.md)。
+
+## V2 前端行为（canonical / OGP / consent / 段階ラベル / カバレッジ）
+
+### V2 canonical / OGP / 構造化データ
+
+V2 の全ページは `SITE_ORIGIN` を基準に絶対 canonical を出力し、OGP/Twitter Card と `google-site-verification` を付与する。構造化データはトップが `WebSite`、資格詳細が `WebPage + BreadcrumbList`、ガイド詳細が `Article` で、`noindex` ページには一切出力しない。`SITE_ORIGIN` 未設定時は canonical が相対 URL になるため、本番では必須設定として扱う。
+
+### Cookie 同意と GA4 ゲート
+
+V2 の Cookie バナーは `sqc-analytics-consent` を localStorage に保存する。「すべて同意」で `granted` を書き gtag.js を遅延読み込みし、「必要なCookieのみ」または閉じるで `denied` を書いて Google へのリクエストを一切行わない。再訪時は保存値でバナー表示を復元し、フッターの「Cookie設定」から選択をやり直せる。`GA_MEASUREMENT_ID` が未設定または不正な場合は、バナー・設定導線・gtag URL を出力しない。
+
+### 試験日程の段階ラベル
+
+試験日は `examComponent` / `examLevelId` / `deliveryMode` / `examSession` から「筆記」「実技」「第1次」等の段階ラベルを生成し、摘要・ディレクトリ・日程・比較で同じラベルを使う。複数段階を一つの「試験日」に結合しない。段階情報が欠落した事実は UI で推測せず、`auditExamComponentScopes` の結果をもとにデータ側を回填する。
+
+### データカバレッジと欠損理由
+
+`/shikaku/` と `/pass-rate/` のカバレッジ表示は、公開済みの承認済み facts/calendar から「公開資格数・合格率あり・多年統計・当年公式日程」を集計する。未公布・未収集は数に含めず、推測値も表示しない。欠損理由は `docs/data-status-model.md` のコードを日本語ラベルに変換し、`pending_review` の候補値は公開しない。
 
 ## 本地审核队列
 
@@ -86,25 +104,37 @@ curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' https://shikakucheck.co
 
 排障 401：先看 `docker compose -f deploy/docker-compose.prod.yml exec -T admin printenv ADMIN_AUTH_USERS`（不应为空）；应用启动日志里 `invalid ADMIN_AUTH_USERS ...` 表示条目格式不对（名字 2–32 位 `[A-Za-z0-9._-]`、salt 32 个 hex、hash 64 个 hex）；浏览器可能缓存了旧口令，换无痕窗口再试。
 
-## CSP（Content-Security-Policy，report-only）
+## CSP（Content-Security-Policy，强制＋报告）
 
-`deploy/caddy/Caddyfile` 的 `shikakucheck.com` 站点块通过 `Content-Security-Policy-Report-Only` 下发 CSP，**只报告、不拦截**，用于在收紧到强制模式前观察真实违规。
+T11 起，HTML 由 `apps/web/src/csp.ts` 按文档内容生成 **hash CSP**：扫描渲染结果里的内联 `<script>`／`<style>`，把每个块的 `sha256-…` 写进 `Content-Security-Policy`；内联 `style="…"`／事件属性若出现，则用 `'unsafe-hashes'` 加逐值 hash。**不再使用 `'unsafe-inline'`**。hash 与 HTML 一起进 `HtmlCacheEntry`，所以缓存命中的文档仍能通过浏览器校验；nonce 会随缓存复用而失效，故未采用。
 
-当前策略（最小权限、无 `default-src *`、无通配来源）：
+`deploy/caddy/Caddyfile` 同时下发两份策略，均用 Caddy 的 `?`（默认值）前缀：
+
+- `?Content-Security-Policy`：强制策略。应用已下发的 HTML 头优先；Caddy 只兜底自己直接响应的资源（静态资产、ICS、重定向、验证文件）以及应用未加头的响应。
+- `?Content-Security-Policy-Report-Only`：同一基线，加 `script-src-attr 'none'; style-src-attr 'none'`，用于观察是否还有内联事件/样式属性，不拦截。
+
+基线指令（无 `default-src *`、无通配来源）：
 
 - `default-src 'self'`
-- `script-src 'self' 'unsafe-inline' https://www.googletagmanager.com`（站内两段内联交互脚本 + 同意后加载的 GA4）
-- `style-src 'self' 'unsafe-inline'`（首屏 critical CSS 内联 + 站内样式表）
-- `img-src 'self'`、`font-src 'self'`（图片/字体均同源；无外部字体）
-- `connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com`（GA4 收集端点）
+- `script-src 'self' https://www.googletagmanager.com`（应用生成的 hash 追加在后面；GA4 只在同意后加载）
+- `style-src 'self'`（应用生成的 `<style>` hash 追加在后面）
+- `img-src 'self' data: https://www.googletagmanager.com https://www.google-analytics.com`
+- `font-src 'self'`（无外部字体）
+- `connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.googletagmanager.com`（GA4 收集端点）
 - `frame-ancestors 'none'`、`base-uri 'none'`、`form-action 'self'`、`object-src 'none'`
 
 维护方式：
 
-1. 新增任何第三方脚本/图片/字体/API 域名时，改 Caddyfile 对应指令；不要加 `*`。
-2. 部署后打开首页、搜索、详情、比较、日程、指南与 `/admin/`，看浏览器控制台是否出现 `[Report Only]` violation；同时 `curl -sI https://shikakucheck.com/ | grep -i content-security-policy` 确认头已下发。
-3. 计划收紧到强制模式前，先把内联脚本改为 nonce/hash 并移除 `'unsafe-inline'`；这一步是独立工作，不在当前 P1 范围。
-4. 回滚：删除 `Content-Security-Policy-Report-Only` 行 → `docker compose -f deploy/docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile`。
+1. 新增任何第三方脚本/图片/字体/API 域名时，改 Caddyfile 基线并同步 `apps/web/src/csp.ts` 的域名常量；不要加 `*`。
+2. 部署后 `curl -sI https://shikakucheck.com/ | grep -i content-security-policy` 应看到强制头且含 `sha256-`；首页、搜索、详情、比较、日程、指南各打开一次，确认菜单、Cookie 横幅、比较器、日程筛选仍可操作。
+3. 静态原型 `/v2/*.html` 也由应用按同一规则加头；不要给它们单独放宽 `script-src`。
+4. **回滚到 Report-Only（一条命令，在 `/opt/jpqm` 执行）**：
+
+```bash
+CSP_MODE=report-only docker compose -f deploy/docker-compose.prod.yml up -d --no-deps web && sed -i 's/^\(\s*\)?Content-Security-Policy "/\1?Content-Security-Policy-Report-Only "/' deploy/caddy/Caddyfile && docker compose -f deploy/docker-compose.prod.yml exec -T caddy caddy reload --config /etc/caddy/Caddyfile
+```
+
+`CSP_MODE=report-only` 让应用只发 `Content-Security-Policy-Report-Only`；sed 把 Caddy 的强制兜底改成报告，避免应用未发强制头时被 Caddy 的兜底策略拦截。恢复强制：`git checkout -- deploy/caddy/Caddyfile`（或按本仓库版本重写）→ 去掉 `CSP_MODE` 或设为 `enforce` → `docker compose -f deploy/docker-compose.prod.yml up -d --no-deps web` → `caddy reload`。
 
 ## 正式发布前门禁
 
@@ -115,7 +145,7 @@ $env:DATABASE_URL='postgresql://qualification_dev:qualification_dev@127.0.0.1:54
 pnpm release:check
 ```
 
-该命令依次执行格式检查、全项目 Lint、类型检查、完整 JavaScript 测试、Python 测试、构建、门禁配置测试，以及 6 个首发资格的数据库 → API → Web 回归。任一代码检查或测试失败，或任一资格存在真实官方待审核候选、正式事实数量偏离基线、API 未 verified、Web 检查失败时，命令均以非零状态退出。CI 安装 Node.js 24、Python 3.13 和两个本地 Python 包后，直接调用同一命令。
+该命令依次执行格式检查、全项目 Lint、类型检查、完整 JavaScript 测试、Python 测试、构建、门禁配置测试，以及 22 个已发布资格的数据库 → API → Web 回归。任一代码检查或测试失败，或任一资格存在真实官方待审核候选、正式事实数量偏离基线、API 未 verified、Web 检查失败时，命令均以非零状态退出。CI 安装 Node.js 24、Python 3.13 和两个本地 Python 包后，直接调用同一命令。
 
 事实数量基线位于 `config/release-gate-baseline.json`，禁止手工随意修改。只有在官方候选已全部审核、事实数量变化已确认时，才运行：
 
@@ -143,7 +173,7 @@ pnpm release:check
 
 导出命令仅允许 localhost 数据库，真实候选存在 pending 时拒绝生成，并采用固定时间和 `ci://` object key 保证输出可审查、可重复。提交前必须同时审查基线 JSON 与 fixture SQL 的差异。
 
-夹具现为 1007 facts / 1007 candidate_facts / 1007 fact_revisions / 37 snapshots（2026-11-12 重导、2026-11-13 随 PR #79 合并）；重导后必须同步修改 `scripts/verify-ci-fixture.mjs` 第 9–12 行的四个计数断言与 `scripts/docker-smoke.mjs` 的四处冒烟断言（第 346／356 行事实数、第 359／360 行快照数），否则门禁或 docker-smoke 会以 `ERR_ASSERTION`／计数不符失败。完整口径见 `docs/data-gate-semantics.md` 第 5、9 节。
+夹具当前为 **2269 facts / 2269 candidate_facts / 2269 fact_revisions / 121 snapshots**（2026-12-02 计数；数量随资格批次增长，不在文档里硬编码为门禁）。重导后必须同步更新 `config/release-gate-baseline.json`，并让 `scripts/verify-ci-fixture.mjs` 的结构不变量断言（facts / candidate_facts / fact_revisions 三者相等，夹具不得低于 P1 规模）与 `scripts/docker-smoke.mjs` 的动态计数断言保持通过，否则门禁或 docker-smoke 会以 `ERR_ASSERTION`／计数不符失败。完整口径见 `docs/data-gate-semantics.md` 第 5、9 节。
 
 ## 采集与入库授权
 
@@ -298,7 +328,7 @@ $env:DATABASE_URL="postgresql://qualification_prod:<pw>@127.0.0.1:15432/qualific
 
 ## 来源巡检与落库（patrol）
 
-用途：把全部登记来源统一抓一遍，判定 `unchanged`／`changed`／`failed`／`blocked`，留下连续失败记录。分两步、两次授权：巡检抓取（采集类，不连库）与巡检落库（只写运营表）。来源清单由 `collector.source_registry` 聚合六链现有登记（含 capture-only 证据），不新增 URL。
+用途：把全部登记来源统一抓一遍，判定 `unchanged`／`changed`／`failed`／`blocked`，留下连续失败记录。分两步、两次授权：巡检抓取（采集类，不连库）与巡检落库（只写运营表）。来源清单由 `collector.source_registry` 聚合各资格现有登记（含 capture-only 证据），不新增 URL。
 
 判定口径：200 同 hash 或 304 → `unchanged`；200 新 hash → `changed`（写快照文件，不产候选）；404/410/网络错误/5xx 重试耗尽/跨域被拒 → `failed`；200 但最终 URL 路径偏离登记路径 → `blocked`（疑似改版，人工定新 URL，不自动改登记）。持久 ETag 缓存在 `var/patrol/cache.json`，304 跨运行生效。
 
@@ -372,6 +402,22 @@ DATABASE_URL="postgresql://postgres@127.0.0.1:55432/qualification_media" pnpm op
 `status` 保留是为了不打破已在跑的 cron 行与本文档的判据，**它不代表健康度**——有 critical 时它仍然是 `ok`。要判断「今天要不要干活」看 `overallStatus`（或等价的布尔 `hasCritical`），markdown 的「摘要」段第一行也会直接写「整体状态：需要处理（见上）／正常」。
 
 日检流程（约 5 分钟）：跑 `ops:daily` → 读「今日需处理」→ critical/blocked 来源决定是否进入下面的数据更新流程；warning 与到期事实排入复查；待审候选走审核批准授权。
+
+### 数据时效（2026-12-05 起）
+
+ops:daily 现在还输出四项时效指标，阈值在 config/source-ops.json：
+
+| 指标         | 来源                                                                         | warning         | critical        |
+| ------------ | ---------------------------------------------------------------------------- | --------------- | --------------- |
+| sync_delay   | var/patrol/patrol-report.json 的 finished_at 与 registry.json mtime 中较旧者 | 48h             | 168h            |
+| 数据同步包   | var/data-sync/production/manifest.json 的 generatedAt                        | 72h             | 168h            |
+| 待审最旧候选 | candidate_facts.created_at                                                   | 3d              | 7d              |
+| 批准→公开    | reviews.created_at → change_events.created_at                                | 24h（按最大值） | 72h（按最大值） |
+
+- sync_delay / 待审超期 / 批准→公开达到 critical 时，日报的 hasCritical=true，cron 发 daemon.err + 飞书。
+- warning 档只进入「今日需处理」并在摘要中标注，不翻转 hasCritical。
+- 生产没有 data-sync 包时，该项显示 not_run/info，不代表新鲜。
+- 环境变量 PATROL_REPORT、DATA_SYNC_MANIFEST 可覆盖默认路径；默认值分别是 var/patrol/patrol-report.json 与 var/data-sync/production/manifest.json。
 
 ### 定时日检（cron）
 
@@ -458,7 +504,7 @@ cd /opt/jpqm && sh scripts/prune-var.sh --apply    # 真的删
 
 ## 访问日志统计（access-report，只读）
 
-用途：MVP 验证期的保底访问统计（不装第三方分析脚本）。Caddy 站点块把 JSON 访问日志写到容器内 `/var/log/caddy/access.log`（10MB 滚动、保留 5 份），compose 以 `./caddy-logs:/var/log/caddy` bind mount 到宿主机 `deploy/caddy-logs/`（gitignore，不入库）。`scripts/access-report.mjs` 只读解析日志，输出总请求、人类/bot 拆分、ユニークIP、状态码分布、参照元（直接/検索/SNS/内部）、功能利用（ICS・検索・比較）、上位页面、日别趋势；日期按 JST 聚合。空 User-Agent 与常见爬虫/脚本 UA 计入 bot，不进人类计数。
+用途：MVP 验证期的保底访问统计（不装第三方分析脚本）。Caddy 站点块把 JSON 访问日志写到容器内 `/var/log/caddy/access.log`（10MB 滚动、保留 5 份），compose 以 `./caddy-logs:/var/log/caddy` bind mount 到宿主机 `deploy/caddy-logs/`（gitignore，不入库）。`scripts/access-report.mjs` 只读解析日志，输出总请求、人类/bot 拆分、ユニークIP、状态码分布、参照元（直接/検索/SNS/内部/AI）、AI 爬虫（GPTBot・OAI-SearchBot・ChatGPT-User・PerplexityBot・ClaudeBot・Google-Extended・CCBot 等）与 AI 取得页面、AI 引荐（ChatGPT/Perplexity/Gemini/Copilot）、5xx 明细、功能利用（ICS・検索・比較）、上位页面、日别趋势；日期按 JST 聚合。空 User-Agent 与常见爬虫/脚本 UA 计入 bot，不进人类计数；AI 爬虫单独统计，不计入人类。
 
 ```bash
 # 服务器上（/opt/jpqm），手动跑，建议每周一次＋推广活动后各一次
@@ -604,6 +650,20 @@ crontab -l | grep -v readiness-cron | crontab -
 ```
 
 **不要**顺手把 `/ready` 接进 compose healthcheck 或 Caddy——理由见上一节。
+
+## 发布后检查：/ready 独立告警
+
+1. crontab -l | grep readiness-cron
+   应存在：*/5 * * * * cd /opt/jpqm && PUBLIC_READY_URL=https://shikakucheck.com/ sh scripts/readiness-cron.sh
+2. cat /opt/jpqm/var/readiness/last-status
+   正常为两行：ready / 0
+3. journalctl -t jpqm-readiness -n 20
+   稳态为空是设计；有故障/恢复时应各有一条。
+4. 发布后手动验证公网入口：
+   cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T api \
+   node scripts/check-readiness.mjs --public-url=https://shikakucheck.com/ --json
+   要求 status=ready，public.state=ok；失败时记录 status/reason/code。
+5. 不把 /ready 接进 compose healthcheck，也不替换现有 /health；依赖链保持 db -> api(/health) -> web -> caddy。
 
 ## 飞书通知
 
@@ -790,13 +850,15 @@ scp <备份文件> root@<VPS_IP>:/tmp/prod.dump && cd /opt/jpqm && docker compos
 cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T db psql -U qualification_prod -d qualification_media -tAc "select count(*) from facts where status='approved'"
 ```
 
-输出与备份时点一致（2026-10-26 开发机基线是 **981**、2026-11-13 现取是 **1007**；以实际备份时点为准，别硬套）。
+输出应与备份时点一致；当前数据量以实际现取为准，不要硬套历史参考值。
 
 7. 起全部服务并验收：
 
 ```bash
-cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml up -d --build && docker compose -f deploy/docker-compose.prod.yml ps
+cd /opt/jpqm && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f deploy/docker-compose.prod.yml up -d --build && docker compose -f deploy/docker-compose.prod.yml ps
 ```
+
+判据补充：`curl -s https://shikakucheck.com/version` 的 `buildSha` 应等于 `git rev-parse HEAD`，`uiV2Page` 应等于 `deploy/.env` 的 `UI_V2_PAGE`；并把结果写入下方「发布记录（生产可追溯，T04）」。Dockerfile 的 `ARG BUILD_SHA` 经 compose 的 `build.args` 注入，镜像内 `ENV BUILD_SHA` 供 web 的 `/version` 读取；CI 的 release-gate 也会用 `GITHUB_SHA` 构建并校验该 ENV。
 
 判据＝四个服务都 running/healthy。healthcheck 只证明进程与端口活着（api 探 `/health`、web 探 `/`），数据面继续在开发机检查：
 
@@ -827,7 +889,25 @@ docker compose -f deploy/docker-compose.prod.yml exec -T api node -e "fetch('htt
 
 判据＝六个路径全 200（ICS 为 `text/calendar`，`/sitemap.xml` 为 XML，其余 `text/html`）；robots 里 Sitemap 行是 `https://shikakucheck.com/sitemap.xml`；sitemap 含簿記 pass-rate 页、`?year=` 计数为 **0**；年份筛选页 noindex 计数为 **1**。再抽一眼内容：首页含「資格試験の日程・受験料を」（H1）与「本サイトは個人が運営する非公式の参考情報サイト」、`/shikaku/bookkeeping/` 含「日商簿記」。**不要再用「資格試験の公式情報」当判据**：2026-11-24 复核时首页已无该短语（它只剩在 `/guide/*` 三处正文里，见 `docs/compliance-audit-2026-11-13.md` 的 H1 遗留项）。
 
-以上第 3–7 步的机器版＝`pnpm smoke:docker`（CI 的 `docker-smoke` job 跑同一条命令）：构建镜像 → 临时 `postgres:18-alpine` → migrate（含二次幂等）→ seed → 恢复 CI 夹具 → 开通只读角色并验证写被拒 → 起 api+web → 断言 1007 条事实与 37 个夹具快照、首页/资格页/API/sitemap/noindex/ICS/robots/404。改动 Dockerfile、compose 或依赖后先让这条冒烟绿，再上 VPS。
+#### 发布后提交 IndexNow（P0-2，只读＋一次外部提交）
+
+`sitemap.xml` 的资格页现在带 `<lastmod>`，值取该页所渲染事实中最新的一条批准／官方确认日期（JST `YYYY-MM-DD`）；首页、目录、日程、指南等静态页没有可追溯的来源，**有意不写 `lastmod`**，不要用构建时间补。新页面若需要更新信号，先让事实可追溯，而不是改这个逻辑。
+
+```bash
+# 确认 lastmod 已生效（数量应大于 0）
+curl -s https://shikakucheck.com/sitemap.xml | grep -c '<lastmod>'
+
+# 宿主机没有 node：脚本在 web 容器里跑（与 access-report 同一手法）
+# 先 dry-run（默认不发请求）
+cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T web node scripts/indexnow-submit.mjs --origin=https://shikakucheck.com --key=<key>
+
+# 只提交指定日期后变更的 URL，再真正提交
+cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T web node scripts/indexnow-submit.mjs --origin=https://shikakucheck.com --key=<key> --changed-since=2026-12-01 --submit
+```
+
+`--key` 必须与 `deploy/caddy/Caddyfile` 里已提供的 `/{key}.txt` 一致（也可用环境变量 `INDEXNOW_KEY` / `SITE_ORIGIN`）。成功为 `200`/`202`；`403` 表示 key 不匹配，`422` 表示 URL 不属于该 host。脚本默认 dry-run，只有显式 `--submit` 才会向外发请求。
+
+以上第 3–7 步的机器版＝`pnpm smoke:docker`（CI 的 `docker-smoke` job 跑同一条命令）：构建镜像 → 临时 `postgres:18-alpine` → migrate（含二次幂等）→ seed → 恢复 CI 夹具 → 开通只读角色并验证写被拒 → 起 api+web → 断言与 CI 夹具实际计数一致（脚本动态读取 `fixtures/ci/approved-facts.sql`；当前为 2269 条事实、121 个快照）、首页/资格页/API/sitemap/noindex/ICS/robots/404。改动 Dockerfile、compose 或依赖后先让这条冒烟绿，再上 VPS。
 
 ### 例行备份（VPS root crontab）
 
@@ -840,10 +920,44 @@ docker compose -f deploy/docker-compose.prod.yml exec -T api node -e "fetch('htt
 ### 更新发布
 
 ```bash
-cd /opt/jpqm && git pull && docker compose -f deploy/docker-compose.prod.yml up -d --build
+cd /opt/jpqm && git pull && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f deploy/docker-compose.prod.yml up -d --build
 ```
 
 有新迁移时随后补跑第 5 步的 migrate 与 provision（新表由默认权限获得 `SELECT`，provision 重新对齐授权）。判据＝`docker compose ... ps` 全 running 且第 7 步验收复跑通过。动了 Dockerfile、`.dockerignore`、compose 或依赖版本的发布，先在本机或 CI 跑 `pnpm smoke:docker` 绿了再 merge。
+
+### 发布记录（生产可追溯，T04）
+
+每次生产发布必须留下可核对的记录。**没有实际执行过的发布不要填写；未取得生产证据时写「待补」并注明缺什么条件，禁止编造 SHA、镜像或线上结果。**
+
+固定字段：
+
+| 日期（JST）       | Git SHA                                    | 镜像标识                                                                                                                                                     | 部署时间                             | 关键 env（不含密钥）                                                                                                            | 冒烟路由                                                                                                                                                                                                                                                                                                                            | 回滚版本                                                                                                            |
+| ----------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-05（JST） | `acfa5409f8a1806e5ef2775d37a7b4569fcf7c9a` | web=`sha256:e8f68c11903e5ed853c81f8bf7614a10703472615ba461dc99bce63fbafaeb74`；api=`sha256:517ce583b70c302b093ba68d844dccbe542522b9ef50becdc5383a866275a7d5` | 2026-12-05 16:08:50 JST（07:08:50Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=acfa5409…` | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、22 详情页、`/version`、`/robots.txt`、`/sitemap.xml`；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 全通过                                                                                                                                         | `5d07088`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T070332Z` / `deploy-api:rollback-20261205T070332Z`） |
+| 2026-12-05（JST） | `6aeda32735a5ef03e085e1758f6d14f28ca5d0e5` | web=`sha256:93391d558076160c68f13816d50f84e1dd1eeb589b9d44dde97ecdedb5024674`；api=`sha256:bbfec9a832501a166566565ff58cf9bb76115a22f1e47878efa551e65548ce88` | 2026-12-05 17:25:47 JST（08:25:47Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=6aeda32…`  | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、`/version`、`/robots.txt`、`/sitemap.xml` 均 200；6 个 information-security-specialist 事件 ICS 200（id 103–113 字符）；超长 ID（120/200）404；撤销同意后四项交互 0 个 Google 请求且刷新后仍 0；同意后 search/compare_submit/filter_apply/outbound_click 均触发 | `acfa540`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T162405Z` / `deploy-api:rollback-20261205T162405Z`） |
+| 2026-12-05（JST） | `93755a4e4aeb36e256432940ac4c404bd426eea1` | web=`sha256:097a4c586cfdbe3c2b72d6f44ff78032dc6677c353b7569f17b377ea3fc1f606`；api=`sha256:f2075ba9f7c0ceeeeb43f1b9f09056f3c2fef356922022ff18675356b65c29cb` | 2026-12-05 17:39:30 JST（08:39:30Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=93755a4…`  | `/version` buildSha=`93755a4…`；`/shikaku/doboku-2/` 与 `/shikaku/doboku-2/exam-content/` 含 `002048590.pdf`，sitemap 146 URL 均无 `002046710`；`prod_v2_smoke.py --http-only` 27/27；迁移 `0053` 已应用（幂等，0 行变更）                                                                                                          | `6aeda32`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T083743Z` / `deploy-api:rollback-20261205T083743Z`） |
+
+字段口径：
+
+- **Git SHA**：发布时 `git rev-parse HEAD` 的结果，必须与 `/version` 的 `buildSha` 一致。
+- **镜像标识**：`docker image inspect --format '{{.Id}}' "$(docker compose -f deploy/docker-compose.prod.yml images -q web)"` 的镜像 ID（或 registry digest）。
+- **关键 env（不含密钥）**：只记非敏感值，例如 `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`GA_MEASUREMENT_ID` 是否为空；**绝不记录 `DB_PASSWORD`、`API_DB_PASSWORD`、`ADMIN_AUTH_USERS`、`FEISHU_*` 的值**。
+- **冒烟路由**：`/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/` 与 22 个详情页，外加 `/version`、`/robots.txt`、`/sitemap.xml`；结果以 `scripts/prod_v2_smoke.py` 和 `scripts/prod-seo-check.mjs` 的 JSON/MD 为准。
+- **回滚版本**：发布前的 Git SHA 与 `UI_V2_PAGE` 值；回滚＝`git checkout <旧 SHA>`（仅 VPS 本地）后以同样的 `BUILD_SHA` 重建，或把 `UI_V2_PAGE` 改成按页列表/置空后重启 web。
+
+发布时取证命令（在 VPS 执行，只读为主）：
+
+```bash
+cd /opt/jpqm
+git rev-parse HEAD
+docker compose -f deploy/docker-compose.prod.yml images web
+curl -s https://shikakucheck.com/version
+for path in / /shikaku/ /compare/ /pass-rate/ /shikaku/hoikushi/ /robots.txt /sitemap.xml; do
+  curl -s -o /dev/null -w "$path %{http_code} %{content_type}\n" "https://shikakucheck.com$path"
+done
+```
+
+判据＝`/version` 的 `buildSha` 等于记录的 Git SHA，`uiV2Page`/`v2All` 与记录一致，五个冒烟路由均为 200（`/robots.txt` text/plain、`/sitemap.xml` application/xml）。完整 22 详情页与缓存头证据用 `python scripts/prod_v2_smoke.py --base https://shikakucheck.com`（或 `--http-only`）；SEO 证据用 `node scripts/prod-seo-check.mjs --base https://shikakucheck.com`。
 
 ### GA4 启用（同意门控已内置，M2）
 

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { sitemapQualificationPaths } from '../apps/web/src/sitemap.js';
+import {
+  sitemapQualificationEntries,
+  sitemapQualificationPaths,
+} from '../apps/web/src/sitemap.js';
 
 const canonicalPaths = [
   '/shikaku/bookkeeping/',
@@ -65,5 +68,26 @@ describe('sitemap qualification paths', () => {
     expect(
       sitemapQualificationPaths('bookkeeping', 'under_review', fullContent),
     ).toEqual([]);
+  });
+
+  it('attaches lastmod only to the paths that have a confirmed date', () => {
+    expect(
+      sitemapQualificationEntries('bookkeeping', 'verified', fullContent, {
+        '/shikaku/bookkeeping/': '2026-12-01',
+        '/shikaku/bookkeeping/pass-rate/': '2026-11-20',
+      }),
+    ).toEqual([
+      { path: '/shikaku/bookkeeping/', lastmod: '2026-12-01' },
+      { path: '/shikaku/bookkeeping/2026/' },
+      { path: '/shikaku/bookkeeping/application/' },
+      { path: '/shikaku/bookkeeping/exam-content/' },
+      { path: '/shikaku/bookkeeping/pass-rate/', lastmod: '2026-11-20' },
+    ]);
+  });
+
+  it('omits lastmod entirely when no path has a confirmed date', () => {
+    expect(
+      sitemapQualificationEntries('bookkeeping', 'verified', fullContent),
+    ).toEqual(canonicalPaths.map((path) => ({ path })));
   });
 });

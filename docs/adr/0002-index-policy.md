@@ -34,6 +34,7 @@
 | `/guide/`、`/guide/{slug}`                       | 可索引  | 编辑内容                                                                                                              |
 | `/about/{slug}`（9 页）                          | 可索引  | 编辑内容                                                                                                              |
 | `/sitemap.xml`、`/robots.txt`                    | 不适用  | 机器文件                                                                                                              |
+| `/version`                                       | 不适用  | T04 机器端点（JSON，`no-store`），返回构建 SHA 与 V2 模式；无 canonical、不进 sitemap                                 |
 | 错误页、404                                      | noindex | `render.ts:2528`、`:2674`                                                                                             |
 
 **`?year=` 与 `?sort=`／`?order=` 一律不收**：`scripts/verify-lib.mjs` 的 `evaluateSitemapRoutes` 用 `/\?(?:year|sort|order)=/` 匹配 sitemap 里的参数变体并直接报 `Sitemap lists a parameter-filtered page`；`verifyQualification` 另有针对 bookkeeping `pass-rate/?year=` 必须含 noindex 的断言，以及 `/pass-rate/`（可索引）与 `/pass-rate/?sort=`（noindex）的成对探针。
@@ -62,3 +63,18 @@
 - sitemap 的路径来源只有两处：`apps/web/src/server.ts:197-208` 的 `stablePaths`（含 `editorialComparisonSlugs`／`editorialGuideSlugs`／`editorialAboutSlugs` 展开）与 `:215-221` 追加的 `sitemapQualificationPaths`。新增可索引页面必须同时改这两处之一。
 - **上游故障的响应分层**（Sprint 2B，2026-11-24）：`apps/web/src/server.ts` 的 `fetchUpstream()` 在连接失败或非 2xx 时抛 `UpstreamUnavailableError`；顶层 catch 对它的响应是 `503` + `retry-after: 60` + `renderErrorPage()`（noindex、无 canonical、无 structured data）。非该类错误仍是 502。**`/` 绝不能改成 503**：`deploy/docker-compose.prod.yml` 的 web healthcheck 打 `/`，Caddy 依赖 `service_healthy`，`/` 一旦非 2xx 会让容器 unhealthy、Caddy 不启动、全站不可用；`/` 用 `Promise.allSettled` 降级为空模块并保持 200，是有意的例外。静态路由（`/images/`、`/assets/`、`/robots.txt`、`/guide/`、`/about/*`、`/compare/{slug}`、404）从不 fetch，因此不会落入该 catch，**不是全站 503**。`/sitemap.xml` 同样走 `fetchUpstream`，故障时 503 而非吐半截 XML。回归测试在 `tests/web-server.test.ts`（桩 API 驱动真实 `handleRequest`：正常 200／合法空 200／上游 5xx 503／连接失败 503／sitemap 503／静态页仍 200／首页仍 200／恢复后回 200）。
 - `apps/web/src/sitemap.ts` 的 `sitemapQualificationPaths(slug, status, content)` 只对 `verified`／`partially_announced` 输出路径，并按 `qualificationSitemapContent`（`render.ts:1335-1346`）决定是否收 pass-rate 与年度路径。
+
+## 6. 2026-12-05 复验与证据归档（T17）
+
+本轮把「线上是否仍符合本 ADR」做成可重复执行的只读检查，而不是一次性人工 curl：
+
+- **检查脚本**：`scripts/prod-seo-check.mjs`。它以 `--base https://shikakucheck.com` 运行，检查：
+  - `/robots.txt` 返回 200 `text/plain`，含 `User-agent: *`、`Allow: /` 和 `Sitemap: <origin>/sitemap.xml`；
+  - `/sitemap.xml` 返回 200 XML，只含生产 origin、无查询参数、目录/详情路径带尾斜杠；
+  - 22 个资格详情页 `/shikaku/{slug}/` 全部在 sitemap；
+  - `?year=`、`?sort=`、`?order=`、`?q=`、`?page=`、`?qualification(s)=`、`?history=` 参数页不在 sitemap；
+  - 404 页 noindex；可用 `--probe-503-url` 额外验证 503 页 noindex + `Retry-After`（未提供时该检查标记 skipped，503 行为由 `tests/web-server.test.ts` 覆盖）；
+  - 每个检查页面的 `<link rel="canonical">` 是绝对 URL、与 sitemap 同 origin、无查询串/锚点、路径带尾斜杠，且该路径在 sitemap 内。
+- **证据产物**：脚本在 `output/prod-seo-check/` 写 `prod-seo-*.json` 与 `prod-seo-latest.md`。未取得生产访问条件时，产物只能记录失败/待取证，不能预填通过。
+- **代码侧修正**：V2 的 home/schedule/compare/pass-rate renderer 目前输出根相对 canonical（`/compare/` 等），与 legacy 在 `SITE_ORIGIN` 存在时的绝对 URL 行为不一致。`apps/web/src/server.ts` 的 `sendHtml()` 在 `SITE_ORIGIN` 已配置时把根相对 canonical 补齐为绝对 origin，未配置时保持原样；这是索引一致性修正，不改变页面内容。
+- **未完成项**：生产 `robots.txt`/`sitemap.xml`/22 详情页的真实响应仍需在具备 VPS、域名解析与凭据后运行上述脚本取证；本轮不归档任何未实际取得的线上结果。

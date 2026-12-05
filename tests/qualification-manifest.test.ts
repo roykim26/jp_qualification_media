@@ -20,6 +20,20 @@ const baseline = JSON.parse(
 const contract = JSON.parse(
   readFileSync('config/data-coverage-contract.json', 'utf8'),
 ) as { qualifications: Array<{ slug: string }> };
+const releaseInventory = readFileSync(
+  'docs/QUALIFICATION_RELEASE_INVENTORY.md',
+  'utf8',
+);
+
+function publishedSlugsFromInventory(markdown: string): string[] {
+  const publishedSection = markdown
+    .split('## 已发布')[1]
+    ?.split('## 计划中')[0];
+  if (!publishedSection) return [];
+  return [
+    ...publishedSection.matchAll(/^\|\s*\d+\s*\|\s*`([a-z0-9-]+)`/gm),
+  ].map((match) => match[1]);
+}
 
 describe('launch qualification manifest', () => {
   it('lists 22 launched qualifications once, in display order, without duplicates', () => {
@@ -197,5 +211,11 @@ describe('launch qualification manifest', () => {
         (item) => typeof item.expectedFacts === 'number',
       ),
     ).toBe(true);
+  });
+
+  it('keeps the published release inventory on the same list and order', () => {
+    expect(publishedSlugsFromInventory(releaseInventory)).toEqual([
+      ...launchQualificationSlugs,
+    ]);
   });
 });

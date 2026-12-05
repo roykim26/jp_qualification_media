@@ -20,6 +20,8 @@ services:
   api:
     build:
       context: ..
+      args:
+        BUILD_SHA: ${BUILD_SHA:-unknown}
     restart: unless-stopped
     command: ['node', 'dist/services/api/src/server.js']
     environment:
@@ -47,6 +49,8 @@ services:
   admin:
     build:
       context: ..
+      args:
+        BUILD_SHA: ${BUILD_SHA:-unknown}
     restart: unless-stopped
     command: ['node', 'dist/apps/admin/src/server.js']
     environment:
@@ -79,6 +83,8 @@ services:
   web:
     build:
       context: ..
+      args:
+        BUILD_SHA: ${BUILD_SHA:-unknown}
     restart: unless-stopped
     command: ['node', 'dist/apps/web/src/server.js']
     environment:
@@ -87,8 +93,13 @@ services:
       WEB_PORT: '3000'
       API_BASE_URL: http://api:4100
       SITE_ORIGIN: https://shikakucheck.com
-      # Comma-separated V2 pages, e.g. guide,about. Empty keeps the old renderer.
-      UI_V2_PAGE: ${UI_V2_PAGE:-}
+      # T04: explicit so the production mode is a recorded deployment decision,
+      # not an implicit default. `all` = every public page uses the V2 renderer;
+      # set to "" or a comma list (guide,about,updates) to roll back a page.
+      UI_V2_PAGE: ${UI_V2_PAGE:-all}
+      # T11: `enforce` sends the hash CSP; `report-only` is the rollback switch
+      # documented in docs/runbook.md (flip Caddy's default in the same step).
+      CSP_MODE: ${CSP_MODE:-enforce}
       GOOGLE_SITE_VERIFICATION: ${GOOGLE_SITE_VERIFICATION:-}
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}
     depends_on:

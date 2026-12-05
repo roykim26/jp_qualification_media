@@ -1,4 +1,10 @@
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+  existsSync,
+} from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 import { Client } from 'pg';
@@ -8,9 +14,12 @@ import { STALENESS_QUERY, computeStaleness } from './staleness-lib.mjs';
 import {
   buildDailyReport,
   buildFactsVsBaseline,
+  buildFreshness,
   buildNotificationHealth,
   buildSourceHealth,
+  computeApprovedToPublicLag,
   computeCoverageGap,
+  computePendingAge,
   groupChecksBySource,
   parseDeliveryLog,
   renderMarkdown,
@@ -54,12 +63,34 @@ try {
   `);
   const stalenessRows = await client.query(STALENESS_QUERY);
   const pending = await client.query(`
-    SELECT q.slug, count(*)::int AS pending
+    SELECT q.slug, count(*)::int AS pending, min(c.created_at) AS oldest
     FROM candidate_facts c
     JOIN qualifications q ON q.id=c.qualification_id
     WHERE c.status='pending_review' AND c.synthetic=false
     GROUP BY q.slug
     ORDER BY q.slug
+  `);
+  // T15: approved -> public lag. Approval is the earliest approve review on the
+  // fact's current revision; publication is the first change event recorded for
+  // the fact. Both are read-only and no assumption is made that publication
+  // equals approval (that is precisely the number this measures).
+  const lagRows = await client.query(`
+    WITH approvals AS (
+      SELECT f.id AS fact_id, min(r.created_at) AS approved_at
+      FROM facts f
+      JOIN fact_revisions fr ON fr.id=f.current_revision_id
+      JOIN reviews r ON r.candidate_fact_id=fr.candidate_fact_id
+        AND r.decision IN ('approve', 'approved')
+      WHERE f.status='approved' AND fr.status='approved'
+      GROUP BY f.id
+    ), publications AS (
+      SELECT fact_id, min(created_at) AS published_at
+      FROM change_events
+      GROUP BY fact_id
+    )
+    SELECT a.approved_at, p.published_at
+    FROM approvals a
+    JOIN publications p ON p.fact_id=a.fact_id
   `);
   const approved = await client.query(`
     SELECT q.slug, count(*)::int AS approved
@@ -115,6 +146,53 @@ try {
     });
   }
 
+  // T08/T15: the freshness clock is read from the host files the patrol/sync
+  // chain writes. They are optional: a missing file is reported as
+  // "not available", never as "fresh".
+  const registryMtime = existsSync(registryPath)
+    ? statSync(registryPath).mtime.toISOString()
+    : null;
+  const patrolReportPath = path.resolve(
+    process.env.PATROL_REPORT ?? 'var/patrol/patrol-report.json',
+  );
+  let patrolReport = null;
+  if (existsSync(patrolReportPath)) {
+    try {
+      patrolReport = JSON.parse(readFileSync(patrolReportPath, 'utf8'));
+    } catch {
+      patrolReport = null;
+    }
+  }
+  const manifestPath = path.resolve(
+    process.env.DATA_SYNC_MANIFEST ?? 'var/data-sync/production/manifest.json',
+  );
+  let dataSyncManifestTime = null;
+  if (existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+      dataSyncManifestTime =
+        manifest.generatedAt ?? manifest.generated_at ?? null;
+    } catch {
+      dataSyncManifestTime = null;
+    }
+  }
+  const freshness = buildFreshness({
+    now,
+    config: sourceOps,
+    registryMtime,
+    patrolReport,
+    dataSyncManifestTime,
+  });
+  const pendingAge = computePendingAge({
+    rows: pending.rows,
+    now,
+    config: sourceOps,
+  });
+  const approvedToPublicLag = computeApprovedToPublicLag({
+    rows: lagRows.rows,
+    config: sourceOps,
+  });
+
   const report = buildDailyReport({
     now,
     config: sourceOps,
@@ -129,6 +207,9 @@ try {
     factsVsBaseline: buildFactsVsBaseline(approved.rows, baseline),
     coverageGap,
     notificationChannel,
+    freshness,
+    pendingAge,
+    approvedToPublicLag,
   });
 
   const jstDate = new Intl.DateTimeFormat('en-CA', {

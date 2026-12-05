@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classifyAiCrawler,
+  classifyAiReferrer,
   classifyReferer,
   isBot,
   isScannerNoise,
@@ -112,6 +114,55 @@ describe('classifyReferer', () => {
     expect(classifyReferer('https://www.shikakucheck.com/')).toBe('internal');
     expect(classifyReferer('https://example.com/blog')).toBe('other');
     expect(classifyReferer('not a url')).toBe('other');
+  });
+});
+
+describe('classifyAiCrawler', () => {
+  it('names the AI crawlers that matter for GEO', () => {
+    expect(classifyAiCrawler('Mozilla/5.0 (compatible; GPTBot/1.2)')).toBe(
+      'gptbot',
+    );
+    expect(
+      classifyAiCrawler('Mozilla/5.0 (compatible; OAI-SearchBot/1.0)'),
+    ).toBe('oaiSearchBot');
+    expect(classifyAiCrawler('ChatGPT-User/1.0')).toBe('chatgptUser');
+    expect(
+      classifyAiCrawler('Mozilla/5.0 (compatible; PerplexityBot/1.0)'),
+    ).toBe('perplexityBot');
+    expect(classifyAiCrawler('Mozilla/5.0 (compatible; ClaudeBot/1.0)')).toBe(
+      'claudeBot',
+    );
+    expect(classifyAiCrawler('Google-Extended')).toBe('googleExtended');
+    expect(classifyAiCrawler('CCBot/2.0')).toBe('ccbot');
+    expect(classifyAiCrawler(chrome)).toBeNull();
+    expect(classifyAiCrawler('')).toBeNull();
+  });
+});
+
+describe('classifyAiReferrer', () => {
+  it('labels AI answer engines', () => {
+    expect(classifyAiReferrer('https://chatgpt.com/c/abc')).toBe('chatgpt');
+    expect(classifyAiReferrer('https://www.perplexity.ai/search?q=fp')).toBe(
+      'perplexity',
+    );
+    expect(classifyAiReferrer('https://gemini.google.com/app')).toBe('gemini');
+    expect(classifyAiReferrer('https://copilot.microsoft.com/chat')).toBe(
+      'copilot',
+    );
+    expect(classifyAiReferrer('https://claude.ai/chat')).toBe('other');
+    expect(
+      classifyAiReferrer('https://www.google.co.jp/search?q=fp'),
+    ).toBeNull();
+    expect(classifyAiReferrer('')).toBeNull();
+    expect(classifyAiReferrer('not a url')).toBeNull();
+  });
+
+  it('keeps AI hosts out of the search bucket', () => {
+    expect(classifyReferer('https://gemini.google.com/app')).toBe('ai');
+    expect(classifyReferer('https://chatgpt.com/')).toBe('ai');
+    expect(classifyReferer('https://www.google.co.jp/search?q=fp')).toBe(
+      'search',
+    );
   });
 });
 
@@ -269,5 +320,135 @@ describe('summarize', () => {
       uniqueIps: 0,
     });
     expect(report.topPages).toEqual([]);
+    expect(report.ai.crawlers.total).toBe(0);
+    expect(report.ai.referrals.total).toBe(0);
+    expect(report.errors.server5xx).toBe(0);
+  });
+});
+
+describe('GEO signals', () => {
+  const gptBot = 'Mozilla/5.0 (compatible; GPTBot/1.2; +https://openai.com)';
+  const aiEntries = [
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/shikaku/takken/',
+          headers: { 'User-Agent': [gptBot] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/shikaku/takken/',
+          headers: { 'User-Agent': [gptBot] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/schedule/',
+          headers: { 'User-Agent': ['OAI-SearchBot/1.0'] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/assets/site.css',
+          headers: { 'User-Agent': [gptBot] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/shikaku/fp/',
+          headers: {
+            'User-Agent': [chrome],
+            Referer: ['https://chatgpt.com/c/abc'],
+          },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        request: {
+          uri: '/shikaku/bookkeeping/',
+          headers: {
+            'User-Agent': [chrome],
+            Referer: ['https://gemini.google.com/app'],
+          },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        status: 503,
+        request: {
+          uri: '/shikaku/takken/',
+          headers: { 'User-Agent': [chrome] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        status: 503,
+        request: {
+          uri: '/shikaku/takken/',
+          headers: { 'User-Agent': [chrome] },
+        },
+      }),
+    )!,
+    parseAccessLine(
+      logLine({
+        status: 502,
+        request: {
+          uri: '/sitemap.xml',
+          headers: { 'User-Agent': [chrome] },
+        },
+      }),
+    )!,
+  ];
+
+  it('counts AI crawlers separately and ignores asset fetches for top paths', () => {
+    const report = summarize(aiEntries);
+    expect(report.ai.crawlers.total).toBe(4);
+    expect(report.ai.crawlers.byBot.gptbot).toBe(3);
+    expect(report.ai.crawlers.byBot.oaiSearchBot).toBe(1);
+    expect(report.ai.crawlers.byBot.perplexityBot).toBe(0);
+    expect(report.ai.crawlers.topPaths[0]).toEqual({
+      path: '/shikaku/takken/',
+      count: 2,
+    });
+    expect(report.ai.crawlers.topPaths.map((p) => p.path)).not.toContain(
+      '/assets/site.css',
+    );
+    expect(report.totals.human).toBe(5);
+  });
+
+  it('counts AI referrals and keeps them out of the search bucket', () => {
+    const report = summarize(aiEntries);
+    expect(report.ai.referrals.total).toBe(2);
+    expect(report.ai.referrals.chatgpt).toBe(1);
+    expect(report.ai.referrals.gemini).toBe(1);
+    expect(report.referrers.ai).toBe(2);
+    expect(report.referrers.search).toBe(0);
+  });
+
+  it('aggregates 5xx by status and path', () => {
+    const report = summarize(aiEntries);
+    expect(report.errors.server5xx).toBe(3);
+    expect(report.errors.top5xx[0]).toEqual({
+      status: 503,
+      path: '/shikaku/takken/',
+      count: 2,
+    });
+    expect(report.errors.top5xx).toContainEqual({
+      status: 502,
+      path: '/sitemap.xml',
+      count: 1,
+    });
   });
 });

@@ -21,7 +21,27 @@ export type AccessReport = {
     search: number;
     sns: number;
     internal: number;
+    ai: number;
     other: number;
+  };
+  ai: {
+    crawlers: {
+      total: number;
+      byBot: Record<string, number>;
+      topPaths: { path: string; count: number }[];
+    };
+    referrals: {
+      total: number;
+      chatgpt: number;
+      perplexity: number;
+      gemini: number;
+      copilot: number;
+      other: number;
+    };
+  };
+  errors: {
+    server5xx: number;
+    top5xx: { status: number; path: string; count: number }[];
   };
   featureUsage: Record<
     'ics' | 'search' | 'compare',
@@ -43,10 +63,12 @@ export function isScannerNoise(pathname: string): boolean;
 
 export function parseAccessLine(line: string): AccessEntry | null;
 export function isBot(userAgent: string): boolean;
+export function classifyAiCrawler(userAgent: string): string | null;
+export function classifyAiReferrer(referer: string): string | null;
 export function classifyReferer(
   referer: string,
   siteHost?: string,
-): 'direct' | 'search' | 'sns' | 'internal' | 'other';
+): 'direct' | 'search' | 'sns' | 'internal' | 'ai' | 'other';
 export function summarize(
   entries: AccessEntry[],
   options?: {

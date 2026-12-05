@@ -286,6 +286,25 @@ describe('crawler routes', () => {
     }
   });
 
+  it('stamps a hash-based enforced CSP on rendered HTML', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/schedule/');
+      expect(response.status).toBe(200);
+      const csp = response.headers.get('content-security-policy');
+      expect(csp).toBeTruthy();
+      expect(csp).toContain("default-src 'self'");
+      expect(csp).toContain('sha256-');
+      expect(csp).toContain('https://www.googletagmanager.com');
+      expect(csp).not.toContain('unsafe-inline');
+      expect(
+        response.headers.get('content-security-policy-report-only'),
+      ).toContain("script-src-attr 'none'");
+    } finally {
+      await web.close();
+    }
+  });
+
   it('lists the stable routes and every launched qualification in the sitemap', async () => {
     const web = await startWeb({ siteOrigin: 'https://example.test' });
     try {
@@ -306,6 +325,13 @@ describe('crawler routes', () => {
       for (const slug of launchSlugs)
         expect(xml).toContain(
           `<loc>https://example.test/shikaku/${slug}/</loc>`,
+        );
+      // T19: every editorial page added to the source must be discoverable.
+      for (const slug of editorialGuideSlugs)
+        expect(xml).toContain(`<loc>https://example.test/guide/${slug}/</loc>`);
+      for (const slug of editorialComparisonSlugs)
+        expect(xml).toContain(
+          `<loc>https://example.test/compare/${slug}/</loc>`,
         );
     } finally {
       await web.close();

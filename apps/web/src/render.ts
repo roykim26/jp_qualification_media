@@ -100,6 +100,17 @@ const missingReasonLabels: Record<string, string> = {
   stale_source: '情報の再確認中',
 };
 
+/**
+ * One localized label per missing-reason code (docs/data-status-model.md).
+ * Shared by the legacy page, the V2 detail page and the V2 comparator so a
+ * code never reaches the reader raw and `pending_review` never carries a value.
+ */
+export function missingReasonLabel(
+  reason: string | null | undefined,
+): string | null {
+  return reason ? (missingReasonLabels[reason] ?? null) : null;
+}
+
 function missingMessage(
   view: PublicQualificationView,
   prefixes: readonly string[],
@@ -308,8 +319,33 @@ function factPriority(factKey: string): number {
   return index === -1 ? 99 : index;
 }
 
-function dimensionLabel(value: string): string {
+export function dimensionLabel(value: string): string {
   return dimensionLabels[value] ?? value;
+}
+
+/**
+ * Stage-qualified exam label built only from stored dimensions
+ * (`examComponent` / `examLevelId` / `deliveryMode` / `examSession`).
+ * Returns null when no dimension exists, so the caller prints a plain label
+ * instead of inventing a stage.
+ */
+export function examStageLabel(input: {
+  examComponent?: string | null;
+  examLevelId?: string | null;
+  deliveryMode?: string | null;
+  examSession?: string | null;
+}): string | null {
+  const parts: string[] = [];
+  if (input.examComponent) parts.push(dimensionLabel(input.examComponent));
+  if (input.examLevelId && dimensionLabel(input.examLevelId) !== '共通')
+    parts.push(dimensionLabel(input.examLevelId));
+  if (input.deliveryMode) parts.push(dimensionLabel(input.deliveryMode));
+  if (input.examSession) {
+    const session = input.examSession.trim();
+    if (/^\d+$/.test(session)) parts.push(`${session}回`);
+    else if (/^第?\d+(?:回|次)$/.test(session)) parts.push(session);
+  }
+  return parts.length ? parts.join('・') : null;
 }
 
 function qualificationScopeNotice(slug: string): string {
@@ -829,7 +865,7 @@ const officialSourcesBySlug: Record<
     },
     {
       name: '令和8年度技術検定の合格基準',
-      url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002046710.pdf',
+      url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002048590.pdf',
       scope: '二級土木 第一次検定 45問中27問以上正解',
     },
   ],
@@ -982,7 +1018,7 @@ function renderFactSource(fact: PublicFact): string {
 // value lies before today (JST). Multi-date facts with any future occurrence
 // stay unmarked; non-date normalized values (venue_defined, year_round, …)
 // never qualify.
-function factScheduleEnded(fact: PublicFact, today: string): boolean {
+export function factScheduleEnded(fact: PublicFact, today: string): boolean {
   if (!isDateFactKey(fact.factKey)) return false;
   // An opening's start date passing does not close the window; closure is
   // carried by application_deadline, so 申込開始 must never read 終了.
@@ -1776,6 +1812,71 @@ export function qualificationSitemapContent(view: PublicQualificationView): {
       qualificationSectionHasContent(view, 'annual', year),
   );
   return { sections: [...sections], annualYears };
+}
+
+/**
+ * P0-2: the newest evidence timestamp among the facts a page renders, as a JST
+ * `YYYY-MM-DD`. It deliberately ignores `capturedAt`: a snapshot capture is not
+ * a page change, and a sitemap `lastmod` that moves without the content moving
+ * trains crawlers to ignore it.
+ */
+function latestFactVerifiedDay(facts: readonly PublicFact[]): string | null {
+  let latest = 0;
+  for (const fact of facts) {
+    for (const value of [fact.officialVerifiedAt, fact.verifiedAt]) {
+      if (!value) continue;
+      const time = Date.parse(value);
+      if (Number.isFinite(time) && time > latest) latest = time;
+    }
+  }
+  return latest
+    ? formatSiteDateAttribute(new Date(latest).toISOString())
+    : null;
+}
+
+/**
+ * P0-2: per-path `lastmod` for the qualification URLs that enter the sitemap.
+ * Paths with no confirmed timestamp are omitted rather than stamped with the
+ * build time, so every `<lastmod>` in the sitemap traces back to an approved
+ * fact. Static pages (home, directory, guides) have no such source and keep
+ * omitting `lastmod`.
+ */
+export function qualificationSitemapLastmod(
+  view: PublicQualificationView,
+): Record<string, string> {
+  const slug = view.qualification.slug;
+  const lastmod: Record<string, string> = {};
+  const assign = (path: string, facts: readonly PublicFact[]) => {
+    const day = latestFactVerifiedDay(facts);
+    if (day) lastmod[path] = day;
+  };
+
+  // The overview renders every approved fact for the qualification.
+  assign(`/shikaku/${slug}/`, view.facts);
+
+  for (const section of ['application', 'exam-content'] as const) {
+    if (!qualificationSectionHasContent(view, section)) continue;
+    assign(
+      `/shikaku/${slug}/${section}/`,
+      sectionPageFacts(view, section, undefined),
+    );
+  }
+
+  if (qualificationSectionHasContent(view, 'pass-rate')) {
+    const prefixes = sectionConfig['pass-rate'].factKeyPrefixes;
+    assign(
+      `/shikaku/${slug}/pass-rate/`,
+      view.facts.filter((fact) =>
+        prefixes.some((prefix) => fact.factKey.startsWith(prefix)),
+      ),
+    );
+  }
+
+  for (const year of qualificationSitemapContent(view).annualYears) {
+    assign(`/shikaku/${slug}/${year}/`, sectionPageFacts(view, 'annual', year));
+  }
+
+  return lastmod;
 }
 
 function yearLinkHref(
@@ -2641,6 +2742,7 @@ export function renderComparePage(
     'it-passport-vs-fundamental-it-engineer':
       'ITパスポートと基本情報技術者の違い',
     'bookkeeping-vs-fp': '日商簿記とFP技能検定の違い',
+    'takken-vs-kanri-gyomu-shuninsha': '宅建と管理業務主任者の違い',
   };
   const guides = editorialComparisonSlugs
     .map(
@@ -2854,6 +2956,10 @@ export type PassRateRow = {
   examinees: string | null;
   passed: string | null;
   passRate: string | null;
+  /** All years this dimension has official statistics for (coverage bar, T07). */
+  years?: number[];
+  /** Whether an official current-year exam date fact exists (T07). */
+  hasCurrentYearSchedule?: boolean;
 };
 
 /** V2 合格率データ用: 資格×実施区分の最新行を返す。 */
@@ -2864,7 +2970,13 @@ export function buildPassRateRows(
   }[],
 ): PassRateRow[] {
   const rows: PassRateRow[] = [];
+  const currentYear = Number(tokyoToday().slice(0, 4));
   for (const { qualification, view } of entries) {
+    const hasCurrentYearSchedule = view.facts.some(
+      (fact) =>
+        /^exam_(date|dates|period|schedule)/.test(fact.factKey) &&
+        fact.examYear === currentYear,
+    );
     for (const [groupKey, groupRows] of buildHistoryGroups(view.facts)) {
       const latest = latestHistoryRow(groupRows);
       if (!latest) continue;
@@ -2876,6 +2988,10 @@ export function buildPassRateRows(
         examinees: historyCellValue(latest, 'examinees'),
         passed: historyCellValue(latest, 'passed'),
         passRate: historyCellValue(latest, 'pass_rate'),
+        years: [
+          ...new Set([...groupRows.values()].map((row) => row.year)),
+        ].sort((left, right) => right - left),
+        hasCurrentYearSchedule,
       });
     }
   }

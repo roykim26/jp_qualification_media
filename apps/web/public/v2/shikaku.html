@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="資格試験の次回日程・申込締切・受験料・合格率を一覧で確認できます。公式確認済みの情報だけを掲載し、未確認は推測しません。">
+<title>資格を探す｜試験日程・受験料・合格率｜シカクチェック</title>
+<!--
+  ============================================================================
+  シカクチェック v2「藍と罫線」— shikaku
+  作成: 2026-12-04 / 対象: 1440×900・390×844・320×844
+  共用: 令牌・header・footer・cookie・mobile menu 与 home.html 相同
+  边界: 独立原型，不修改生产代码
+  ============================================================================
+-->
+<style>
+  :root{
+    --paper:#FBFAF6; --surface:#FFFFFF; --ink:#16202E; --text:#3A4656; --muted:#5F6B7A;
+    --indigo:#1F3A5F; --indigo-soft:#EAF0F7; --indigo-60:#52627A; --vermilion:#B23A2E; --vermilion-soft:#FBEDEA;
+    --moss:#2E6B52; --moss-soft:#EAF4EF; --sand:#D9D2C3; --rule:#E4DED2; --thead:#F6F3EC;
+    --serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
+    --sans:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",Meiryo,system-ui,sans-serif;
+    --t-law-bg:#F0EBE3; --t-law-fg:#5B4636; --t-it-bg:#E6F0EE; --t-it-fg:#2F5F5A;
+    --t-fin-bg:#F6EFDF; --t-fin-fg:#6B5327; --t-care-bg:#EDF1E6; --t-care-fg:#4A5D33;
+    --t-biz-bg:#EDE9F4; --t-biz-fg:#52446B; --t-con-bg:#F7E9E4; --t-con-fg:#7A3F2E;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font:400 16px/1.85 var(--sans);
+    line-break:strict;-webkit-font-smoothing:antialiased;
+    padding-bottom:88px; /* 固定 Cookie 带预留，不遮内容 */
+  }
+  body.consent-done{padding-bottom:0}
+  body.menu-open{overflow:hidden}
+  h1,h2,h3{font-family:var(--serif);font-weight:600;color:var(--indigo);margin:0;
+    font-feature-settings:"palt" 1;letter-spacing:.01em;line-height:1.4}
+  p{margin:0}
+  a{color:var(--indigo)}
+  :focus-visible{outline:2px solid var(--indigo);outline-offset:2px}
+  .num{font-variant-numeric:tabular-nums}
+  .nowrap{white-space:nowrap}
+  .url{overflow-wrap:anywhere}
+  .container{max-width:1200px;margin:0 auto;padding:0 24px}
+  .icon{width:16px;height:16px;flex:none;vertical-align:-3px}
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+  /* ===== Header ===== */
+  .topline{height:3px;background:var(--indigo)}
+  .site-header{background:var(--surface);border-bottom:1px solid var(--sand)}
+  .header-inner{display:flex;align-items:center;gap:24px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);flex:none}
+  .brand-mark{width:32px;height:32px;display:grid;place-items:center;background:var(--indigo);color:#fff;border-radius:3px;font-size:16px}
+  .brand-name{font:600 19px/1 var(--serif);letter-spacing:.04em;color:var(--indigo)}
+  .badge-unofficial{font:600 11px/1 var(--sans);letter-spacing:.08em;color:var(--muted);
+    border:1px solid var(--sand);border-radius:999px;padding:5px 8px;white-space:nowrap}
+  .main-nav{display:flex;gap:4px;margin-left:8px}
+  .main-nav a{display:flex;align-items:center;height:44px;padding:0 12px;text-decoration:none;
+    font:600 14px/1 var(--sans);color:var(--text);border-bottom:2px solid transparent}
+  .main-nav a:hover{color:var(--indigo);background:var(--indigo-soft)}
+  .main-nav a[aria-current="page"]{color:var(--indigo);border-bottom-color:var(--indigo)}
+  .header-search{margin-left:auto;display:flex;align-items:center;gap:8px;
+    border:1px solid var(--sand);border-radius:4px;background:var(--paper);height:44px;padding:0 12px;width:240px}
+  .header-search input{border:0;background:transparent;font:400 14px/1 var(--sans);color:var(--ink);width:100%;outline:none}
+  .header-search .icon{color:var(--muted)}
+  .header-menu-btn{display:none}
+  .icon-btn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--sand);
+    border-radius:4px;background:var(--surface);color:var(--indigo);cursor:pointer}
+  /* 全幅メニュー：デスクトップでは常に非表示。900px以下で開閉する */
+  .mobile-menu{position:fixed;inset:0;z-index:50;background:rgba(22,32,46,.4);display:none}
+  .mobile-menu.open{display:block}
+  .mobile-menu-panel{position:absolute;top:0;right:0;bottom:0;width:min(320px,86vw);background:var(--paper);
+    border-left:1px solid var(--sand);padding:20px;overflow-y:auto}
+  .mobile-menu-panel h2{font:600 16px/1.4 var(--serif);margin-bottom:12px}
+  .menu-group{border-top:1px solid var(--sand);padding:12px 0}
+  .menu-group b{display:block;font:600 11px/1 var(--sans);letter-spacing:.1em;color:var(--muted);margin-bottom:8px}
+  .menu-group a{display:flex;align-items:center;min-height:44px;font:600 14px/1.4 var(--sans);
+    color:var(--ink);text-decoration:none}
+  .menu-group a:hover{color:var(--indigo)}
+  .menu-close{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--sand);
+    border-radius:4px;background:var(--surface);color:var(--muted);cursor:pointer;margin-left:auto}
+  .menu-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+
+  /* ===== Hero ===== */
+  .hero{border-bottom:1px solid var(--sand);background:
+    linear-gradient(var(--paper),var(--paper)) padding-box}
+  .hero-inner{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:48px;
+    padding:30px 24px 22px;align-items:start}
+  .hero h1{font-size:44px;line-height:1.4;margin-bottom:16px}
+  .hero-lead{color:var(--text);max-width:600px;margin-bottom:28px}
+  .search-panel{display:flex;height:52px;max-width:560px;border:1px solid var(--indigo);
+    border-radius:4px;background:var(--surface);overflow:hidden}
+  .search-panel .icon{align-self:center;margin-left:14px;color:var(--muted)}
+  .search-panel input{flex:1;border:0;outline:none;background:transparent;
+    font:400 16px/1 var(--sans);color:var(--ink);padding:0 12px;min-width:0}
+  .search-panel button{border:0;background:var(--indigo);color:#fff;
+    font:600 14px/1 var(--sans);padding:0 24px;cursor:pointer}
+  .search-panel button:hover{background:#274873}
+  .popular{display:flex;align-items:center;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .popular-label{font:600 12px/1 var(--sans);color:var(--muted);letter-spacing:.06em;flex:none;white-space:nowrap}
+  .popular a{font:600 13px/1 var(--sans);color:var(--indigo);text-decoration:none;
+    border:1px solid var(--sand);background:var(--surface);border-radius:999px;padding:9px 14px}
+  .popular a:hover{border-color:var(--indigo);background:var(--indigo-soft)}
+
+  /* 締切看板（hero 右） */
+  .board{background:var(--surface);border:1px solid var(--rule);border-top:2px solid var(--indigo);border-radius:6px}
+  .board-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:14px 20px 8px}
+  .board-head h2{font-size:18px}
+  .board-head .sub{font:400 12px/1.5 var(--sans);color:var(--muted)}
+  .board-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;
+    padding:10px 20px;border-top:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+  .board-row:hover{background:var(--indigo-soft)}
+  .board-row.is-deadline{background:var(--vermilion-soft)}
+  .board-row.is-deadline:hover{background:#F6E2DD}
+  .board-date{font:600 17px/1.2 var(--serif);color:var(--indigo);font-variant-numeric:tabular-nums}
+  .board-date small{display:block;font:400 11px/1.4 var(--sans);color:var(--muted)}
+  .board-row.is-deadline .board-date{color:var(--vermilion)}
+  .board-name{font:600 14px/1.45 var(--sans);min-width:0}
+  .board-name small{display:block;font:400 12px/1.5 var(--sans);color:var(--muted)}
+  .board-days{font:600 14px/1.2 var(--sans);color:var(--muted);white-space:nowrap;text-align:right}
+  .board-days.is-hot{color:var(--vermilion)}
+  .board-days small{display:block;font:400 10px/1.4 var(--sans);color:var(--muted)}
+  .board-foot{padding:8px 20px 12px;border-top:1px solid var(--rule)}
+  .board-foot a{font:600 13px/1 var(--sans);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
+
+  /* 信頼帯 */
+  .trust-strip{background:var(--indigo-soft);border-bottom:1px solid var(--sand)}
+  .trust-strip .container{display:flex;align-items:center;gap:24px;min-height:44px;padding-top:8px;padding-bottom:8px;flex-wrap:wrap}
+  .trust-item{display:flex;align-items:center;gap:8px;font:600 12px/1.5 var(--sans);color:var(--indigo)}
+  .trust-item .icon{color:var(--moss)}
+  .trust-item a{color:var(--indigo)}
+  .trust-sep{width:1px;height:14px;background:var(--sand)}
+
+  /* ===== Section 共通 ===== */
+  .section{padding:72px 0 0}
+  main > .section:last-of-type{padding-bottom:72px}
+  .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:4px}
+  .section-head .num{font:600 13px/1 var(--serif);color:var(--indigo-60);letter-spacing:.08em}
+  .section-head .label{font:600 11px/1 var(--sans);letter-spacing:.14em;color:var(--muted);margin:4px 0 2px}
+  .section-head h2{font-size:20px}
+  .section-note{font:400 13px/1.7 var(--sans);color:var(--muted);margin:2px 0 10px}
+  .section-action{font:600 13px/1 var(--sans);color:var(--indigo);text-decoration:none;
+    border-bottom:1px solid currentColor;padding-bottom:3px;white-space:nowrap}
+  .section-action:hover{color:var(--vermilion)}
+
+  /* ===== 01 日程表 ===== */
+  .fact-table{width:100%;border-collapse:collapse;background:var(--surface);
+    border:1px solid var(--rule);border-top:2px solid var(--indigo);border-radius:6px}
+  .fact-table th{font:600 12px/1.4 var(--sans);letter-spacing:.08em;color:var(--muted);
+    text-align:left;background:var(--thead);padding:7px 16px;border-bottom:1px solid var(--rule)}
+  .fact-table td{padding:6px 16px;border-bottom:1px solid var(--rule);vertical-align:middle;font-size:14px}
+  .fact-table tr:last-child td{border-bottom:0}
+  .fact-table tbody tr:hover{background:#FCFBF7}
+  .fact-table tr.is-deadline{background:var(--vermilion-soft)}
+  .fact-table tr.is-deadline:hover{background:#F6E2DD}
+  .cell-date{font:600 15px/1.3 var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+  .cell-date small{display:block;font:400 11px/1.4 var(--sans);color:var(--muted)}
+  tr.is-deadline .cell-date{color:var(--vermilion)}
+  .type-tag{display:inline-block;font:600 11px/1 var(--sans);letter-spacing:.06em;
+    padding:6px 9px;border-radius:999px;white-space:nowrap}
+  .type-tag.exam{background:var(--indigo-soft);color:var(--indigo)}
+  .type-tag.deadline{background:var(--vermilion-soft);color:var(--vermilion);border:1px solid #EBC9C2}
+  .cell-qual{font:600 14px/1.5 var(--sans)}
+  .cell-qual a{color:var(--ink);text-decoration:none}
+  .cell-qual a:hover{color:var(--indigo);text-decoration:underline;text-underline-offset:3px}
+  .cell-qual small{display:block;font:400 12px/1.5 var(--sans);color:var(--muted)}
+  .cell-days{font:600 13px/1.3 var(--sans);color:var(--muted);white-space:nowrap;text-align:right}
+  .cell-days.is-hot{color:var(--vermilion)}
+  .status-line{display:flex;align-items:center;gap:10px;padding:8px 2px;
+    font:400 12px/1.6 var(--sans);color:var(--muted)}
+  .status-line .check{width:18px;height:18px;border:1px solid var(--moss);color:var(--moss);
+    display:grid;place-items:center;font-size:11px;border-radius:2px;flex:none}
+  .status-line a{color:var(--muted)}
+
+  /* ===== 02 分野タイル ===== */
+  .field-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .field-tile{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    border:1px solid var(--rule);border-radius:6px;padding:12px 18px;text-decoration:none;
+    transition:border-color .16s ease-out,background-color .16s ease-out}
+  .field-tile:hover{border-color:var(--sand)}
+  .field-tile b{font:600 16px/1.4 var(--sans)}
+  .field-tile small{display:block;font:400 12px/1.5 var(--sans);opacity:.85}
+  .field-tile .count{font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums;
+    background:rgba(255,255,255,.65);border-radius:999px;padding:7px 10px;white-space:nowrap}
+  .f-law{background:var(--t-law-bg);color:var(--t-law-fg)}
+  .f-it{background:var(--t-it-bg);color:var(--t-it-fg)}
+  .f-fin{background:var(--t-fin-bg);color:var(--t-fin-fg)}
+  .f-care{background:var(--t-care-bg);color:var(--t-care-fg)}
+  .f-biz{background:var(--t-biz-bg);color:var(--t-biz-fg)}
+  .f-con{background:var(--t-con-bg);color:var(--t-con-fg)}
+
+  /* ===== 03 注目カード ===== */
+  .qual-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .qual-card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;
+    padding:12px;display:flex;flex-direction:column;gap:5px;
+    transition:border-color .16s ease-out}
+  .qual-card:hover{border-color:var(--indigo)}
+  .qual-card-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .cat-tag{font:600 11px/1 var(--sans);letter-spacing:.04em;padding:6px 9px;border-radius:999px;white-space:nowrap}
+  .cat-tag.national{background:var(--indigo-soft);color:var(--indigo)}
+  .cat-tag.private{background:var(--thead);color:var(--muted)}
+  .qual-card-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .qual-card h3{font:600 17px/1.4 var(--sans);color:var(--ink);letter-spacing:0}
+  .qual-card h3 a{color:inherit;text-decoration:none}
+  .qual-card h3 a:hover{color:var(--indigo)}
+  .qual-alias{font:400 12px/1.2 var(--sans);color:var(--muted)}
+  .answer-grid{display:grid;grid-template-columns:1fr 1fr;border-top:2px solid var(--indigo);
+    border-left:1px solid var(--rule);margin-top:2px}
+  .answer-cell{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:5px 12px;min-width:0}
+  .answer-cell b{display:block;font:600 10px/1.4 var(--sans);letter-spacing:.08em;color:var(--muted);margin-bottom:2px}
+  .answer-cell .v{font:600 15px/1.45 var(--sans);font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+  .answer-cell .v.small{font-size:13px}
+  .answer-cell .v.missing{color:var(--muted);font-weight:400;font-size:13px}
+  .answer-cell .v.deadline{color:var(--vermilion)}
+  .answer-cell small{display:block;font:400 11px/1.3 var(--sans);color:var(--muted);margin-top:1px}
+  .qual-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto}
+  .state-badge{display:inline-flex;align-items:center;gap:6px;font:600 12px/1 var(--sans);
+    padding:5px 9px;border-radius:999px;white-space:nowrap}
+  .state-badge.open{background:var(--moss-soft);color:var(--moss)}
+  .state-badge.closed{background:#EFEDE6;color:var(--muted)}
+  .state-badge.wait{background:var(--thead);color:var(--muted);border:1px solid var(--rule)}
+  .card-link{font:600 13px/1 var(--sans);color:var(--indigo);text-decoration:none;
+    display:inline-flex;align-items:center;gap:6px;padding:8px 0}
+  .card-link:hover{text-decoration:underline;text-underline-offset:3px}
+
+  /* ===== 04 更新 ===== */
+  .update-list{background:var(--surface);border:1px solid var(--rule);border-top:2px solid var(--indigo);border-radius:6px}
+  .update-row{display:grid;grid-template-columns:110px 150px minmax(0,1fr);gap:16px;align-items:baseline;
+    padding:8px 20px;border-bottom:1px solid var(--rule);font-size:14px}
+  .update-row:last-child{border-bottom:0}
+  .update-row:hover{background:#FCFBF7}
+  .update-date{font:600 13px/1.5 var(--sans);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  .update-qual{font:600 13px/1.5 var(--sans)}
+  .update-qual a{color:var(--ink);text-decoration:none}
+  .update-qual a:hover{color:var(--indigo);text-decoration:underline;text-underline-offset:3px}
+  .update-body{color:var(--text);font-size:13px;line-height:1.7}
+  .update-kind{display:inline-block;font:600 11px/1 var(--sans);color:var(--indigo);
+    background:var(--indigo-soft);border-radius:999px;padding:5px 8px;margin-right:8px;white-space:nowrap}
+
+  /* ===== 05 データの扱い ===== */
+  .data-section{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:32px;
+    background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:16px}
+  .data-section h3{font:600 16px/1.5 var(--sans);color:var(--indigo);margin-bottom:8px}
+  .data-section p{font-size:13px;color:var(--text);line-height:1.8}
+  .data-section p + p{margin-top:10px}
+  .data-principles{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+  .data-principles li{display:flex;gap:10px;font:400 13px/1.7 var(--sans);color:var(--text)}
+  .data-principles .check{width:18px;height:18px;border:1px solid var(--moss);color:var(--moss);
+    display:grid;place-items:center;font-size:11px;border-radius:2px;flex:none;margin-top:3px}
+  .data-links{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+  .data-links a{font:600 13px/1 var(--sans);text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:3px}
+
+  /* ===== Footer ===== */
+  .site-footer{margin-top:56px;background:var(--surface);border-top:1px solid var(--sand)}
+  .footer-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;padding:16px 0 10px}
+  .footer-group h3{font:600 12px/1 var(--sans);letter-spacing:.1em;color:var(--muted);margin-bottom:14px}
+  .footer-group ul{list-style:none;margin:0;padding:0}
+  .footer-group li{margin-bottom:2px}
+  .footer-group a{display:inline-block;font:400 13px/1.6 var(--sans);color:var(--text);
+    text-decoration:none;padding:5px 0}
+  .footer-group a:hover{color:var(--indigo);text-decoration:underline;text-underline-offset:3px}
+  /* デスクトップでは折りたたまず、リンクを常時表示する */
+  @media (min-width:768px){
+    .footer-group details summary{display:none}
+    .footer-group details:not([open]) > ul{display:block}
+  }
+  .footer-brand{border-top:1px solid var(--rule);padding:10px 0 14px}
+  .footer-brand-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .footer-note{font:400 12px/1.7 var(--sans);color:var(--muted);max-width:880px}
+  .footer-legal{font:400 12px/1.8 var(--sans);color:var(--muted);margin-top:8px}
+  .proto-note{font:600 11px/1.6 var(--sans);color:var(--vermilion);margin-top:8px}
+
+  /* ===== Cookie sheet ===== */
+  .cookie-sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);
+    border-top:1px solid var(--sand);box-shadow:0 -1px 0 var(--rule)}
+  .cookie-inner{max-width:1200px;margin:0 auto;padding:9px 24px;display:flex;align-items:center;gap:16px}
+  .cookie-text{font:400 13px/1.6 var(--sans);color:var(--text);flex:1;min-width:0}
+  .cookie-text a{color:var(--indigo)}
+  .ct-compact{display:none}
+  .cookie-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:1px solid var(--indigo);background:var(--surface);color:var(--indigo);
+    font:600 13px/1 var(--sans);height:44px;padding:0 18px;border-radius:4px;cursor:pointer;
+    text-decoration:none;white-space:nowrap;transition:background-color .16s ease-out,border-color .16s ease-out}
+  .btn:hover{background:var(--indigo-soft)}
+  .btn.primary{background:var(--indigo);color:#fff}
+  .btn.primary:hover{background:#274873}
+  .btn.ghost{border-color:transparent;text-decoration:underline;text-underline-offset:4px}
+  .btn.ghost:hover{background:transparent;color:var(--vermilion)}
+  .cookie-close{width:44px;height:44px;padding:0;border-color:var(--sand);color:var(--muted)}
+  .cookie-close:hover{border-color:var(--muted);background:var(--paper)}
+
+  /* ===== Mobile bottom nav ===== */
+  .bottom-nav{display:none}
+
+  /* ===== Tablet ===== */
+  @media (max-width:1023px){
+    .hero-inner{grid-template-columns:1fr;gap:32px;padding:40px 24px}
+    .qual-grid{grid-template-columns:repeat(2,1fr)}
+    .header-search{width:180px}
+    .main-nav a{padding:0 8px;font-size:13px}
+  }
+  /* 768–900：导航折行区间，改用全幅菜单 */
+  @media (max-width:900px){
+    .main-nav,.header-search{display:none}
+    .header-menu-btn{display:flex;margin-left:auto;align-items:center;gap:8px}
+  }
+  @media (max-width:360px){
+    .header-inner{gap:8px}
+    .header-inner .brand .badge-unofficial{display:none}
+    .brand-name{font-size:16px}
+  }
+
+  /* ===== Mobile (390) ===== */
+  @media (max-width:767px){
+    body{padding-bottom:150px} /* 底栏64 + Cookie≤84 + 余白 */
+    body.consent-done{padding-bottom:64px}
+    .container{padding:0 16px}
+    .header-inner{height:56px;gap:12px}
+    .brand-name{font-size:17px}
+    .main-nav,.header-search{display:none}
+    .header-menu-btn{display:flex;margin-left:auto;align-items:center;gap:8px}
+    .icon-btn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--sand);
+      border-radius:4px;background:var(--surface);color:var(--indigo);cursor:pointer}
+    .hero-inner{padding:24px 16px 20px;gap:20px}
+    .hero h1{font-size:28px;line-height:1.4}
+    .hero-lead{font-size:14px;margin-bottom:20px}
+    .hero-lead br{display:none}
+    .search-panel{height:48px;max-width:none}
+    .search-panel button{padding:0 16px}
+    .popular{gap:6px;margin-top:12px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .popular::-webkit-scrollbar{display:none}
+    .popular a{padding:8px 12px;font-size:12px;flex:none}
+    .board-head{padding:12px 16px 6px;flex-direction:column;align-items:flex-start;gap:2px}
+    .board-row{grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:8px 16px}
+    .board-foot{padding:8px 16px 10px}
+    .board-date{font-size:15px}
+    .board-name{font-size:13px}
+    .board-name small{font-size:12px}
+    .board-date small{font-size:12px}
+    .board-days small{font-size:12px}
+    .badge-unofficial,.cat-tag,.update-kind,.answer-cell b,.menu-group b{font-size:12px}
+    .board-days{font-size:12px}
+    .trust-strip .container{gap:10px;padding:8px 16px}
+    .trust-item{font-size:12px}
+    .trust-sep{display:none}
+    .section{padding:48px 0 0}
+    main > .section:last-of-type{padding-bottom:48px}
+    .section-head h2{font-size:18px}
+    .section-head .label{display:none}
+    .section-note{font-size:12px;margin-bottom:10px}
+    /* 日程表 → 行式（日期列＋类型＋资格＋残り） */
+    .fact-table thead{display:none}
+    .fact-table,.fact-table tbody,.fact-table tr,.fact-table td{display:block;width:100%}
+    .fact-table{border-radius:6px}
+    .fact-table tr{display:flex;flex-wrap:wrap;gap:2px 10px;
+      padding:6px 14px;border-bottom:1px solid var(--rule);align-items:center}
+    .fact-table td{width:auto}
+    .fact-table td.td-date{width:64px;flex:none}
+    .fact-table td.td-type{flex:none}
+    .fact-table td.td-qual{flex:1;min-width:0}
+    .fact-table td.td-days{flex:none;margin-left:auto}
+    .type-tag{font-size:12px;padding:4px 7px}
+    .cell-qual small{font-size:12px}
+    .fact-table tr:last-child{border-bottom:0}
+    .fact-table td{padding:0;border:0}
+    .fact-table td.td-date{grid-row:1/3}
+    .fact-table td.td-type{grid-column:2;justify-self:start}
+    .fact-table td.td-qual{grid-column:2}
+    .fact-table td.td-days{grid-column:3;grid-row:1/3}
+    .cell-date{font-size:14px}
+    .cell-date small{font-size:12px}
+    .field-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+    .field-tile{flex-direction:column;align-items:flex-start;gap:4px;padding:10px}
+    .field-tile b{font-size:13px}
+    .field-tile small{display:none}
+    .field-tile .count{font-size:12px;padding:5px 8px}
+    .qual-grid{grid-template-columns:1fr;gap:10px}
+    .qual-card{padding:12px;gap:3px}
+    .answer-cell{padding:5px 10px}
+    .answer-cell .v{font-size:14px}
+    .answer-cell small{font-size:12px}
+    .update-row{grid-template-columns:auto minmax(0,1fr);gap:2px 12px;padding:6px 16px}
+    .update-body{grid-column:1/-1}
+    .update-date{font-size:12px}
+    .data-section{grid-template-columns:1fr;gap:12px;padding:14px}
+    .data-section p{font-size:13px;line-height:1.7}
+    .data-principles{gap:8px}
+    .data-principles li{font-size:13px;line-height:1.6}
+    .data-links{margin-top:12px}
+    .site-footer{margin-top:32px}
+    .footer-grid{grid-template-columns:1fr;gap:0;padding:8px 0 0}
+    .footer-group{border-bottom:1px solid var(--rule)}
+    .footer-group details summary{list-style:none;display:flex;align-items:center;justify-content:space-between;
+      font:600 13px/1 var(--sans);color:var(--text);padding:15px 0;cursor:pointer;min-height:44px}
+    .footer-group details summary::-webkit-details-marker{display:none}
+    .footer-group details summary::after{content:"＋";color:var(--muted);font-size:14px}
+    .footer-group details[open] summary::after{content:"−"}
+    .footer-group h3{display:none}
+    .footer-group ul{padding:0 0 12px}
+    .footer-group a{padding:8px 0;font-size:13px}
+    .footer-brand{padding:12px 0 16px}
+    .footer-note{font-size:12px;line-height:1.6}
+    .cookie-sheet{bottom:64px} /* 底栏の上に置く */
+    .cookie-inner{flex-wrap:wrap;padding:6px 16px;gap:4px}
+    .cookie-text{flex-basis:100%;font-size:12px;line-height:1.45}
+    .ct-full{display:none}
+    .ct-compact{display:inline}
+    .cookie-actions{width:100%}
+    .cookie-actions .btn{flex:1;height:44px;padding:0 8px;font-size:12px}
+    .cookie-close{flex:none;width:44px}
+    .bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:30;
+      background:var(--surface);border-top:1px solid var(--sand);height:64px;padding-bottom:env(safe-area-inset-bottom)}
+    .bottom-nav a,.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+      font:600 12px/1 var(--sans);color:var(--muted);text-decoration:none;background:none;border:0;cursor:pointer}
+    .bottom-nav .icon{width:20px;height:20px}
+    .bottom-nav a[aria-current="page"]{color:var(--indigo)}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none!important;animation:none!important}
+    html{scroll-behavior:auto}
+  }
+
+  .page-intro{padding:36px 0 26px;border-bottom:1px solid var(--rule)}
+  .page-intro .breadcrumb{display:flex;align-items:center;gap:8px;margin-bottom:20px}
+  .page-intro .eyebrow{margin:0 0 8px;font:600 12px/1.4 var(--sans);letter-spacing:.12em;color:var(--muted)}
+  .page-intro h1{margin:0 0 12px;font:600 36px/1.3 var(--serif);letter-spacing:-.01em}
+  .page-intro .lead{max-width:720px;margin:0;color:var(--text);font-size:15px;line-height:1.85}
+  .page-intro .intro-note{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;color:var(--muted);font-size:12px}
+  .page-intro .intro-note b{color:var(--ink);font-weight:600}
+  .catalog{padding:24px 0 72px}
+  .catalog-toolbar{display:grid;grid-template-columns:minmax(240px,1fr) 180px 180px;gap:12px;align-items:end}
+  .filter-search{display:flex;align-items:center;gap:10px;height:46px;border:1px solid var(--sand);border-radius:4px;background:var(--surface);padding:0 12px}
+  .filter-search:focus-within{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(31,58,95,.1)}
+  .filter-search .icon{width:18px;height:18px;color:var(--muted);flex:none}
+  .filter-search input{flex:1;min-width:0;border:0;outline:none;background:transparent;font:400 14px/1.4 var(--sans);color:var(--ink)}
+  .filter-search input::placeholder{color:#8A93A0}
+  .filter-select label{display:block;margin-bottom:5px;font:600 11px/1.4 var(--sans);color:var(--muted)}
+  .filter-select select{width:100%;height:46px;border:1px solid var(--sand);border-radius:4px;background:var(--surface);color:var(--ink);font:400 14px/1.4 var(--sans);padding:0 10px}
+  .status-tabs{display:flex;gap:2px;margin:20px 0 0;border-bottom:1px solid var(--sand);overflow-x:auto;scrollbar-width:none}
+  .status-tabs::-webkit-scrollbar{display:none}
+  .status-tab{appearance:none;background:transparent;border:0;border-bottom:2px solid transparent;padding:0 14px;height:44px;font:600 13px/1 var(--sans);color:var(--muted);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+  .status-tab:hover{color:var(--ink)}
+  .status-tab[aria-pressed="true"]{color:var(--indigo);border-bottom-color:var(--indigo)}
+  .status-tab .count{font-size:11px;font-weight:400;color:var(--muted)}
+  .catalog-meta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 10px;color:var(--muted);font-size:12px}
+  .catalog-meta b{color:var(--ink);font-size:14px}
+  .catalog-table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.6}
+  .catalog-table caption{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .catalog-table th{padding:10px;border-bottom:1px solid var(--sand);background:var(--thead);font:600 11px/1.4 var(--sans);color:var(--muted);text-align:left;white-space:nowrap}
+  .catalog-table td{padding:14px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+  .catalog-table tr:hover td{background:#F8F7F2}
+  .c-name{width:38%}
+  .c-title{font:600 16px/1.5 var(--sans);color:var(--ink);text-decoration:none}
+  .c-title:hover{text-decoration:underline;text-underline-offset:3px}
+  .c-alias{display:block;margin-top:2px;color:var(--muted);font-size:12px}
+  .c-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+  .c-tag{display:inline-flex;align-items:center;height:22px;padding:0 7px;border:1px solid var(--rule);border-radius:3px;background:var(--paper);color:var(--text);font:400 11px/1 var(--sans)}
+  .c-date b,.c-deadline b,.c-fee b,.c-pass b{display:block;color:var(--ink);font:600 14px/1.5 var(--sans);white-space:nowrap}
+  .c-date small,.c-deadline small,.c-fee small,.c-pass small{display:block;margin-top:2px;color:var(--muted);font-size:11px;line-height:1.5}
+  .c-pass b{font-size:15px}
+  .c-status{width:92px;text-align:right}
+  .status{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:3px;font:600 11px/1 var(--sans);white-space:nowrap}
+  .status.is-warn{background:var(--vermilion-soft);color:var(--vermilion)}
+  .status.is-upcoming{background:var(--indigo-soft);color:var(--indigo)}
+  .status.is-open{background:var(--moss-soft);color:var(--moss)}
+  .status.is-muted{background:#EFECE4;color:var(--muted)}
+  .status.is-closed{background:#EFECE4;color:#6B7280}
+  .status.is-unknown{background:#F4F1EA;color:var(--muted)}
+  .c-mobile{display:none}
+  .catalog-note{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--rule);color:var(--muted);font-size:12px;line-height:1.7}
+  .catalog-empty{padding:44px 0;text-align:center;color:var(--muted);font-size:14px}
+  @media (max-width:1023px){
+    .catalog-toolbar{grid-template-columns:1fr 1fr}.catalog-toolbar .filter-search{grid-column:1/-1}
+    .catalog-table th,.catalog-table td{padding-left:7px;padding-right:7px}.c-name{width:34%}
+    .c-date b,.c-deadline b,.c-fee b,.c-pass b{font-size:13px}.c-status{width:78px}
+  }
+  @media (max-width:767px){
+    .page-intro{padding:24px 0 20px}.page-intro h1{font-size:28px}.page-intro .lead{font-size:14px}
+    .catalog{padding:18px 0 48px}.catalog-toolbar{grid-template-columns:1fr 1fr;gap:8px}
+    .filter-search{height:44px}.filter-select select{height:42px}.status-tabs{margin-top:14px}
+    .status-tab{height:42px;padding:0 11px;font-size:12px}
+    .catalog-table,.catalog-table tbody{display:block}.catalog-table thead{display:none}
+    .catalog-table tr{display:block;position:relative;padding:14px 0;border-bottom:1px solid var(--rule)}
+    .catalog-table td{display:block;padding:0;border:0}.catalog-table tr:hover td{background:transparent}
+    .c-name{width:auto;padding-right:72px}.c-title{font-size:16px}
+    .catalog-table td.c-date,.catalog-table td.c-deadline,.catalog-table td.c-fee,.catalog-table td.c-pass{display:none}
+    .c-status{position:absolute;top:14px;right:0;width:auto;text-align:right}
+    .c-mobile{display:grid;grid-template-columns:1fr 1fr;gap:3px 10px;margin-top:8px;color:var(--muted);font-size:12px;line-height:1.6}
+    .c-mobile b{display:inline-block;min-width:3.2em;margin-right:4px;color:var(--ink);font-weight:600}
+    .c-date b{display:inline;font-size:13px}.c-date small{display:inline;margin-left:6px;font-size:11px}
+    .c-tags{margin-top:5px}.c-tag{height:21px;font-size:11px}.catalog-empty{padding:32px 0}
+  }
+  @media (max-width:340px){
+    .c-name{padding-right:62px}.c-title{font-size:15px;line-height:1.45}
+    .c-status{font-size:12px;padding:2px 6px}
+  }
+
+</style>
+</head>
+<body>
+
+<!-- SVG sprite（线描图标，无人物/图库图像） -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5 9.5 18 20 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4 11 13M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="13.5" y="4" width="7" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3.5v4h4M8.5 12h7M8.5 16h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</svg>
+
+<a class="sr-only" href="#main">本文へスキップ</a>
+
+<div class="topline"></div>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="/v2/" aria-label="シカクチェック ホーム">
+      <span class="brand-mark" aria-hidden="true">✓</span>
+      <span class="brand-name">シカクチェック</span>
+      <span class="badge-unofficial">非公式</span>
+    </a>
+    <nav class="main-nav" aria-label="メインナビゲーション">
+      <a href="/v2/shikaku/" aria-current="page">資格を探す</a>
+      <a href="/v2/schedule/">試験日程</a>
+      <a href="/v2/compare/">比較する</a>
+      <a href="/v2/pass-rate/">データ</a>
+      <a href="/v2/updates/">更新情報</a>
+    </nav>
+    <form class="header-search" action="/v2/shikaku/" role="search">
+      <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input type="search" name="q" placeholder="資格名で検索（例：宅建）" aria-label="資格名で検索">
+    </form>
+    <div class="header-menu-btn">
+      <a class="icon-btn" href="/v2/shikaku/" aria-label="資格を検索"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></a>
+      <button class="icon-btn" id="menuOpen" aria-label="メニューを開く" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+    </div>
+  </div>
+</header>
+
+
+<main id="main">
+  <section class="page-intro"><div class="container">
+    <nav class="breadcrumb" aria-label="パンくず"><a href="/v2/">ホーム</a><span>›</span><span aria-current="page">資格を探す</span></nav>
+    <p class="eyebrow">公式情報を資格別に整理</p><h1>資格を探す</h1>
+    <p class="lead">試験日・申込締切・受験料・合格率を、公式確認済みの情報だけで横断できます。未確認の項目は推測で埋めず、そのまま表示します。</p>
+    <div class="intro-note"><span><b>22</b>資格</span><span><b>9</b>分野</span><span>最終確認 <b>2026年12月4日</b></span><span>公式ソースは各詳細ページに掲載</span></div>
+  </div></section>
+  <section class="catalog" aria-labelledby="catalog-title"><div class="container">
+    <h2 id="catalog-title" class="sr-only">資格一覧</h2>
+    <div class="catalog-toolbar">
+      <div class="filter-search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="catalogSearch" type="search" placeholder="資格名・略称で検索（例：宅建、ITパス、簿記）" aria-label="資格名・略称で検索"></div>
+      <div class="filter-select"><label for="catalogCategory">分野</label><select id="catalogCategory"><option value="all">すべての分野</option><option value="法律">法律</option><option value="IT">IT</option><option value="会計">会計</option><option value="金融">金融</option><option value="不動産">不動産</option><option value="介護・福祉">介護・福祉</option><option value="ビジネス">ビジネス</option><option value="建設">建設</option><option value="危険物">危険物</option></select></div>
+      <div class="filter-select"><label for="catalogSort">並び順</label><select id="catalogSort"><option value="default">おすすめ順（次回日程）</option><option value="name">資格名順</option><option value="fee">受験料が安い順</option></select></div>
+    </div>
+    <div class="status-tabs" role="group" aria-label="受付状況で絞り込む">
+      <button class="status-tab" data-status="all" aria-pressed="true">すべて<span class="count">22</span></button>
+      <button class="status-tab" data-status="upcoming" aria-pressed="false">これから<span class="count">9</span></button>
+      <button class="status-tab" data-status="anytime" aria-pressed="false">随時<span class="count">3</span></button>
+      <button class="status-tab" data-status="unknown" aria-pressed="false">未発表<span class="count">2</span></button>
+      <button class="status-tab" data-status="closed" aria-pressed="false">終了<span class="count">8</span></button>
+    </div>
+    <div class="catalog-meta"><span><b id="catalogCount">22</b> 件を表示</span><span>「未確認」は公式情報が未取得の項目です</span></div>
+    <table class="catalog-table">
+      <caption>資格・試験日・申込締切・受験料・合格率・受付状況の一覧</caption>
+      <thead><tr><th scope="col">資格</th><th scope="col">試験日</th><th scope="col">申込締切</th><th scope="col">受験料</th><th scope="col">合格率</th><th scope="col">状態</th></tr></thead>
+      <tbody id="catalogBody">
+        <tr class="catalog-row" data-status="upcoming" data-category="ビジネス" data-search="秘書検定 秘書技能検定 ビジネス 民間資格" data-name="秘書検定" data-fee="3800" data-default="0">
+          <td class="c-name"><a class="c-title" href="/shikaku/秘書検定/">秘書検定</a><span class="c-alias">秘書技能検定</span><span class="c-tags"><span class="c-tag">ビジネス</span><span class="c-tag">民間資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.12.05</span><span><b>申込</b>未確認</span><span><b>受験料</b>3,800円〜</span><span><b>合格率</b>42.3%</span></div></td>
+          <td class="c-date"><b>2026.12.05</b><small>1級 面接</small></td>
+          <td class="c-deadline"><b>未確認</b><small>面接開始</small></td>
+          <td class="c-fee"><b>3,800円〜</b><small>級による</small></td>
+          <td class="c-pass"><b>42.3%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-warn">あと1日</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="不動産" data-search="管理業務主任者 管理業務主任者試験 不動産 国家資格" data-name="管理業務主任者" data-fee="8900" data-default="1">
+          <td class="c-name"><a class="c-title" href="/shikaku/管理業務主任者/">管理業務主任者</a><span class="c-alias">管理業務主任者試験</span><span class="c-tags"><span class="c-tag">不動産</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.12.06</span><span><b>申込</b>未確認</span><span><b>受験料</b>8,900円</span><span><b>合格率</b>19.6%</span></div></td>
+          <td class="c-date"><b>2026.12.06</b><small>13:00〜15:00</small></td>
+          <td class="c-deadline"><b>未確認</b><small>申込終了</small></td>
+          <td class="c-fee"><b>8,900円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>19.6%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-warn">あと2日</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="ビジネス" data-search="ビジネス実務法務検定 ビジ法 ビジネス 民間資格" data-name="ビジネス実務法務検定" data-fee="5500" data-default="2">
+          <td class="c-name"><a class="c-title" href="/shikaku/ビジネス実務法務検定/">ビジネス実務法務検定</a><span class="c-alias">ビジ法</span><span class="c-tags"><span class="c-tag">ビジネス</span><span class="c-tag">民間資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.12.06</span><span><b>申込</b>未確認</span><span><b>受験料</b>5,500円〜</span><span><b>合格率</b>35.6%</span></div></td>
+          <td class="c-date"><b>2026.12.06</b><small>1級</small></td>
+          <td class="c-deadline"><b>未確認</b><small>申込終了</small></td>
+          <td class="c-fee"><b>5,500円〜</b><small>級による</small></td>
+          <td class="c-pass"><b>35.6%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-warn">あと2日</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="建設" data-search="第二種電気工事士 電工二種 建設 国家資格" data-name="第二種電気工事士" data-fee="11100" data-default="3">
+          <td class="c-name"><a class="c-title" href="/shikaku/第二種電気工事士/">第二種電気工事士</a><span class="c-alias">電工二種</span><span class="c-tags"><span class="c-tag">建設</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.12.12</span><span><b>申込</b>未確認</span><span><b>受験料</b>11,100円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.12.12</b><small>技能試験</small></td>
+          <td class="c-deadline"><b>未確認</b><small>申込終了</small></td>
+          <td class="c-fee"><b>11,100円</b><small>第二種</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-upcoming">あと8日</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="介護・福祉" data-search="保育士 保育士試験 介護・福祉 国家資格" data-name="保育士" data-fee="12700" data-default="4">
+          <td class="c-name"><a class="c-title" href="/shikaku/保育士/">保育士</a><span class="c-alias">保育士試験</span><span class="c-tags"><span class="c-tag">介護・福祉</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.12.13</span><span><b>申込</b>2026.09.02</span><span><b>受験料</b>12,700円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.12.13</b><small>実技</small></td>
+          <td class="c-deadline"><b>2026.09.02</b><small>申込終了</small></td>
+          <td class="c-fee"><b>12,700円</b><small>共通</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-muted">申込終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="介護・福祉" data-search="介護福祉士 介護福祉士国家試験 介護・福祉 国家資格" data-name="介護福祉士" data-fee="20510" data-default="5">
+          <td class="c-name"><a class="c-title" href="/shikaku/介護福祉士/">介護福祉士</a><span class="c-alias">介護福祉士国家試験</span><span class="c-tags"><span class="c-tag">介護・福祉</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2027.01.31</span><span><b>申込</b>2026.09.02</span><span><b>受験料</b>20,510円</span><span><b>合格率</b>70.1%</span></div></td>
+          <td class="c-date"><b>2027.01.31</b><small>第39回</small></td>
+          <td class="c-deadline"><b>2026.09.02</b><small>申込終了</small></td>
+          <td class="c-fee"><b>20,510円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>70.1%</b><small>第38回（2025）</small></td>
+          <td class="c-status"><span class="status is-muted">申込終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="IT" data-search="情報処理安全確保支援士 登録セキスペ / sc it 国家資格" data-name="情報処理安全確保支援士" data-fee="7500" data-default="6">
+          <td class="c-name"><a class="c-title" href="/shikaku/情報処理安全確保支援士/">情報処理安全確保支援士</a><span class="c-alias">登録セキスペ / SC</span><span class="c-tags"><span class="c-tag">IT</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2027.02.20</span><span><b>申込</b>公式発表待ち</span><span><b>受験料</b>7,500円</span><span><b>合格率</b>22.3%</span></div></td>
+          <td class="c-date"><b>2027.02.20</b><small>共通</small></td>
+          <td class="c-deadline"><b>公式発表待ち</b><small></small></td>
+          <td class="c-fee"><b>7,500円</b><small>共通</small></td>
+          <td class="c-pass"><b>22.3%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-upcoming">これから</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="会計" data-search="日商簿記 簿記 会計 民間資格" data-name="日商簿記" data-fee="5500" data-default="7">
+          <td class="c-name"><a class="c-title" href="/shikaku/日商簿記/">日商簿記</a><span class="c-alias">簿記</span><span class="c-tags"><span class="c-tag">会計</span><span class="c-tag">民間資格</span></span><div class="c-mobile"><span><b>試験日</b>2027.02.28</span><span><b>申込</b>公式発表待ち</span><span><b>受験料</b>5,500円〜</span><span><b>合格率</b>15.1%</span></div></td>
+          <td class="c-date"><b>2027.02.28</b><small>2・3級 統一試験</small></td>
+          <td class="c-deadline"><b>公式発表待ち</b><small></small></td>
+          <td class="c-fee"><b>5,500円〜</b><small>2・3級</small></td>
+          <td class="c-pass"><b>15.1%</b><small>2級・第173回</small></td>
+          <td class="c-status"><span class="status is-upcoming">これから</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="upcoming" data-category="金融" data-search="fp技能検定 fp / ファイナンシャル・プランニング技能検定 金融 国家資格" data-name="FP技能検定" data-fee="4000" data-default="8">
+          <td class="c-name"><a class="c-title" href="/shikaku/FP技能検定/">FP技能検定</a><span class="c-alias">FP / ファイナンシャル・プランニング技能検定</span><span class="c-tags"><span class="c-tag">金融</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2027.04.01〜04.30</span><span><b>申込</b>詳細で確認</span><span><b>受験料</b>4,000円〜</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2027.04.01〜04.30</b><small>CBT</small></td>
+          <td class="c-deadline"><b>詳細で確認</b><small></small></td>
+          <td class="c-fee"><b>4,000円〜</b><small>級・科目別</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-upcoming">これから</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="anytime" data-category="IT" data-search="itパスポート itパス it 国家資格" data-name="ITパスポート" data-fee="7500" data-default="9">
+          <td class="c-name"><a class="c-title" href="/shikaku/ITパスポート/">ITパスポート</a><span class="c-alias">ITパス</span><span class="c-tags"><span class="c-tag">IT</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>随時（CBT）</span><span><b>申込</b>随時受付</span><span><b>受験料</b>7,500円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>随時（CBT）</b><small>予約制</small></td>
+          <td class="c-deadline"><b>随時受付</b><small></small></td>
+          <td class="c-fee"><b>7,500円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-open">随時受付</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="anytime" data-category="IT" data-search="基本情報技術者 fe it 国家資格" data-name="基本情報技術者" data-fee="7500" data-default="10">
+          <td class="c-name"><a class="c-title" href="/shikaku/基本情報技術者/">基本情報技術者</a><span class="c-alias">FE</span><span class="c-tags"><span class="c-tag">IT</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>通年（CBT）</span><span><b>申込</b>随時受付</span><span><b>受験料</b>7,500円</span><span><b>合格率</b>38.3%</span></div></td>
+          <td class="c-date"><b>通年（CBT）</b><small>12:28〜1月下旬</small></td>
+          <td class="c-deadline"><b>随時受付</b><small></small></td>
+          <td class="c-fee"><b>7,500円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>38.3%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-open">随時受付</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="anytime" data-category="IT" data-search="情報セキュリティマネジメント sg / 情報セキュリティマネジメント試験 it 国家資格" data-name="情報セキュリティマネジメント" data-fee="7500" data-default="11">
+          <td class="c-name"><a class="c-title" href="/shikaku/情報セキュリティマネジメント/">情報セキュリティマネジメント</a><span class="c-alias">SG / 情報セキュリティマネジメント試験</span><span class="c-tags"><span class="c-tag">IT</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>随時（CBT）</span><span><b>申込</b>随時受付</span><span><b>受験料</b>7,500円</span><span><b>合格率</b>70.0%</span></div></td>
+          <td class="c-date"><b>随時（CBT）</b><small>予約制</small></td>
+          <td class="c-deadline"><b>随時受付</b><small></small></td>
+          <td class="c-fee"><b>7,500円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>70.0%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-open">随時受付</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="unknown" data-category="ビジネス" data-search="第一種衛生管理者 一種衛生管理者 / 衛生管理者 ビジネス 国家資格" data-name="第一種衛生管理者" data-fee="8800" data-default="12">
+          <td class="c-name"><a class="c-title" href="/shikaku/第一種衛生管理者/">第一種衛生管理者</a><span class="c-alias">一種衛生管理者 / 衛生管理者</span><span class="c-tags"><span class="c-tag">ビジネス</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>未発表</span><span><b>申込</b>未発表</span><span><b>受験料</b>8,800円</span><span><b>合格率</b>19.5%</span></div></td>
+          <td class="c-date"><b>未発表</b><small></small></td>
+          <td class="c-deadline"><b>未発表</b><small></small></td>
+          <td class="c-fee"><b>8,800円</b><small>第一種</small></td>
+          <td class="c-pass"><b>19.5%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-unknown">未発表</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="unknown" data-category="危険物" data-search="危険物取扱者（乙種第4類） 危険物乙4 危険物 国家資格" data-name="危険物取扱者（乙種第4類）" data-fee="5300" data-default="13">
+          <td class="c-name"><a class="c-title" href="/shikaku/危険物取扱者（乙種第4類）/">危険物取扱者（乙種第4類）</a><span class="c-alias">危険物乙4</span><span class="c-tags"><span class="c-tag">危険物</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>未発表</span><span><b>申込</b>未発表</span><span><b>受験料</b>5,300円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>未発表</b><small></small></td>
+          <td class="c-deadline"><b>未発表</b><small></small></td>
+          <td class="c-fee"><b>5,300円</b><small>乙種第4類</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-unknown">未発表</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="不動産" data-search="マンション管理士 マンション管理士試験 不動産 国家資格" data-name="マンション管理士" data-fee="9400" data-default="14">
+          <td class="c-name"><a class="c-title" href="/shikaku/マンション管理士/">マンション管理士</a><span class="c-alias">マンション管理士試験</span><span class="c-tags"><span class="c-tag">不動産</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.11.29</span><span><b>申込</b>未確認</span><span><b>受験料</b>9,400円</span><span><b>合格率</b>11.0%</span></div></td>
+          <td class="c-date"><b>2026.11.29</b><small>13:00〜15:00・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>9,400円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>11.0%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="金融" data-search="貸金業務取扱主任者 貸金主任者 金融 国家資格" data-name="貸金業務取扱主任者" data-fee="8500" data-default="15">
+          <td class="c-name"><a class="c-title" href="/shikaku/貸金業務取扱主任者/">貸金業務取扱主任者</a><span class="c-alias">貸金主任者</span><span class="c-tags"><span class="c-tag">金融</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.11.15</span><span><b>申込</b>未確認</span><span><b>受験料</b>8,500円</span><span><b>合格率</b>32.5%</span></div></td>
+          <td class="c-date"><b>2026.11.15</b><small>2026年度・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>8,500円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>32.5%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="不動産" data-search="賃貸不動産経営管理士 賃貸経営管理士 不動産 国家資格" data-name="賃貸不動産経営管理士" data-fee="12000" data-default="16">
+          <td class="c-name"><a class="c-title" href="/shikaku/賃貸不動産経営管理士/">賃貸不動産経営管理士</a><span class="c-alias">賃貸経営管理士</span><span class="c-tags"><span class="c-tag">不動産</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.11.15</span><span><b>申込</b>未確認</span><span><b>受験料</b>12,000円</span><span><b>合格率</b>29.5%</span></div></td>
+          <td class="c-date"><b>2026.11.15</b><small>13:00〜15:00・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>12,000円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>29.5%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="法律" data-search="行政書士 行政書士試験 法律 国家資格" data-name="行政書士" data-fee="10400" data-default="17">
+          <td class="c-name"><a class="c-title" href="/shikaku/行政書士/">行政書士</a><span class="c-alias">行政書士試験</span><span class="c-tags"><span class="c-tag">法律</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.11.08</span><span><b>申込</b>2026.08.24</span><span><b>受験料</b>10,400円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.11.08</b><small>2026年度・終了</small></td>
+          <td class="c-deadline"><b>2026.08.24</b><small>ネット・終了</small></td>
+          <td class="c-fee"><b>10,400円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="建設" data-search="2級建築施工管理技士 建築2級 / 2級建築 建設 国家資格" data-name="2級建築施工管理技士" data-fee="12300" data-default="18">
+          <td class="c-name"><a class="c-title" href="/shikaku/2級建築施工管理技士/">2級建築施工管理技士</a><span class="c-alias">建築2級 / 2級建築</span><span class="c-tags"><span class="c-tag">建設</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.11.08</span><span><b>申込</b>未確認</span><span><b>受験料</b>12,300円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.11.08</b><small>一次・二次・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>12,300円</b><small>2級</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="建設" data-search="2級土木施工管理技士 土木2級 / 2級土木 建設 国家資格" data-name="2級土木施工管理技士" data-fee="12000" data-default="19">
+          <td class="c-name"><a class="c-title" href="/shikaku/2級土木施工管理技士/">2級土木施工管理技士</a><span class="c-alias">土木2級 / 2級土木</span><span class="c-tags"><span class="c-tag">建設</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.10.25</span><span><b>申込</b>未確認</span><span><b>受験料</b>12,000円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.10.25</b><small>一次・二次・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>12,000円</b><small>2級</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="法律" data-search="宅地建物取引士 宅建 法律 国家資格" data-name="宅地建物取引士" data-fee="8200" data-default="20">
+          <td class="c-name"><a class="c-title" href="/shikaku/宅地建物取引士/">宅地建物取引士</a><span class="c-alias">宅建</span><span class="c-tags"><span class="c-tag">法律</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.10.18</span><span><b>申込</b>2026.07.31</span><span><b>受験料</b>8,200円</span><span><b>合格率</b>未確認</span></div></td>
+          <td class="c-date"><b>2026.10.18</b><small>2026年度・終了</small></td>
+          <td class="c-deadline"><b>2026.07.31</b><small>ネット・終了</small></td>
+          <td class="c-fee"><b>8,200円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>未確認</b><small>公式統計なし</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr>
+        <tr class="catalog-row" data-status="closed" data-category="ビジネス" data-search="通関士 通関士試験 ビジネス 国家資格" data-name="通関士" data-fee="3000" data-default="21">
+          <td class="c-name"><a class="c-title" href="/shikaku/通関士/">通関士</a><span class="c-alias">通関士試験</span><span class="c-tags"><span class="c-tag">ビジネス</span><span class="c-tag">国家資格</span></span><div class="c-mobile"><span><b>試験日</b>2026.10.04</span><span><b>申込</b>未確認</span><span><b>受験料</b>3,000円</span><span><b>合格率</b>19.0%</span></div></td>
+          <td class="c-date"><b>2026.10.04</b><small>2026年度・終了</small></td>
+          <td class="c-deadline"><b>未確認</b><small></small></td>
+          <td class="c-fee"><b>3,000円</b><small>2026年度</small></td>
+          <td class="c-pass"><b>19.0%</b><small>2025年度</small></td>
+          <td class="c-status"><span class="status is-closed">終了</span></td>
+        </tr></tbody>
+    </table>
+    <p class="catalog-empty" id="catalogEmpty" hidden>条件に一致する資格がありません。検索語や絞り込みを変えてください。</p>
+    <p class="catalog-note">「試験日」は次回または直近の公式日程です。資格・級・実施方式によって異なり、申込締切が過ぎている場合は「終了」と表示します。合格率は公式発表の年度・級が異なる場合があります。</p>
+  </div></section>
+</main>
+
+
+<!-- ===== Footer ===== -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-group">
+        <h3>資格情報</h3>
+        <details><summary>資格情報</summary>
+          <ul>
+            <li><a href="/v2/shikaku/">資格を探す</a></li>
+            <li><a href="/v2/schedule/">試験日程</a></li>
+            <li><a href="/v2/guide/">資格試験ガイド</a></li>
+          </ul>
+        </details>
+      </div>
+      <div class="footer-group">
+        <h3>データツール</h3>
+        <details><summary>データツール</summary>
+          <ul>
+            <li><a href="/v2/compare/">資格比較</a></li>
+            <li><a href="/v2/pass-rate/">合格率データ</a></li>
+          </ul>
+        </details>
+      </div>
+      <div class="footer-group">
+        <h3>運営・方針</h3>
+        <details><summary>運営・方針</summary>
+          <ul>
+            <li><a href="/about/operator/">運営者情報</a></li>
+            <li><a href="/v2/about/">情報源について</a></li>
+            <li><a href="/about/editorial-policy/">編集方針・AI方針</a></li>
+            <li><a href="/about/ai-policy/">AI利用方針</a></li>
+          </ul>
+        </details>
+      </div>
+      <div class="footer-group">
+        <h3>法務・連絡</h3>
+        <details><summary>法務・連絡</summary>
+          <ul>
+            <li><a href="/about/privacy/">プライバシーポリシー</a></li>
+            <li><a href="/about/terms/">利用規約</a></li>
+            <li><a href="/about/advertising-policy/">広告・PR方針</a></li>
+            <li><a href="/about/contact/">お問い合わせ</a></li>
+            <li><a href="/about/corrections/">訂正のご連絡</a></li>
+            <li><a href="/v2/updates/">更新情報</a></li>
+          </ul>
+        </details>
+      </div>
+    </div>
+    <div class="footer-brand">
+      <div class="footer-brand-row">
+        <span class="brand-mark" style="width:26px;height:26px;font-size:13px" aria-hidden="true">✓</span>
+        <span class="brand-name" style="font-size:16px">シカクチェック</span>
+        <span class="badge-unofficial">非公式・個人運営</span>
+      </div>
+      <p class="footer-note">本サイトは個人が運営する非公式の参考情報サイトであり、各試験実施機関の公式サイトではありません。掲載内容は公式発表を出典として整理したものです。「公式確認済み」は公式発表と照合・確認済みであることを示し、実施機関による公認・背書を意味しません。</p>
+      <p class="footer-legal">© 2026 シカクチェック　<a href="/about/privacy/">プライバシー</a>・<a href="/about/terms/">利用規約</a>・<a href="/about/contact/">お問い合わせ</a></p>
+      <p class="proto-note">データは2026-12-04時点の承認済み事実にもとづいて表示しています。</p>
+    </div>
+  </div>
+</footer>
+
+<!-- ===== Cookie：底部 sheet（閉じる・拒否・同意 同等可达） ===== -->
+<div class="cookie-sheet" id="cookieSheet" role="region" aria-label="Cookieの利用に関するお知らせ">
+  <div class="cookie-inner">
+    <p class="cookie-text"><span class="ct-full">利用状況の把握のため、Cookie等で閲覧情報をGoogleへ送信します。詳細は<a href="/about/privacy/">プライバシーポリシー</a>。</span><span class="ct-compact">Cookie等で閲覧情報をGoogleへ送信します。<a href="/about/privacy/">詳細</a></span></p>
+    <div class="cookie-actions">
+      <button class="btn" id="cookieNecessary">必要なCookieのみ</button>
+      <button class="btn primary" id="cookieAll">すべて同意</button>
+      <button class="btn cookie-close" id="cookieClose" aria-label="Cookieのお知らせを閉じる"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Mobile bottom nav（4項） ===== -->
+<nav class="bottom-nav" aria-label="モバイルナビゲーション">
+  <a href="/v2/shikaku/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>探す</a>
+  <a href="/v2/schedule/"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>日程</a>
+  <a href="/v2/compare/"><svg class="icon" aria-hidden="true"><use href="#i-compare"/></svg>比較</a>
+  <button id="menuOpenBottom" aria-label="メニューを開く"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>メニュー</button>
+</nav>
+
+<!-- ===== Mobile menu（全量导航＋運営情報） ===== -->
+<div class="mobile-menu" id="mobileMenu" role="dialog" aria-modal="true" aria-label="メニュー" aria-hidden="true">
+  <div class="mobile-menu-panel">
+    <div class="menu-head">
+      <h2>メニュー</h2>
+      <button class="menu-close" id="menuClose" aria-label="メニューを閉じる"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <div class="menu-group">
+      <b>資格・ツール</b>
+      <a href="/v2/shikaku/">資格を探す</a>
+      <a href="/v2/schedule/">試験日程</a>
+      <a href="/v2/compare/">比較する</a>
+      <a href="/v2/pass-rate/">データ（合格率）</a>
+      <a href="/v2/updates/">更新情報</a>
+    </div>
+    <div class="menu-group">
+      <b>ガイド・運営</b>
+      <a href="/v2/guide/">資格試験ガイド</a>
+      <a href="/about/operator/">運営者情報</a>
+      <a href="/v2/about/">情報源について</a>
+      <a href="/about/editorial-policy/">編集方針・AI方針</a>
+    </div>
+    <div class="menu-group">
+      <b>連絡・法務</b>
+      <a href="/about/contact/">お問い合わせ</a>
+      <a href="/about/privacy/">プライバシーポリシー</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Cookie同意の最小限の挙動（実装時は consent 状態をサーバー可読にする）
+  (function(){
+    var sheet=document.getElementById('cookieSheet');
+    function hide(){sheet.style.display='none';document.body.classList.add('consent-done');}
+    try{if(localStorage.getItem('sc-consent')){hide();}}catch(e){}
+    function choose(v){try{localStorage.setItem('sc-consent',v);}catch(e){}hide();}
+    document.getElementById('cookieAll').addEventListener('click',function(){choose('all');});
+    document.getElementById('cookieNecessary').addEventListener('click',function(){choose('necessary');});
+    document.getElementById('cookieClose').addEventListener('click',function(){choose('dismissed');});
+    var menu=document.getElementById('mobileMenu');
+    var menuTrigger=null;
+    function menuFocusables(){
+      return Array.prototype.slice.call(menu.querySelectorAll('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(function(el){return el.offsetParent!==null;});
+    }
+    function openMenu(trigger){
+      if(menu.classList.contains('open'))return;
+      menuTrigger=trigger||document.getElementById('menuOpen');
+      menu.classList.add('open');menu.setAttribute('aria-hidden','false');
+      document.body.classList.add('menu-open');
+      document.getElementById('menuOpen').setAttribute('aria-expanded','true');
+      var f=menuFocusables();if(f.length)f[0].focus();
+    }
+    function closeMenu(){
+      if(!menu.classList.contains('open'))return;
+      menu.classList.remove('open');menu.setAttribute('aria-hidden','true');
+      document.body.classList.remove('menu-open');
+      document.getElementById('menuOpen').setAttribute('aria-expanded','false');
+      if(menuTrigger){menuTrigger.focus();menuTrigger=null;}
+    }
+    document.getElementById('menuOpen').addEventListener('click',function(){openMenu(this);});
+    document.getElementById('menuOpenBottom').addEventListener('click',function(){openMenu(this);});
+    document.getElementById('menuClose').addEventListener('click',closeMenu);
+    menu.addEventListener('click',function(e){if(e.target===menu)closeMenu();});
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape'){closeMenu();return;}
+      if(e.key!=='Tab'||!menu.classList.contains('open'))return;
+      var f=menuFocusables();if(!f.length)return;
+      var first=f[0],last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    });
+    var desktopNav=window.matchMedia('(min-width:901px)');
+    function closeMenuOnDesktop(){if(desktopNav.matches)closeMenu();}
+    if(desktopNav.addEventListener){desktopNav.addEventListener('change',closeMenuOnDesktop);}
+    else if(desktopNav.addListener){desktopNav.addListener(closeMenuOnDesktop);}
+    // デスクトップではフッターを開いた状態にし、見出しとリンクを重複させない
+    var footerDesktop=window.matchMedia('(min-width:768px)');
+    function syncFooterFolds(){
+      document.querySelectorAll('.footer-group details').forEach(function(d){
+        if(footerDesktop.matches){d.setAttribute('open','');}else{d.removeAttribute('open');}
+      });
+    }
+    syncFooterFolds();
+    if(footerDesktop.addEventListener){footerDesktop.addEventListener('change',syncFooterFolds);}
+    else if(footerDesktop.addListener){footerDesktop.addListener(syncFooterFolds);}
+  })();
+</script>
+<script>
+(function(){
+  var rows=[].slice.call(document.querySelectorAll('.catalog-row'));
+  var search=document.getElementById('catalogSearch'), category=document.getElementById('catalogCategory'), sort=document.getElementById('catalogSort');
+  var tabs=[].slice.call(document.querySelectorAll('.status-tab')), count=document.getElementById('catalogCount'), empty=document.getElementById('catalogEmpty'), status='all';
+  function apply(){
+    var term=search.value.trim().toLowerCase(), visible=0;
+    rows.forEach(function(row){
+      var ok=(!term||row.dataset.search.indexOf(term)!==-1)&&(status==='all'||row.dataset.status===status)&&(category.value==='all'||row.dataset.category===category.value);
+      row.hidden=!ok; if(ok)visible++;
+    });
+    count.textContent=visible; empty.hidden=visible!==0;
+    tabs.forEach(function(t){t.setAttribute('aria-pressed',String(t.dataset.status===status));});
+  }
+  tabs.forEach(function(t){t.addEventListener('click',function(){status=t.dataset.status;apply();});});
+  search.addEventListener('input',apply); category.addEventListener('change',apply);
+  sort.addEventListener('change',function(){
+    var body=document.getElementById('catalogBody'), list=rows.slice();
+    if(sort.value==='name'){list.sort(function(a,b){return a.dataset.name.localeCompare(b.dataset.name,'ja');});}
+    else if(sort.value==='fee'){list.sort(function(a,b){return Number(a.dataset.fee)-Number(b.dataset.fee);});}
+    else{list.sort(function(a,b){return Number(a.dataset.default)-Number(b.dataset.default);});}
+    list.forEach(function(r){body.appendChild(r);});
+  });
+  apply();
+}());
+</script>
+
+</body>
+</html>

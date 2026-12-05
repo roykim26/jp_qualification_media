@@ -10,3 +10,8 @@ services/**/pytest-cache-files-*/
 __pycache__/
 **/__pycache__/
 coverage/
+
+# 历史审计报告：Prettier 会重排编号列表（将独立编号条目并入同一段落）并改写
+# 证据代码块内的 HTML 片段，破坏原始记录排版，故不纳入格式化。
+docs/第二轮审计及迭代开发任务/SHIKAKUCHECK_SECOND_AUDIT_REPORT.md
+docs/ui-prototype-review-2026-12.md

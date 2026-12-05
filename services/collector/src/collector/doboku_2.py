@@ -41,7 +41,7 @@ DOBOKU_2_SOURCES = {
         "format": "pdf",
     },
     "source:doboku-2:standard": {
-        "canonical_url": "https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002046710.pdf",
+        "canonical_url": "https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002048590.pdf",
         "allowed_domain": "www.mlit.go.jp",
         "format": "pdf",
     },

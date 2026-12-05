@@ -369,6 +369,20 @@ describe('public qualification read path', () => {
     expect(response.json()).toEqual({ error: 'calendar not available' });
   });
 
+  it('routes event ids longer than the old 100-char router limit', async () => {
+    // information-security-specialist ids reach 113 chars. Fastify's default
+    // maxParamLength=100 answered 414 before the handler ran, which the web
+    // proxy surfaced as a 503. A matched route reaches the handler and says
+    // "calendar not available" (404) for an unknown id.
+    const eventId = 'a'.repeat(113);
+    const response = await app.inject({
+      method: 'GET',
+      url: `/api/v1/ics/information-security-specialist/2026/${eventId}`,
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'calendar not available' });
+  });
+
   it('validates month ICS requests before building a calendar', async () => {
     for (const url of [
       '/api/v1/ics/month/2026-13',

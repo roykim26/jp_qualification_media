@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
+import { parseSiteOrigin } from './config.js';
 
 export type V2PageKey =
   | 'guide'
@@ -126,6 +127,7 @@ button{font:inherit}
 .v2-section{padding:48px 0 0}
 .v2-section:last-of-type{padding-bottom:72px}
 .v2-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid var(--v2-rule)}
+.v2-section-head--spaced{margin-top:40px}
 .v2-section-head h2{font-family:var(--v2-serif);font-size:24px;line-height:1.4;font-weight:600;color:var(--v2-ink);margin:0}
 .v2-section-head .count{font-size:13px;color:var(--v2-muted);white-space:nowrap}
 .v2-section-head a{font-size:13px;text-decoration:none}
@@ -138,7 +140,15 @@ button{font:inherit}
 .v2-footer-group a{font-size:13px;color:var(--v2-text);text-decoration:none}
 .v2-footer-brand{border-top:1px solid var(--v2-rule);padding-top:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
 .v2-footer-note{font-size:11.5px;line-height:1.75;color:var(--v2-muted);margin:0 0 8px}
-.v2-proto-note{font-size:11px;color:var(--v2-vermilion);margin:8px 0 0}
+.v2-footer-link{appearance:none;border:0;background:transparent;color:var(--v2-muted);font-size:11.5px;line-height:1.75;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.v2-coverage{border-top:1px solid var(--v2-rule);border-bottom:1px solid var(--v2-rule);background:var(--v2-surface);margin:20px 0 0}
+.v2-coverage .v2-container{padding-top:12px;padding-bottom:12px}
+.v2-coverage-title{font-size:11px;letter-spacing:.12em;color:var(--v2-muted);margin:0 0 6px}
+.v2-coverage dl{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}
+.v2-coverage dl div{display:flex;align-items:baseline;gap:6px}
+.v2-coverage dt{font-size:11.5px;color:var(--v2-muted)}
+.v2-coverage dd{font-family:var(--v2-serif);font-size:16px;color:var(--v2-ink);margin:0}
+.v2-coverage-note{font-size:11px;line-height:1.7;color:var(--v2-muted);margin:6px 0 0}
 .v2-cookie{position:fixed;left:0;right:0;bottom:0;z-index:70;background:var(--v2-surface);border-top:1px solid var(--v2-sand)}
 .v2-cookie-inner{max-width:1200px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;gap:16px}
 .v2-cookie-text{margin:0;font-size:12px;line-height:1.7;color:var(--v2-text);flex:1}
@@ -174,7 +184,7 @@ button{font:inherit}
   .v2-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:767px){
-  body{padding-bottom:150px}
+  body{padding-bottom:260px}
   body.v2-consent{padding-bottom:64px}
   .v2-container{padding:0 16px}
   .v2-header-inner{height:56px;gap:12px}
@@ -233,26 +243,55 @@ function nav(current: string): string {
   ).join('');
 }
 
-function footer(): string {
+function analyticsMeasurementId(): string {
+  const measurementId = process.env.GA_MEASUREMENT_ID?.trim();
+  if (!measurementId || !/^G-[A-Z0-9]{4,20}$/i.test(measurementId)) return '';
+  return measurementId;
+}
+
+function searchConsoleVerification(): string {
+  const token = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  if (!token || !/^[A-Za-z0-9_-]{10,100}$/.test(token)) return '';
+  return `<meta name="google-site-verification" content="${escapeHtml(token)}">`;
+}
+
+/** Absolute URL for canonical / OGP even when a caller passes a site-relative path. */
+function absoluteUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  try {
+    const origin = parseSiteOrigin(process.env.SITE_ORIGIN);
+    return origin
+      ? `${origin}${path.startsWith('/') ? path : `/${path}`}`
+      : path;
+  } catch {
+    return path;
+  }
+}
+
+function footer(hasAnalytics: boolean): string {
+  const cookieSettings = hasAnalytics
+    ? '<li><button class="v2-footer-link" type="button" data-cookie-settings>Cookie設定</button></li>'
+    : '';
   return `<footer class="v2-footer"><div class="v2-container">
     <div class="v2-footer-grid">${V2_FOOTER.map(
       (group) =>
         `<div class="v2-footer-group"><h3>${group.title}</h3><details><summary>${group.title}</summary><ul>${group.links
           .map((link) => `<li><a href="${link.href}">${link.label}</a></li>`)
-          .join('')}</ul></details></div>`,
+          .join(
+            '',
+          )}${group.title === '法務・連絡' ? cookieSettings : ''}</ul></details></div>`,
     ).join('')}</div>
     <div class="v2-footer-brand"><a class="v2-brand" href="/"><img class="v2-brand-mark" src="/images/brand-mark.png" alt="" width="40" height="40"><span class="v2-brand-name">シカクチェック</span></a><span class="v2-badge">非公式・個人運営</span></div>
     <p class="v2-footer-note">本サイトは個人が運営する非公式の参考情報サイトであり、各試験実施機関の公式サイトではありません。掲載内容は公式発表を出典として整理したものです。「公式確認済み」は公式発表と照合・確認済みであることを示し、実施機関による公認・背書を意味しません。</p>
     <p class="v2-footer-note">© 2026 シカクチェック　<a href="/about/privacy/">プライバシー</a>・<a href="/about/terms/">利用規約</a>・<a href="/about/contact/">お問い合わせ</a></p>
-    <p class="v2-proto-note">UIプロトタイプ v2（2026.12・実装） — データは2026-12-04時点の承認済み事実にもとづく表示例です。</p>
   </div></footer>`;
 }
 
 function cookie(show: boolean): string {
   if (!show) return '';
-  return `<div class="v2-cookie" id="v2Cookie" role="region" aria-label="Cookieの利用について"><div class="v2-cookie-inner">
-    <p class="v2-cookie-text">当サイトでは、利用状況の把握のためにGoogle Analytics 4を利用します。「すべて同意」を選ぶと、Cookie等により閲覧情報がGoogleへ送信されます。送信される情報と利用目的は<a href="/about/privacy/">プライバシーポリシー</a>をご確認ください。</p>
-    <div class="v2-cookie-actions"><button class="v2-btn v2-btn--ghost" type="button" id="v2CookieNecessary">必要なCookieのみ</button><button class="v2-btn" type="button" id="v2CookieAll">すべて同意</button><button class="v2-cookie-close" type="button" id="v2CookieClose" aria-label="閉じる">×</button></div>
+  return `<div class="v2-cookie" id="v2Cookie" data-cookie-banner role="region" aria-label="Cookieの利用について" hidden><div class="v2-cookie-inner">
+    <p class="v2-cookie-text">当サイトでは、利用状況の把握のためにGoogle Analytics 4を利用します。「すべて同意」を選ぶと、Cookie等により閲覧情報がGoogleへ送信されます。送信される情報と利用目的は<a href="/about/privacy/">プライバシーポリシー</a>をご確認ください。「必要なCookieのみ」または閉じるを選ぶと送信しません。</p>
+    <div class="v2-cookie-actions"><button class="v2-btn v2-btn--ghost" type="button" id="v2CookieNecessary" data-cookie-decline>必要なCookieのみ</button><button class="v2-btn" type="button" id="v2CookieAll" data-cookie-accept>すべて同意</button><button class="v2-cookie-close" type="button" id="v2CookieClose" data-cookie-decline aria-label="閉じる">×</button></div>
   </div></div>`;
 }
 
@@ -273,9 +312,17 @@ function bottomNav(current: string): string {
     <a href="/shikaku/"${current === 'shikaku' ? ' class="is-current"' : ''}><span aria-hidden="true">⌕</span>探す</a>
     <a href="/schedule/"${current === 'schedule' ? ' class="is-current"' : ''}><span aria-hidden="true">□</span>日程</a>
     <a href="/compare/"${current === 'compare' ? ' class="is-current"' : ''}><span aria-hidden="true">||</span>比較</a>
-    <a href="#" id="v2MenuBottom"><span aria-hidden="true">≡</span>メニュー</a>
+    <a href="/updates/"${current === 'updates' ? ' class="is-current"' : ''}><span aria-hidden="true">↻</span>更新</a>
   </nav>`;
 }
+
+export type V2Breadcrumb = { name: string; path?: string };
+
+export type V2StructuredData = {
+  type: 'website' | 'webpage' | 'article';
+  breadcrumbs?: readonly V2Breadcrumb[];
+  articleSection?: string;
+};
 
 export type V2DocumentOptions = {
   title: string;
@@ -286,15 +333,94 @@ export type V2DocumentOptions = {
   css?: string;
   showCookie?: boolean;
   noindex?: boolean;
+  structuredData?: V2StructuredData;
 };
+
+function structuredDataScript(options: V2DocumentOptions): string {
+  if (options.noindex || !options.structuredData) return '';
+  const siteUrl = absoluteUrl('/');
+  const pageUrl = options.canonical ? absoluteUrl(options.canonical) : siteUrl;
+  const website = {
+    '@type': 'WebSite',
+    name: 'シカクチェック',
+    url: siteUrl,
+    inLanguage: 'ja',
+  };
+  const graph: Record<string, unknown>[] = [];
+  if (options.structuredData.type === 'website') {
+    graph.push(website);
+  } else if (options.structuredData.type === 'article') {
+    graph.push({
+      '@type': 'Article',
+      headline: options.title,
+      description: options.description,
+      inLanguage: 'ja',
+      mainEntityOfPage: { '@type': 'WebPage', '@id': pageUrl },
+      ...(options.structuredData.articleSection
+        ? { articleSection: options.structuredData.articleSection }
+        : {}),
+      isPartOf: website,
+    });
+  } else {
+    graph.push({
+      '@type': 'WebPage',
+      name: options.title,
+      description: options.description,
+      url: pageUrl,
+      inLanguage: 'ja',
+      isPartOf: website,
+    });
+  }
+  if (options.structuredData.breadcrumbs?.length) {
+    graph.push({
+      '@type': 'BreadcrumbList',
+      itemListElement: options.structuredData.breadcrumbs.map(
+        (item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.name,
+          ...(item.path ? { item: absoluteUrl(item.path) } : {}),
+        }),
+      ),
+    });
+  }
+  const json = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': graph,
+  }).replace(/</g, '\\u003c');
+  return `<script type="application/ld+json">${json}</script>`;
+}
+
+function openGraphTags(options: V2DocumentOptions, pageUrl: string): string {
+  const image = absoluteUrl('/images/og-brand.png');
+  return [
+    `<meta property="og:type" content="${options.structuredData?.type === 'article' ? 'article' : 'website'}">`,
+    '<meta property="og:site_name" content="シカクチェック">',
+    `<meta property="og:title" content="${escapeHtml(options.title)}">`,
+    `<meta property="og:description" content="${escapeHtml(options.description)}">`,
+    '<meta property="og:locale" content="ja_JP">',
+    `<meta property="og:url" content="${escapeHtml(pageUrl)}">`,
+    `<meta property="og:image" content="${escapeHtml(image)}">`,
+    '<meta property="og:image:width" content="1200">',
+    '<meta property="og:image:height" content="630">',
+    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:title" content="${escapeHtml(options.title)}">`,
+    `<meta name="twitter:description" content="${escapeHtml(options.description)}">`,
+    `<meta name="twitter:image" content="${escapeHtml(image)}">`,
+  ].join('');
+}
 
 export function renderV2Document(options: V2DocumentOptions): string {
   const robots = options.noindex
     ? '<meta name="robots" content="noindex,nofollow">'
     : '';
   const canonical = options.canonical
-    ? `<link rel="canonical" href="${escapeHtml(options.canonical)}">`
+    ? `<link rel="canonical" href="${escapeHtml(absoluteUrl(options.canonical))}">`
     : '';
+  const analyticsEnabled = Boolean(analyticsMeasurementId());
+  const pageUrl = options.canonical ? absoluteUrl(options.canonical) : '';
+  const openGraph = openGraphTags(options, pageUrl);
+  const structuredData = structuredDataScript(options);
   return `<!doctype html><html lang="ja"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -302,6 +428,9 @@ export function renderV2Document(options: V2DocumentOptions): string {
 <meta name="description" content="${escapeHtml(options.description)}">
 ${robots}
 ${canonical}
+${openGraph}
+${searchConsoleVerification()}
+${structuredData}
 <style>${v2BaseCss}${options.css ?? ''}</style>
 </head><body>
 <a class="v2-skip" href="#v2-main">本文へ</a>
@@ -310,24 +439,23 @@ ${canonical}
   <a class="v2-brand" href="/"><img class="v2-brand-mark" src="/images/brand-mark.png" alt="" width="40" height="40"><span class="v2-brand-name">シカクチェック</span></a>
   <span class="v2-badge">非公式</span>
   <nav class="v2-nav" aria-label="メインナビゲーション">${nav(options.current)}</nav>
-  <form class="v2-search" action="/shikaku/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-q">資格名で検索</label><input id="v2-q" name="q" type="search" placeholder="資格名で検索（例：宅建）"></form>
+  <form class="v2-search" action="/shikaku/" role="search" data-ga-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-q">資格名で検索</label><input id="v2-q" name="q" type="search" placeholder="資格名で検索（例：宅建）"></form>
   <div class="v2-menu-btn"><a class="v2-icon-btn" href="/shikaku/" aria-label="資格を探す">⌕</a><button class="v2-icon-btn" type="button" id="v2MenuOpen" aria-label="メニュー" aria-expanded="false" aria-controls="v2Menu">≡</button></div>
 </div></header>
 <main class="v2-main" id="v2-main">${options.main}</main>
-${footer()}
-${cookie(options.showCookie ?? false)}
+${footer(analyticsEnabled)}
+${cookie(Boolean(options.showCookie) && analyticsEnabled)}
 ${bottomNav(options.current)}
 ${mobileMenu(options.current)}
-<script>${v2Script()}</script>
+<script>${v2Script(analyticsMeasurementId())}</script>
 </body></html>`;
 }
 
-function v2Script(): string {
+function v2Script(measurementId: string): string {
   return `
 (function(){
   var menu=document.getElementById('v2Menu');
   var open=document.getElementById('v2MenuOpen');
-  var bottom=document.getElementById('v2MenuBottom');
   var close=document.getElementById('v2MenuClose');
   var lastFocus=null;
   function focusables(){return Array.prototype.slice.call(menu.querySelectorAll('a[href],button:not([disabled])')).filter(function(el){return el.offsetParent!==null;});}
@@ -347,7 +475,6 @@ function v2Script(): string {
     if(lastFocus&&lastFocus.focus) lastFocus.focus();
   }
   if(open) open.addEventListener('click',function(){openMenu(open);});
-  if(bottom) bottom.addEventListener('click',function(e){e.preventDefault();openMenu(bottom);});
   if(close) close.addEventListener('click',closeMenu);
   if(menu) menu.addEventListener('click',function(e){if(e.target===menu) closeMenu();});
   document.addEventListener('keydown',function(e){
@@ -365,9 +492,85 @@ function v2Script(): string {
     for(var i=0;i<list.length;i++) list[i].open=wide;
   }
   syncFooter();
-  window.matchMedia('(min-width:901px)').addEventListener('change',syncFooter);
-  var cookie=document.getElementById('v2Cookie');
-  function hide(){if(!cookie) return;cookie.style.display='none';document.body.classList.add('v2-consent');}
-  ['v2CookieAll','v2CookieNecessary','v2CookieClose'].forEach(function(id){var b=document.getElementById(id);if(b) b.addEventListener('click',hide);});
+  if(window.matchMedia('(min-width:901px)').addEventListener) window.matchMedia('(min-width:901px)').addEventListener('change',syncFooter);
+  function track(name,params){
+    if(window.gtag) window.gtag('event',name,params||{});
+  }
+  var GA_ID='';
+  function loadAnalytics(){}
+  function clearAnalyticsCookies(){
+    var host=window.location.hostname;
+    var domains=['',host];
+    if(host.indexOf('.')!==-1){domains.push('.'+host);var parts=host.split('.');if(parts.length>2) domains.push('.'+parts.slice(-2).join('.'));}
+    var cookies=document.cookie?document.cookie.split(';'):[];
+    for(var i=0;i<cookies.length;i++){
+      var name=cookies[i].split('=')[0].trim();
+      if(name!=='_ga'&&name.indexOf('_ga_')!==0&&name!=='_gid'&&name.indexOf('_gid_')!==0) continue;
+      for(var j=0;j<domains.length;j++){
+        document.cookie=name+'=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'+(domains[j]?';domain='+domains[j]:'');
+      }
+    }
+  }
+  function disableAnalytics(){
+    if(GA_ID) window['ga-disable-'+GA_ID]=true;
+    var scripts=document.querySelectorAll('script[src*="gtag/js"]');
+    for(var i=0;i<scripts.length;i++){if(scripts[i].parentNode) scripts[i].parentNode.removeChild(scripts[i]);}
+    window.__sqcGaLoaded=false;
+    window.dataLayer=[];
+    window.gtag=undefined;
+    clearAnalyticsCookies();
+  }
+  ${measurementId ? `GA_ID='${measurementId}';\n  loadAnalytics=function(){\n    if(!GA_ID||window.__sqcGaLoaded) return;\n    window['ga-disable-'+GA_ID]=false;\n    window.__sqcGaLoaded=true;\n    window.dataLayer=window.dataLayer||[];\n    window.gtag=function(){window.dataLayer.push(arguments);};\n    window.gtag('js',new Date());\n    window.gtag('config',GA_ID);\n    var script=document.createElement('script');\n    script.async=true;\n    script.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID;\n    document.head.appendChild(script);\n  };` : ''}
+  var KEY='sqc-analytics-consent';
+  function readConsent(){try{return localStorage.getItem(KEY);}catch(error){return null;}}
+  function writeConsent(value){try{localStorage.setItem(KEY,value);}catch(error){}}
+  var banner=document.getElementById('v2Cookie');
+  function showBanner(){
+    if(!banner) return;
+    banner.hidden=false;
+    document.body.classList.remove('v2-consent');
+  }
+  function hideBanner(){
+    if(!banner) return;
+    banner.hidden=true;
+    document.body.classList.add('v2-consent');
+  }
+  if(banner){
+    var accept=document.getElementById('v2CookieAll');
+    var decline=document.getElementById('v2CookieNecessary');
+    var dismiss=document.getElementById('v2CookieClose');
+    if(accept) accept.addEventListener('click',function(){writeConsent('granted');hideBanner();loadAnalytics();});
+    if(decline) decline.addEventListener('click',function(){writeConsent('denied');hideBanner();disableAnalytics();});
+    if(dismiss) dismiss.addEventListener('click',function(){writeConsent('denied');hideBanner();disableAnalytics();});
+  }
+  var settings=document.querySelector('[data-cookie-settings]');
+  if(settings) settings.addEventListener('click',function(){
+    try{localStorage.removeItem(KEY);}catch(error){}
+    if(banner){showBanner();var first=document.getElementById('v2CookieAll');if(first) first.focus();}
+  });
+  var consent=readConsent();
+  if(consent==='granted'){hideBanner();loadAnalytics();}
+  else if(consent==='denied'){hideBanner();disableAnalytics();}
+  else if(banner){showBanner();}
+  document.addEventListener('submit',function(e){
+    var form=e.target;
+    if(!form||!form.matches) return;
+    if(form.matches('[data-ga-search]')){
+      var input=form.querySelector('input[name=q]');
+      track('search',{search_term:input&&input.value?input.value.slice(0,100):'unknown'});
+    }
+    if(form.matches('[data-compare-form]')){
+      var count=form.querySelectorAll('input[name=qualification]:checked').length;
+      track('compare_submit',{items:count});
+    }
+  });
+  document.addEventListener('click',function(e){
+    var target=e.target;
+    if(!target||!target.closest) return;
+    var filter=target.closest('[data-sched-type],[data-qual-tab],[data-tab]');
+    if(filter) track('filter_apply',{filter:filter.getAttribute('data-sched-type')||filter.getAttribute('data-qual-tab')||filter.getAttribute('data-tab')||''});
+    var external=target.closest('a[target="_blank"][rel*="noopener"]');
+    if(external&&external.href) track('outbound_click',{link_url:String(external.href).slice(0,300)});
+  });
 })();`;
 }

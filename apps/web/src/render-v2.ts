@@ -5,6 +5,7 @@ import { formatDateOnlyJa, formatSiteDay } from './time.js';
 import { launchQualifications } from '../../../packages/schema/src/qualifications.js';
 import {
   buildPublicCalendarEvents,
+  formatExamTemporalValue,
   type PublicCalendarEvent,
 } from '../../../packages/schema/src/calendar.js';
 import { summarizeQualificationFee } from '../../../packages/schema/src/fee.js';
@@ -16,13 +17,19 @@ import type { PublicQualificationComparison } from '../../../packages/schema/src
 import type { PublicUpdateEvent } from '../../../packages/schema/src/updates.js';
 import {
   buildPassRateRows,
+  examStageLabel,
   factLabel,
+  factScheduleEnded,
+  isAnnualYearIndexable,
+  missingReasonLabel,
+  qualificationSectionHasContent,
   type PassRateRow,
   type PublicQualificationView,
   type QualificationDirectoryItem,
   type QualificationSection,
 } from './render.js';
 import { renderV2Document } from './design-v2.js';
+import { parseSiteOrigin } from './config.js';
 
 const guideCss = `
 .v2-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
@@ -59,6 +66,7 @@ const updatesCss = `
 .v2-update-cat{font-size:12px;color:var(--v2-muted);padding-top:2px}
 .v2-update-main h2{font-family:var(--v2-serif);font-size:18px;line-height:1.55;margin:0 0 6px;color:var(--v2-ink)}
 .v2-update-main p{margin:0 0 8px;font-size:13.5px;line-height:1.8;color:var(--v2-text)}
+.v2-update-main .v2-update-link{margin:0 0 4px;font-size:12.5px}
 .v2-update-main details{margin-top:4px}
 .v2-update-main summary{font-size:12.5px;color:var(--v2-indigo);cursor:pointer;min-height:36px;display:flex;align-items:center}
 .v2-update-table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
@@ -179,6 +187,118 @@ function hrefAttr(href: string): string {
   return escapeHtml(href);
 }
 
+/** Stage label from the stored dimensions, never inferred from display text. */
+function factStage(fact: PublicFact): string | null {
+  return examStageLabel(fact);
+}
+
+function eventStage(event: PublicCalendarEvent): string | null {
+  return examStageLabel(event);
+}
+
+/**
+ * Localized missing reason for the coverage fields a section renders. Codes
+ * come from the API (`view.missingReasons` / compare cells); an unknown code is
+ * never echoed to the reader.
+ */
+function sectionMissingReason(
+  missingReasons: Record<string, string> | undefined,
+  fields: readonly string[],
+): string | null {
+  if (!missingReasons) return null;
+  for (const [key, reason] of Object.entries(missingReasons)) {
+    if (key === '*' || fields.some((field) => key.startsWith(field))) {
+      return missingReasonLabel(reason);
+    }
+  }
+  return null;
+}
+
+const DETAIL_SECTION_FIELDS: Record<QualificationSection, readonly string[]> = {
+  overview: [],
+  annual: [
+    'exam_date',
+    'application_deadline',
+    'application_open',
+    'result_date',
+  ],
+  application: [
+    'application_method',
+    'application_deadline',
+    'application_rule',
+    'fee',
+    'eligibility',
+    'payment_requirement',
+  ],
+  'exam-content': [
+    'exam_method',
+    'exam_subjects',
+    'exam_time',
+    'passing_standard',
+    'question_format',
+    'question_count',
+  ],
+  'pass-rate': ['pass_rate'],
+};
+
+function siteAbsolute(path: string): string {
+  try {
+    const origin = parseSiteOrigin(process.env.SITE_ORIGIN);
+    return origin ? `${origin}${path}` : path;
+  } catch {
+    return path;
+  }
+}
+
+type CoverageStats = {
+  published: number;
+  withPassRate: number;
+  multiYearPassRate: number;
+  currentYearSchedule: number;
+};
+
+/**
+ * Coverage is counted from approved facts/calendar only. No denominator is
+ * inferred: qualifications without published statistics simply lower the count.
+ */
+function renderCoverageBar(stats: CoverageStats, year: number): string {
+  return `<aside class="v2-coverage" aria-label="データカバレッジ"><div class="v2-container"><p class="v2-coverage-title">データカバレッジ</p><dl><div><dt>公開資格</dt><dd>${stats.published}</dd></div><div><dt>合格率あり</dt><dd>${stats.withPassRate}</dd></div><div><dt>多年の合格率統計</dt><dd>${stats.multiYearPassRate}</dd></div><div><dt>${year}年の公式日程あり</dt><dd>${stats.currentYearSchedule}</dd></div></dl><p class="v2-coverage-note">公式未公布・未収集の項目はこの数に含めず、推測で補いません。各数は公開済みの承認事実にもとづきます。</p></div></aside>`;
+}
+
+function factsCoverage(
+  facts: readonly PublicFact[],
+  events: readonly PublicCalendarEvent[],
+  published: number,
+): CoverageStats {
+  const currentYear = Number(jstToday().slice(0, 4));
+  const passSlugs = new Set<string>();
+  const passYears = new Map<string, Set<number>>();
+  for (const fact of facts) {
+    if (!/^pass_rate/.test(fact.factKey)) continue;
+    passSlugs.add(fact.qualificationSlug);
+    const years = passYears.get(fact.qualificationSlug) ?? new Set<number>();
+    years.add(fact.examYear);
+    passYears.set(fact.qualificationSlug, years);
+  }
+  const scheduleSlugs = new Set(
+    events
+      .filter(
+        (event) =>
+          (event.type === 'exam_date' || event.type === 'exam_period') &&
+          event.examYear === currentYear,
+      )
+      .map((event) => event.qualification.slug),
+  );
+  return {
+    published,
+    withPassRate: passSlugs.size,
+    multiYearPassRate: [...passYears.values()].filter(
+      (years) => years.size >= 2,
+    ).length,
+    currentYearSchedule: scheduleSlugs.size,
+  };
+}
+
 function guideMinutes(page: EditorialPage): number {
   const characters = page.sections
     .flatMap((section) => [
@@ -232,6 +352,10 @@ export function renderV2GuideIndex(
     main,
     css: guideCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '資格試験ガイド' }],
+    },
   });
 }
 
@@ -256,6 +380,26 @@ export function renderV2EditorialPage(
         `<a href="${hrefAttr(item.href)}">${escapeHtml(item.label)}</a>`,
     )
     .join('');
+  const relatedQualifications =
+    kind === 'guide'
+      ? (page.compareQuery ?? '')
+          .split(',')
+          .map((slug) => slug.trim())
+          .map((slug) =>
+            launchQualifications.find(
+              (qualification) => qualification.slug === slug,
+            ),
+          )
+          .filter((qualification): qualification is Qualification =>
+            Boolean(qualification),
+          )
+      : [];
+  const relatedQualificationLinks = relatedQualifications
+    .map(
+      (qualification) =>
+        `<a href="/shikaku/${hrefAttr(qualification.slug)}/">${escapeHtml(qualification.officialNameJa)}</a>`,
+    )
+    .join('');
   const crumbs =
     kind === 'guide'
       ? `<a href="/">ホーム</a><span>›</span><a href="/guide/">ガイド</a><span>›</span><span>${escapeHtml(page.title)}</span>`
@@ -265,7 +409,7 @@ export function renderV2EditorialPage(
   const main = `<div class="v2-container">
     <nav class="v2-breadcrumb" aria-label="パンくず">${crumbs}</nav>
     <div class="v2-intro"><p class="v2-eyebrow">${escapeHtml(page.eyebrow)}</p><h1>${escapeHtml(page.title)}</h1><p class="v2-lead">${escapeHtml(page.description)}</p>${kind === 'comparison' && page.compareQuery ? `<p><a class="v2-btn v2-btn--primary" href="/compare/?qualifications=${encodeURIComponent(page.compareQuery)}">公式情報で比較する</a></p>` : ''}</div>
-    <div class="v2-section"><article class="v2-prose">${sections}</article><div class="v2-section-head" style="margin-top:40px"><h2>関連ページ</h2></div><div class="v2-related">${related}</div></div>
+    <div class="v2-section"><article class="v2-prose">${sections}</article>${relatedQualificationLinks ? `<div class="v2-section-head v2-section-head--spaced"><h2>関連する資格</h2></div><div class="v2-chips">${relatedQualificationLinks}</div>` : ''}<div class="v2-section-head v2-section-head--spaced"><h2>関連ページ</h2></div><div class="v2-related">${related}</div></div>
   </div>`;
   return renderV2Document({
     title: `${page.title}｜シカクチェック`,
@@ -276,6 +420,28 @@ export function renderV2EditorialPage(
     main,
     css: guideCss + aboutCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData:
+      kind === 'guide'
+        ? {
+            type: 'article',
+            articleSection: page.eyebrow,
+            breadcrumbs: [
+              { name: 'ホーム', path: '/' },
+              { name: '資格試験ガイド', path: '/guide/' },
+              { name: page.title },
+            ],
+          }
+        : {
+            type: 'webpage',
+            breadcrumbs:
+              kind === 'comparison'
+                ? [
+                    { name: 'ホーム', path: '/' },
+                    { name: '資格比較', path: '/compare/' },
+                    { name: page.title },
+                  ]
+                : [{ name: 'ホーム', path: '/' }, { name: page.title }],
+          },
   });
 }
 
@@ -319,6 +485,14 @@ export function renderV2AboutPage(
     main,
     css: aboutCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [
+        { name: 'ホーム', path: '/' },
+        { name: '情報源について', path: '/about/sources/' },
+        { name: page.title },
+      ],
+    },
   });
 }
 
@@ -334,6 +508,7 @@ type V2UpdateGroup = {
   category: string;
   tab: string;
   qualification: string;
+  slug: string;
   title: string;
   date: string;
   changes: number;
@@ -394,6 +569,7 @@ function groupUpdates(events: PublicUpdateEvent[]): V2UpdateGroup[] {
       category: updateCategory(event.eventType),
       tab: updateTab(event.eventType),
       qualification: event.qualification.officialNameJa,
+      slug: event.qualification.slug,
       title: event.eventLabel.replace(/の変更$/, ''),
       date: event.createdAt,
       changes: 1,
@@ -434,7 +610,7 @@ export function renderV2UpdatesPage(
       const summary = first
         ? `${first.label}を ${first.before ? `${first.before} → ` : ''}${first.after} に更新`
         : '';
-      return `<article class="v2-update-item" data-cat="${escapeHtml(group.tab)}" data-search="${escapeHtml(`${group.qualification} ${group.title} ${group.category} ${group.rows.map((row) => row.label).join(' ')}`)}" data-changes="${group.changes}"><div class="v2-update-cat">${escapeHtml(group.category)}</div><div class="v2-update-main"><h2>${escapeHtml(group.qualification)}の${escapeHtml(group.title)}を更新${group.changes > 1 ? `（${group.changes}項目）` : ''}</h2><p>${escapeHtml(summary)}</p><details><summary>変更内容 ${group.changes}項目を表示</summary><table class="v2-update-table"><thead><tr><th scope="col">項目</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead><tbody>${rows}</tbody></table></details></div><div class="v2-update-side"><b>${group.changes}項目</b><span>${escapeHtml(formatSiteDay(group.date))}</span></div></article>`;
+      return `<article class="v2-update-item" data-cat="${escapeHtml(group.tab)}" data-search="${escapeHtml(`${group.qualification} ${group.title} ${group.category} ${group.rows.map((row) => row.label).join(' ')}`)}" data-changes="${group.changes}"><div class="v2-update-cat">${escapeHtml(group.category)}</div><div class="v2-update-main"><h2>${escapeHtml(group.qualification)}の${escapeHtml(group.title)}を更新${group.changes > 1 ? `（${group.changes}項目）` : ''}</h2><p>${escapeHtml(summary)}</p><p class="v2-update-link"><a href="/shikaku/${encodeURIComponent(group.slug)}/">${escapeHtml(group.qualification)}のページを見る →</a></p><details><summary>変更内容 ${group.changes}項目を表示</summary><table class="v2-update-table"><thead><tr><th scope="col">項目</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead><tbody>${rows}</tbody></table></details></div><div class="v2-update-side"><b>${group.changes}項目</b><span>${escapeHtml(formatSiteDay(group.date))}</span></div></article>`;
     })
     .join('');
   const countText = `${totalChanges}項目・${groups.length}件`;
@@ -481,6 +657,10 @@ export function renderV2UpdatesPage(
     main,
     css: updatesCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '更新情報' }],
+    },
   }).replace('</body>', `<script>${js}</script></body>`);
 }
 
@@ -578,6 +758,7 @@ export function renderV2ShikakuDirectory(
     bucket.push(event);
     eventsBySlug.set(event.qualification.slug, bucket);
   }
+  const coverage = factsCoverage(allFacts, events, items.length);
 
   const today = jstToday();
   const fields = [...new Set(items.map((item) => item.field))];
@@ -682,10 +863,16 @@ export function renderV2ShikakuDirectory(
       : anytime
         ? '随時'
         : '未確認';
+    const examStage = exam ? eventStage(exam) : null;
     const examNote = exam
-      ? exam.type === 'exam_period'
-        ? dateTimeNote(exam)
-        : `${exam.examYear}年度${closed ? '・終了' : ''}`
+      ? [
+          examStage,
+          exam.type === 'exam_period'
+            ? dateTimeNote(exam)
+            : `${exam.examYear}年度${closed ? '・終了' : ''}`,
+        ]
+          .filter(Boolean)
+          .join('・')
       : anytime
         ? '通年'
         : '公式発表待ち';
@@ -767,6 +954,7 @@ export function renderV2ShikakuDirectory(
     <p class="v2-lead">試験日・申込締切・受験料・合格率を、公式確認済みの情報だけで横断できます。未確認の項目は推測で埋めず、そのまま表示します。</p>
     <div class="v2-meta"><span>${items.length}資格</span><span>${fields.length}分野</span><span>最終確認 ${escapeHtml(formatSiteDay(new Date().toISOString()))}</span><span>公式ソースは各詳細ページに掲載</span></div>
   </div>
+  ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
   <div class="v2-section">
     <form class="v2-shikaku-toolbar" data-qual-form role="search">
       <div class="v2-shikaku-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-qual-q">資格名・略称で検索</label><input id="v2-qual-q" data-qual-q type="search" name="q" value="${escapeHtml(query)}" placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></div>
@@ -795,7 +983,7 @@ export function renderV2ShikakuDirectory(
 (function(){
   var root=document.querySelector('[data-shikaku]');
   if(!root) return;
-  var rows=Array.prototype.slice.call(root.querySelectorAll('[data-qual-row]'));
+  var rows=Array.prototype.slice.call(root.querySelectorAll('.v2-qual-row'));
   var body=root.querySelector('[data-qual-body]');
   var q=root.querySelector('[data-qual-q]');
   var field=root.querySelector('[data-qual-field]');
@@ -851,6 +1039,10 @@ export function renderV2ShikakuDirectory(
     css: shikakuCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     noindex: Boolean(query.trim()),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '資格を探す' }],
+    },
   }).replace('</body>', `<script>${js}</script></body>`);
 }
 
@@ -1089,7 +1281,12 @@ function buildHomeCard(
     category: CATEGORY_LABELS[item.category] ?? item.category,
     exam: examDate ? compactDate(examDate) : factDisplay(examFact),
     examNote: examDate
-      ? `${examEvent?.examYear ?? examFact?.examYear ?? ''}年度${examDays !== null && examDays < 0 ? '・終了' : ''}`
+      ? [
+          examEvent ? eventStage(examEvent) : null,
+          `${examEvent?.examYear ?? examFact?.examYear ?? ''}年度${examDays !== null && examDays < 0 ? '・終了' : ''}`,
+        ]
+          .filter(Boolean)
+          .join('・')
       : anytime
         ? '随時・通年'
         : venueDefined
@@ -1223,7 +1420,7 @@ export function renderV2HomePage(
       <p class="v2-eyebrow">公式情報を資格別に整理</p>
       <h1>資格試験の日程・受験料を、<br>合格率まで。</h1>
       <p class="v2-lead">試験日、申込条件、試験内容を、確認済みの公式情報にもとづいて掲載します。推測で空欄を埋めません。</p>
-      <form class="v2-home-search" action="/shikaku/" role="search"><label class="field"><span class="v2-sr">資格名から探す</span><span aria-hidden="true">⌕</span><input name="q" type="search" placeholder="例：宅建、ITパスポート、簿記"></label><button class="v2-btn" type="submit">検索する</button></form>
+      <form class="v2-home-search" action="/shikaku/" role="search" data-ga-search><label class="field"><span class="v2-sr">資格名から探す</span><span aria-hidden="true">⌕</span><input name="q" type="search" placeholder="例：宅建、ITパスポート、簿記"></label><button class="v2-btn" type="submit">検索する</button></form>
       <div class="v2-popular"><span>主な資格</span><a href="/shikaku/?q=takken">宅建</a><a href="/shikaku/?q=it-passport">ITパスポート</a><a href="/shikaku/?q=bookkeeping">日商簿記</a><a href="/shikaku/?q=gyoseishoshi">行政書士</a></div>
     </div>
     <aside class="v2-board" aria-label="直近の締切と試験"><div class="v2-board-head"><h2>直近の締切・試験</h2><span>${today.slice(0, 4)}年${Number(today.slice(5, 7))}月・公式情報にもとづく</span></div>${boardRows || '<div class="v2-board-row"><div class="v2-board-date">—</div><div><div class="v2-board-name">直近の公式日程はありません</div><div class="v2-board-meta">公式発表があり次第更新します</div></div><div></div></div>'}<a class="v2-board-foot" href="/schedule/">試験日程をすべて見る →</a></aside>
@@ -1260,6 +1457,7 @@ export function renderV2HomePage(
     main,
     css: homeCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: { type: 'website' },
   });
 }
 
@@ -1363,8 +1561,8 @@ export function renderV2SchedulePage(
           const days = daysUntil(event.dateValue);
           const dayText =
             days === null ? '' : days === 0 ? '今日' : `あと${days}日`;
-          const searchText = `${event.qualification.officialNameJa} ${(event.qualification.aliasesJa ?? [])[0] ?? ''} ${event.label} ${event.displayValue}`;
-          return `<article class="v2-event${event.type === 'application_deadline' ? ' is-deadline' : ''}" data-type="${escapeHtml(event.type)}" data-search="${escapeHtml(searchText)}"><div class="v2-event-date"><b>${(event.dateValue ?? '').slice(5, 7)}.${(event.dateValue ?? '').slice(8, 10)}</b><small>${(event.dateValue ?? '').slice(0, 4)}・${weekdayJa(event.dateValue ?? '')}</small></div><div class="v2-event-main"><span class="v2-kind${event.type === 'application_deadline' ? ' is-deadline' : ''}">${kind}</span><h3><a href="/shikaku/${encodeURIComponent(event.qualification.slug)}/">${escapeHtml(event.qualification.officialNameJa)}</a></h3><p>${escapeHtml(event.label)}${event.label && event.label !== kind ? ' / ' : ''}${event.examYear}年度</p></div><div class="v2-event-days">${dayText}<small>${kind}</small></div><a class="v2-event-ics" href="/ics/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/${encodeURIComponent(event.id)}.ics" aria-label="${escapeHtml(event.qualification.officialNameJa)}の予定をカレンダーに追加"><span aria-hidden="true">□</span></a></article>`;
+          const searchText = `${event.qualification.officialNameJa} ${(event.qualification.aliasesJa ?? [])[0] ?? ''} ${event.label} ${event.displayValue} ${eventStage(event) ?? ''}`;
+          return `<article class="v2-event${event.type === 'application_deadline' ? ' is-deadline' : ''}" data-type="${escapeHtml(event.type)}" data-search="${escapeHtml(searchText)}"><div class="v2-event-date"><b>${(event.dateValue ?? '').slice(5, 7)}.${(event.dateValue ?? '').slice(8, 10)}</b><small>${(event.dateValue ?? '').slice(0, 4)}・${weekdayJa(event.dateValue ?? '')}</small></div><div class="v2-event-main"><span class="v2-kind${event.type === 'application_deadline' ? ' is-deadline' : ''}">${kind}</span><h3><a href="/shikaku/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/">${escapeHtml(event.qualification.officialNameJa)}</a></h3><p>${escapeHtml(event.label)}${event.label && event.label !== kind ? ' / ' : ''}${eventStage(event) ? `${escapeHtml(eventStage(event)!)} / ` : ''}${event.examYear}年度</p></div><div class="v2-event-days">${dayText}<small>${kind}</small></div><a class="v2-event-ics" href="/ics/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/${encodeURIComponent(event.id)}.ics" aria-label="${escapeHtml(event.qualification.officialNameJa)}の予定をカレンダーに追加"><span aria-hidden="true">□</span></a></article>`;
         })
         .join('')}</div>`;
     })
@@ -1413,6 +1611,11 @@ export function renderV2SchedulePage(
     current: 'schedule',
     main,
     css: scheduleCss,
+    showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '試験日程' }],
+    },
   }).replace('</body>', '<script>' + js + '</script></body>');
 }
 
@@ -1443,6 +1646,9 @@ const compareCss = `
 .v2-compare-tray .state{font-size:12px;color:var(--v2-muted)}
 .v2-compare-tray .state b{color:var(--v2-ink);font-size:14px}
 .v2-compare-tray .actions{display:flex;gap:8px}
+.v2-compare-share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;border-top:1px solid var(--v2-rule);padding-top:12px}
+.v2-compare-share input{flex:1;min-width:220px;min-height:40px;border:1px solid var(--v2-sand);background:var(--v2-paper);font:inherit;font-size:12px;padding:0 10px;color:var(--v2-text)}
+.v2-compare-copied{font-size:12px;color:var(--v2-moss)}
 .v2-table--compare th:first-child,.v2-table--compare td:first-child{width:150px;color:var(--v2-muted);font-size:12px;white-space:nowrap}
 .v2-table--compare th{font-size:12px}
 .v2-table--compare td{vertical-align:top}
@@ -1462,6 +1668,49 @@ const compareCss = `
   .v2-table--compare th a{font-size:11.5px}
 }
 `;
+
+const COMPARE_MISSING_FALLBACK = '公式発表待ち';
+
+function compareEntryScopeLabel(entry: {
+  examLevelId?: string | null;
+  examComponent?: string | null;
+  deliveryMode?: string | null;
+  examSession?: string | null;
+  examYear?: number;
+}): string {
+  const stage = examStageLabel(entry);
+  return [stage, entry.examYear ? `${entry.examYear}年度` : null]
+    .filter(Boolean)
+    .join('・');
+}
+
+/** One fee range plus its scope note; never a single unexplained number. */
+function feeRangeLabel(entries: readonly { value: string }[]): {
+  range: string;
+  note: string;
+} | null {
+  const amounts = new Set<number>();
+  for (const entry of entries) {
+    for (const match of entry.value.matchAll(/([0-9][0-9,]*)\s*円/g)) {
+      const amount = Number(match[1]!.replaceAll(',', ''));
+      if (Number.isFinite(amount)) amounts.add(amount);
+    }
+  }
+  if (!amounts.size) return null;
+  const values = [...amounts].sort((left, right) => left - right);
+  const format = (value: number): string =>
+    `${value.toLocaleString('ja-JP')}円`;
+  return {
+    range:
+      values.length > 1
+        ? `${format(values[0]!)}〜${format(values[values.length - 1]!)}`
+        : format(values[0]!),
+    note:
+      values.length > 1
+        ? '級・方式・実施区分により異なる（詳細は各資格ページ）'
+        : '公式発表の金額（詳細は各資格ページ）',
+  };
+}
 
 export function renderV2ComparePage(
   comparison: PublicQualificationComparison,
@@ -1493,12 +1742,28 @@ export function renderV2ComparePage(
         .map((item) => {
           const cell = row.cells[item.slug];
           if (!cell || !cell.entries.length) {
-            return `<td><b>未確認</b><small>${escapeHtml(cell?.missingReason ?? '公式発表待ち')}</small></td>`;
+            const reason = missingReasonLabel(cell?.missingReason);
+            return `<td><b>未確認</b><small>${escapeHtml(reason ?? COMPARE_MISSING_FALLBACK)}</small></td>`;
+          }
+          const scopes = [
+            ...new Set(
+              cell.entries
+                .map((entry) => compareEntryScopeLabel(entry))
+                .filter(Boolean),
+            ),
+          ].slice(0, 4);
+          const scopeHtml = scopes.length
+            ? `<span class="scope">${scopes.map((scope) => escapeHtml(scope)).join(' / ')}</span>`
+            : '';
+          if (row.key === 'fee') {
+            const range = feeRangeLabel(cell.entries);
+            if (range)
+              return `<td><b>${escapeHtml(range.range)}</b><span class="scope">${escapeHtml(range.note)}</span>${scopeHtml}</td>`;
           }
           const values = [
             ...new Set(cell.entries.map((entry) => entry.value)),
           ].slice(0, 4);
-          return `<td>${values.map((value) => `<b>${escapeHtml(value)}</b>`).join('')}${cell.scopeVaries ? '<span class="scope">実施区分により異なる</span>' : ''}</td>`;
+          return `<td>${values.map((value) => `<b>${escapeHtml(value)}</b>`).join('')}${scopeHtml}${cell.scopeVaries ? '<span class="scope">実施区分により異なる</span>' : ''}</td>`;
         })
         .join('');
       return `<tr><th scope="row">${escapeHtml(row.label)}</th>${cells}</tr>`;
@@ -1510,8 +1775,17 @@ export function renderV2ComparePage(
       ? `<div class="v2-table-wrap v2-table-wrap--compare"><table class="v2-table v2-table--compare"><thead><tr><th scope="col">項目</th>${header}</tr></thead><tbody>${rows}</tbody></table></div><p class="v2-sched-note">同じ確認日・同じ年度の公式情報で比較しています。未確認の項目は推測で埋めていません。</p>`
       : `<div class="v2-compare-empty"><b>比較する資格を2〜3件選んでください。</b><p>選んだ資格の次回日程・申込締切・受験料・合格率を同じ表で並べます。</p></div>`;
 
-  const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>資格比較</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式情報で横断比較</p><h1>資格を比較</h1><p class="v2-lead">2〜3件の資格を選ぶと、次回日程・申込締切・受験料・合格率を同じ条件で並べます。未確認の項目は推測せず、そのまま「未確認」と表示します。</p><div class="v2-meta"><span>${allQualifications.length}資格</span><span>最大3件まで比較</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
-<section class="v2-section"><div class="v2-compare-box"><div class="v2-compare-head"><h2>比較する資格を選ぶ</h2><span>チェックした順に表示。3件まで。</span></div><div class="v2-compare-quick"><a href="/compare/?qualifications=takken,gyoseishoshi">宅建 × 行政書士</a><a href="/compare/?qualifications=fundamental-it-engineer,it-passport">基本情報 × ITパスポート</a><a href="/compare/?qualifications=kaigo-fukushishi,hoikushi">介護福祉士 × 保育士</a></div><label class="v2-compare-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-compare-search placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></label><div class="v2-compare-chips" data-compare-chips>${chips}</div><form method="get" action="/compare/" data-compare-form><div class="v2-compare-list" data-compare-list>${choices}</div><div class="v2-compare-tray"><span class="state"><b data-compare-count>${selectedCount}</b>件を選択中　<span data-compare-hint>${selectedCount >= 2 ? '比較できます' : 'あと' + Math.max(0, 2 - selectedCount) + '件'}</span></span><div class="actions"><button class="v2-btn v2-btn--ghost" type="button" data-compare-clear>クリア</button><button class="v2-btn" type="submit" data-compare-submit${selectedCount >= 2 ? '' : ' disabled'}>比較表を見る</button></div></div></form></div></section>
+  const sharePath =
+    selectedCount > 0
+      ? `/compare/?qualifications=${comparison.qualifications.map((item) => encodeURIComponent(item.slug)).join(',')}`
+      : '';
+  const shareUrl = sharePath ? siteAbsolute(sharePath) : '';
+  const shareBlock = shareUrl
+    ? `<div class="v2-compare-share"><label class="v2-sr" for="v2-compare-url">この比較のURL</label><input id="v2-compare-url" type="text" readonly value="${escapeHtml(shareUrl)}"><button class="v2-btn v2-btn--ghost" type="button" data-compare-copy>URLをコピー</button><span class="v2-compare-copied" data-compare-copied hidden>コピーしました</span></div>`
+    : '';
+
+  const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>資格比較</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式情報で横断比較</p><h1>資格を比較</h1><p class="v2-lead">2〜3件の資格を選ぶと、次回日程・申込締切・受験料・合格率を同じ条件で並べます。未確認の項目は推測せず、そのまま「未確認」と表示します。比較できるのは最大3件です。</p><div class="v2-meta"><span>${allQualifications.length}資格</span><span>最大3件まで比較</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
+<section class="v2-section"><div class="v2-compare-box"><div class="v2-compare-head"><h2>比較する資格を選ぶ</h2><span>チェックした順に表示。3件まで。</span></div><div class="v2-compare-quick"><a href="/compare/?qualifications=takken,gyoseishoshi">宅建 × 行政書士</a><a href="/compare/?qualifications=fundamental-it-engineer,it-passport">基本情報 × ITパスポート</a><a href="/compare/?qualifications=kaigo-fukushishi,hoikushi">介護福祉士 × 保育士</a></div><label class="v2-compare-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-compare-search placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></label><div class="v2-compare-chips" data-compare-chips>${chips}</div><form method="get" action="/compare/" data-compare-form><div class="v2-compare-list" data-compare-list>${choices}</div><div class="v2-compare-tray"><span class="state"><b data-compare-count>${selectedCount}</b>件を選択中　<span data-compare-hint>${selectedCount >= 2 ? '比較できます' : 'あと' + Math.max(0, 2 - selectedCount) + '件'}</span></span><div class="actions"><button class="v2-btn v2-btn--ghost" type="button" data-compare-clear>クリア</button><button class="v2-btn" type="submit" data-compare-submit${selectedCount >= 2 ? '' : ' disabled'}>比較表を見る</button></div></div></form>${shareBlock}</div></section>
 <section class="v2-section"><div class="v2-section-head"><div><p class="v2-eyebrow">COMPARE</p><h2>比較表</h2></div><span class="v2-sched-count">${selectedCount}件</span></div>${table}</div></section></div>`;
 
   const js = `
@@ -1534,6 +1808,15 @@ export function renderV2ComparePage(
   inputs.forEach(function(i){i.addEventListener('change',sync);});
   if(search)search.addEventListener('input',function(){var q=search.value.trim().toLowerCase();choices.forEach(function(c){var ok=!q||(c.getAttribute('data-search')||'').toLowerCase().indexOf(q)>=0;c.style.display=ok?'':'none';});});
   if(clear)clear.addEventListener('click',function(){inputs.forEach(function(i){i.checked=false;i.disabled=false;});sync();});
+  var copy=document.querySelector('[data-compare-copy]');
+  var copied=document.querySelector('[data-compare-copied]');
+  if(copy)copy.addEventListener('click',function(){
+    var field=document.getElementById('v2-compare-url');
+    if(!field)return;
+    function done(){if(copied)copied.hidden=false;}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(field.value).then(done,function(){field.select();});}
+    else{field.select();}
+  });
   form.addEventListener('submit',function(e){var values=inputs.filter(function(i){return i.checked;}).map(function(i){return i.value;});if(values.length<2){e.preventDefault();return;}var hidden=document.createElement('input');hidden.type='hidden';hidden.name='qualifications';hidden.value=values.join(',');form.appendChild(hidden);inputs.forEach(function(i){i.disabled=false;});});
   sync();
 })();`;
@@ -1545,6 +1828,11 @@ export function renderV2ComparePage(
     current: 'compare',
     main,
     css: compareCss,
+    showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '資格比較' }],
+    },
   }).replace('</body>', '<script>' + js + '</script></body>');
 }
 
@@ -1588,6 +1876,25 @@ export function renderV2PassRatePage(entries: PassRateRow[]): string {
     list.push(row);
     groups.set(row.slug, list);
   }
+  const yearsBySlug = new Map<string, Set<number>>();
+  for (const row of entries) {
+    const years = yearsBySlug.get(row.slug) ?? new Set<number>();
+    for (const year of row.years?.length ? row.years : [row.year])
+      years.add(year);
+    yearsBySlug.set(row.slug, years);
+  }
+  const coverage: CoverageStats = {
+    published: launchQualifications.length,
+    withPassRate: groups.size,
+    multiYearPassRate: [...yearsBySlug.values()].filter(
+      (years) => years.size >= 2,
+    ).length,
+    currentYearSchedule: new Set(
+      entries
+        .filter((row) => row.hasCurrentYearSchedule)
+        .map((row) => row.slug),
+    ).size,
+  };
   const years = [...new Set(entries.map((row) => row.year))].sort(
     (a, b) => b - a,
   );
@@ -1607,6 +1914,7 @@ export function renderV2PassRatePage(entries: PassRateRow[]): string {
     })
     .join('');
   const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>合格率データ</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式発表の統計のみ</p><h1>合格率データ</h1><p class="v2-lead">資格ごとに、公式発表された合格率・受験者数・合格者数を年度別に確認できます。未発表・未取得の値は「未確認」と表示し、推測値は掲載しません。</p><div class="v2-meta"><span>${groups.size}資格</span><span>${entries.length}件の統計</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
+${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
 <section class="v2-section"><div class="v2-rate-toolbar"><label class="v2-rate-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-rate-search placeholder="例：宅建、秘書、日商簿記"></label><label class="v2-rate-select">年度<select data-rate-year><option value="all">すべての年度</option>${years.map((year) => `<option value="${year}">${year}</option>`).join('')}</select></label></div><p class="v2-rate-count" data-rate-count>${groups.size}資格・${entries.length}件を表示</p>${blocks || '<p class="v2-rate-empty">公開できる合格率データはまだありません。</p>'}<p class="v2-rate-note">「合格率」は公式発表の受験者数・合格者数にもとづきます。実施回・級・方式により対象が異なるため、単純比較はご注意ください。最新情報は各資格の公式発表をご確認ください。</p></div></section></div>`;
   const js = `
 (function(){
@@ -1640,6 +1948,11 @@ export function renderV2PassRatePage(entries: PassRateRow[]): string {
     current: 'pass-rate',
     main,
     css: passRateCss,
+    showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '合格率データ' }],
+    },
   }).replace('</body>', '<script>' + js + '</script></body>');
 }
 
@@ -1659,6 +1972,8 @@ const detailCss = `
 .v2-summary div:nth-child(2n){border-right:0}
 .v2-summary dt{font-size:10.5px;color:var(--v2-muted);margin:0 0 2px}
 .v2-summary dd{font-family:var(--v2-serif);font-size:16px;line-height:1.45;margin:0;color:var(--v2-ink);overflow-wrap:anywhere}
+.v2-summary-note{display:block;font-family:var(--v2-sans);font-size:10px;line-height:1.5;color:var(--v2-muted);margin-top:2px}
+.v2-summary-ics{font-family:var(--v2-sans);font-size:10.5px;margin-left:4px}
 .v2-summary p{font-size:11px;line-height:1.7;color:var(--v2-muted);margin:0;padding:10px 12px}
 .v2-tabs{display:flex;gap:26px;overflow-x:auto;border-bottom:1px solid var(--v2-rule);margin:0 0 26px}
 .v2-tabs a{flex:none;padding:12px 0;border-bottom:2px solid transparent;color:var(--v2-muted);text-decoration:none;font-size:13px;white-space:nowrap}
@@ -1674,6 +1989,8 @@ const detailCss = `
 .v2-fact-table td.val span{display:block;font-size:10.5px;color:var(--v2-muted);margin-top:2px}
 .v2-fact-table td.src{width:90px;text-align:right;font-size:11px}
 .v2-fact-table td.src a{color:var(--v2-indigo);text-decoration:underline;text-underline-offset:3px}
+.v2-ended{display:inline-block;margin-left:6px;padding:0 5px;font-size:10px;color:var(--v2-muted);border:1px solid var(--v2-rule);background:var(--v2-paper)}
+.v2-fact-ics{margin-left:6px;font-size:10.5px;color:var(--v2-indigo)}
 .v2-detail-aside{display:flex;flex-direction:column;gap:16px}
 .v2-detail-aside section{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:14px}
 .v2-detail-aside h2{font-family:var(--v2-serif);font-size:15px;margin:0 0 8px}
@@ -1763,12 +2080,147 @@ function factVerifiedLabel(fact: PublicFact): string {
   return `${fact.examYear}年度${date ? `・${date}確認` : ''}`;
 }
 
-function renderFactTable(facts: PublicFact[]): string {
-  return `<table class="v2-fact-table"><tbody>${facts
+const EXAM_FACT_KEY = /^exam_(date|dates|period|schedule)$/;
+
+function factMatchesEvent(
+  fact: PublicFact,
+  event: PublicCalendarEvent,
+): boolean {
+  return (
+    event.factKey === fact.factKey &&
+    (event.providerId ?? '') === (fact.providerId ?? '') &&
+    (event.examLevelId ?? '') === (fact.examLevelId ?? '') &&
+    (event.examComponent ?? '') === (fact.examComponent ?? '') &&
+    (event.deliveryMode ?? '') === (fact.deliveryMode ?? '') &&
+    (event.paymentMethod ?? '') === (fact.paymentMethod ?? '')
+  );
+}
+
+function factIcsLinks(
+  fact: PublicFact,
+  events: readonly PublicCalendarEvent[],
+  slug: string,
+): string {
+  const matches = events
+    .filter((event) => factMatchesEvent(fact, event))
+    .sort((left, right) =>
+      (left.dateValue ?? '').localeCompare(right.dateValue ?? ''),
+    );
+  if (!matches.length) return '';
+  return matches
+    .slice(0, 1)
     .map(
-      (fact) =>
-        `<tr data-fact-key="${escapeHtml(fact.factKey)}"><th scope="row">${escapeHtml(factLabel(fact.factKey))}</th><td class="val"><b>${escapeHtml(factValue(fact))}</b><span>${escapeHtml(factVerifiedLabel(fact))}</span></td><td class="src">${fact.sourceUrl ? `<a href="${escapeHtml(fact.sourceUrl)}" target="_blank" rel="noopener noreferrer">公式</a>` : ''}</td></tr>`,
+      (event) =>
+        `<a class="v2-fact-ics" href="/ics/${encodeURIComponent(slug)}/${event.examYear}/${encodeURIComponent(event.id)}.ics">ICS</a>`,
     )
+    .join('');
+}
+
+type ExamSummaryItem = {
+  label: string;
+  value: string;
+  note: string;
+  icsHref: string | null;
+};
+
+/**
+ * One summary entry per stored exam stage. Different stages (筆記 / 実技 /
+ * 第1次 / 第2次 …) are never merged into a single unlabeled 試験日.
+ */
+function buildExamSummary(
+  facts: PublicFact[],
+  events: readonly PublicCalendarEvent[],
+  today: string,
+  slug: string,
+): ExamSummaryItem[] {
+  const groups = new Map<string, PublicFact[]>();
+  for (const fact of facts) {
+    if (!EXAM_FACT_KEY.test(fact.factKey)) continue;
+    const key = factStage(fact) ?? '';
+    const group = groups.get(key) ?? [];
+    group.push(fact);
+    groups.set(key, group);
+  }
+  const items: ExamSummaryItem[] = [];
+  for (const [stage, group] of groups) {
+    const latestYear = Math.max(...group.map((fact) => fact.examYear));
+    const yearFacts = group
+      .filter((fact) => fact.examYear === latestYear)
+      .sort((left, right) => left.factKey.localeCompare(right.factKey));
+    if (!stage) {
+      // No stage dimension stored: never merge different facts into one
+      // "試験日" line. Show each fact as its own row for data backfill.
+      const seen = new Set<string>();
+      for (const fact of yearFacts) {
+        const value = formatExamTemporalValue(fact) ?? factValue(fact);
+        if (seen.has(value)) continue;
+        seen.add(value);
+        const icsEvent = events.find((event) => factMatchesEvent(fact, event));
+        items.push({
+          label: '試験日',
+          value,
+          note: `${fact.examYear}年度${factScheduleEnded(fact, today) ? '・終了' : ''}`,
+          icsHref: icsEvent
+            ? `/ics/${encodeURIComponent(slug)}/${icsEvent.examYear}/${encodeURIComponent(icsEvent.id)}.ics`
+            : null,
+        });
+      }
+      continue;
+    }
+    const values = [
+      ...new Set(
+        yearFacts.map(
+          (fact) => formatExamTemporalValue(fact) ?? factValue(fact),
+        ),
+      ),
+    ];
+    const ended = yearFacts.every((fact) => factScheduleEnded(fact, today));
+    const icsEvent = events
+      .filter((event) =>
+        yearFacts.some((fact) => factMatchesEvent(fact, event)),
+      )
+      .sort((left, right) =>
+        (left.dateValue ?? '').localeCompare(right.dateValue ?? ''),
+      )[0];
+    items.push({
+      label: `試験日（${stage}）`,
+      value: values.join('／'),
+      note: `${latestYear}年度${ended ? '・終了' : ''}`,
+      icsHref: icsEvent
+        ? `/ics/${encodeURIComponent(slug)}/${icsEvent.examYear}/${encodeURIComponent(icsEvent.id)}.ics`
+        : null,
+    });
+  }
+  return items.sort((left, right) => {
+    const leftEnded = left.note.includes('終了') ? 1 : 0;
+    const rightEnded = right.note.includes('終了') ? 1 : 0;
+    return (
+      leftEnded - rightEnded || left.label.localeCompare(right.label, 'ja')
+    );
+  });
+}
+
+function renderFactTable(
+  facts: PublicFact[],
+  options: {
+    events?: readonly PublicCalendarEvent[];
+    slug?: string;
+    today?: string;
+  } = {},
+): string {
+  return `<table class="v2-fact-table"><tbody>${facts
+    .map((fact) => {
+      const stage = factStage(fact);
+      const ended =
+        options.today && factScheduleEnded(fact, options.today)
+          ? '<span class="v2-ended">終了</span>'
+          : '';
+      const ics =
+        options.events && options.slug
+          ? factIcsLinks(fact, options.events, options.slug)
+          : '';
+      return `<tr data-fact-key="${escapeHtml(fact.factKey)}"><th scope="row">${escapeHtml(factLabel(fact.factKey))}</th><td class="val"><b>${escapeHtml(factValue(fact))}</b><span>${escapeHtml(factVerifiedLabel(fact))}${stage ? `・${escapeHtml(stage)}` : ''}${ended}${ics ? ` ${ics}` : ''}</span></td><td class="src">${fact.sourceUrl ? `<a href="${escapeHtml(fact.sourceUrl)}" target="_blank" rel="noopener noreferrer">公式</a>` : ''}</td></tr>`;
+    })
     .join('')}</tbody></table>`;
 }
 
@@ -1780,9 +2232,8 @@ export function renderV2QualificationPage(
 ): string {
   const { qualification, facts, officialVerifiedAt } = view;
   const slug = qualification.slug;
-  const exam = latestFact(facts, (fact) =>
-    /^exam_(date|dates|period|schedule)$/.test(fact.factKey),
-  );
+  const today = jstToday();
+  const events = buildPublicCalendarEvents([qualification], facts);
   const deadline = latestFact(
     facts,
     (fact) => fact.factKey === 'application_deadline',
@@ -1800,6 +2251,7 @@ export function renderV2QualificationPage(
   const statusLabel = DETAIL_STATUS[view.status] ?? '公式情報';
   const alias = qualification.aliasesJa.filter(Boolean).join(' / ');
   const officialUrl = facts.find((fact) => fact.sourceUrl)?.sourceUrl;
+  const missingReasons = view.missingReasons;
 
   const tabs = DETAIL_SECTIONS.map((tab) => {
     const current =
@@ -1811,6 +2263,13 @@ export function renderV2QualificationPage(
     return `<a href="${escapeHtml(href)}"${current ? ' aria-current="page"' : ''}>${tab.title}</a>`;
   }).join('');
 
+  const emptyReason = (
+    target: QualificationSection,
+    fallback: string,
+  ): string =>
+    sectionMissingReason(missingReasons, DETAIL_SECTION_FIELDS[target]) ??
+    fallback;
+
   let body = '';
   if (section === 'pass-rate') {
     const rows = buildPassRateRows([{ qualification, view }]);
@@ -1821,21 +2280,27 @@ export function renderV2QualificationPage(
               `<tr><td>${escapeHtml(row.dimension || '—')}</td><td>${row.year}</td><td>${escapeHtml(row.examinees ?? '未確認')}</td><td>${escapeHtml(row.passed ?? '未確認')}</td><td class="val"><b>${escapeHtml(row.passRate ?? '未確認')}</b></td></tr>`,
           )
           .join('')}</tbody></table></section>`
-      : '<p class="v2-detail-empty">合格率データはまだ公開されていません。</p>';
+      : `<p class="v2-detail-empty">合格率データはまだ公開されていません（${escapeHtml(emptyReason('pass-rate', '公式情報を収集中'))}）。</p>`;
   } else if (section === 'annual') {
     const annual = facts.filter(
       (fact) =>
         detailSectionOf(fact) === 'schedule' && fact.examYear === activeYear,
     );
-    body = `<div class="v2-year-nav">${years.map((y) => `<a href="/shikaku/${encodeURIComponent(slug)}/${y}/"${y === activeYear ? ' aria-current="page"' : ''}>${y}年度</a>`).join('')}</div>${annual.length ? `<section class="v2-fact-group"><h2>${activeYear}年度の日程</h2><p class="desc">申込開始・締切・試験日・合格発表を公式情報から整理しています。</p>${renderFactTable(annual)}</section>` : '<p class="v2-detail-empty">この年度の日程はまだ公開されていません。</p>'}`;
+    body = `<div class="v2-year-nav">${years.map((y) => `<a href="/shikaku/${encodeURIComponent(slug)}/${y}/"${y === activeYear ? ' aria-current="page"' : ''}>${y}年度</a>`).join('')}</div>${annual.length ? `<section class="v2-fact-group"><h2>${activeYear}年度の日程</h2><p class="desc">申込開始・締切・試験日・合格発表を公式情報から整理しています。終了した日程には「終了」を表示します。</p>${renderFactTable(annual, { events, slug, today })}</section>` : `<p class="v2-detail-empty">この年度の日程はまだ公開されていません（${escapeHtml(emptyReason('annual', '公式情報を収集中'))}）。</p>`}`;
   } else {
-    const groups: { title: string; desc: string; kinds: string[] }[] =
+    const groups: {
+      title: string;
+      desc: string;
+      kinds: string[];
+      target: QualificationSection;
+    }[] =
       section === 'application'
         ? [
             {
               title: '申込み・受験資格',
               desc: '申込期間・手続き・受験資格・費用の公式情報です。',
               kinds: ['application'],
+              target: 'application',
             },
           ]
         : section === 'exam-content'
@@ -1844,6 +2309,7 @@ export function renderV2QualificationPage(
                 title: '試験内容',
                 desc: '試験方式・科目・時間・合格基準の公式情報です。',
                 kinds: ['exam'],
+                target: 'exam-content',
               },
             ]
           : [
@@ -1851,26 +2317,31 @@ export function renderV2QualificationPage(
                 title: '日程',
                 desc: '試験日・申込期間・合格発表の公式情報です。',
                 kinds: ['schedule'],
+                target: 'annual',
               },
               {
                 title: '申込み・受験資格',
                 desc: '申込方法・受験資格・費用の公式情報です。',
                 kinds: ['application'],
+                target: 'application',
               },
               {
                 title: '試験内容',
                 desc: '試験方式・科目・合格基準の公式情報です。',
                 kinds: ['exam'],
+                target: 'exam-content',
               },
               {
                 title: '合格率',
                 desc: '公式発表された統計です。',
                 kinds: ['pass'],
+                target: 'pass-rate',
               },
               {
                 title: 'その他の公式情報',
                 desc: '上記以外の公式情報です。',
                 kinds: ['other'],
+                target: 'overview',
               },
             ];
     body =
@@ -1880,20 +2351,59 @@ export function renderV2QualificationPage(
             group.kinds.includes(detailSectionOf(fact)),
           );
           return rows.length
-            ? `<section class="v2-fact-group"><h2>${group.title}</h2><p class="desc">${group.desc}</p>${renderFactTable(rows)}</section>`
+            ? `<section class="v2-fact-group"><h2>${group.title}</h2><p class="desc">${group.desc}</p>${renderFactTable(rows, { events, slug, today })}</section>`
             : '';
         })
         .join('') ||
-      '<p class="v2-detail-empty">この項目の公式情報はまだ公開されていません。</p>';
+      `<p class="v2-detail-empty">この項目の公式情報はまだ公開されていません（${escapeHtml(emptyReason(section, '公式情報を収集中'))}）。</p>`;
   }
 
-  const examLabel = exam ? factValue(exam) : '未確認';
-  const deadlineLabel = deadline ? factValue(deadline) : '未確認';
-  const feeLabel = fee ? fee.display : '未確認';
-  const passLabel = passMatch ? passMatch[0] : '未確認';
+  const examSummary = buildExamSummary(facts, events, today, slug);
+  const examItems = examSummary.length
+    ? examSummary
+        .map((item) => {
+          const note = item.note
+            ? `<span class="v2-summary-note">${escapeHtml(item.note)}</span>`
+            : '';
+          const ics = item.icsHref
+            ? ` <a class="v2-summary-ics" href="${escapeHtml(item.icsHref)}">ICS</a>`
+            : '';
+          return `<div><dt>${escapeHtml(item.label)}</dt><dd>${escapeHtml(item.value)}${note}${ics}</dd></div>`;
+        })
+        .join('')
+    : `<div><dt>試験日</dt><dd>${escapeHtml(sectionMissingReason(missingReasons, ['exam_date']) ?? '未確認')}</dd></div>`;
+  const deadlineLabel = deadline
+    ? factValue(deadline)
+    : (sectionMissingReason(missingReasons, ['application_deadline']) ??
+      '未確認');
+  const feeLabel = fee
+    ? fee.display
+    : (sectionMissingReason(missingReasons, ['fee']) ?? '未確認');
+  const passLabel = passMatch
+    ? passMatch[0]
+    : (sectionMissingReason(missingReasons, ['pass_rate']) ?? '未確認');
   const verified = officialVerifiedAt
     ? formatDateOnlyJa(officialVerifiedAt.slice(0, 10))
     : null;
+
+  const annualYearLinkable =
+    isAnnualYearIndexable(view, activeYear) &&
+    qualificationSectionHasContent(view, 'annual', activeYear);
+  const passSectionLinkable = qualificationSectionHasContent(view, 'pass-rate');
+  const relatedLinks = [
+    `<li><a href="/shikaku/${encodeURIComponent(slug)}/">${escapeHtml(qualification.officialNameJa)}の概要</a></li>`,
+    annualYearLinkable
+      ? `<li><a href="/shikaku/${encodeURIComponent(slug)}/${activeYear}/">${activeYear}年度の日程</a></li>`
+      : '',
+    passSectionLinkable
+      ? `<li><a href="/shikaku/${encodeURIComponent(slug)}/pass-rate/">合格率データ</a></li>`
+      : '',
+    `<li><a href="/compare/?qualifications=${encodeURIComponent(slug)}">この資格を比較に追加</a></li>`,
+    '<li><a href="/schedule/">試験日程をまとめて見る</a></li>',
+    '<li><a href="/updates/">更新情報</a></li>',
+  ]
+    .filter(Boolean)
+    .join('');
 
   const main = `<div class="v2-container">
 <nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><a href="/shikaku/">資格を探す</a><span>›</span><span>${escapeHtml(qualification.officialNameJa)}</span></nav>
@@ -1901,11 +2411,11 @@ export function renderV2QualificationPage(
   <div class="v2-detail-tags"><span>${escapeHtml(fieldLabel)}</span><span>${escapeHtml(categoryLabel)}</span></div>
   <h1>${escapeHtml(qualification.officialNameJa)}</h1>
   ${alias ? `<p class="v2-detail-alias">${escapeHtml(alias)}</p>` : ''}
-  <p class="v2-detail-lead">公式情報をもとに、試験日・申込締切・受験料・合格率を整理しています。未確認の項目は推測せず、そのまま表示します。</p>
+  <p class="v2-detail-lead">公式情報をもとに、試験日・申込締切・受験料・合格率を整理しています。試験が筆記・実技など複数ある場合は、区分ごとに分けて表示します。未確認の項目は推測せず、そのまま表示します。</p>
   <div class="v2-detail-actions">${officialUrl ? `<a class="v2-btn v2-btn--primary" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">公式サイトで確認 ↗</a>` : ''}<a class="v2-btn" href="/compare/?qualifications=${encodeURIComponent(slug)}">比較に追加</a></div>
 </div>
 <aside class="v2-summary"><h2>要点サマリー</h2><dl>
-  <div><dt>試験日</dt><dd>${escapeHtml(examLabel)}</dd></div>
+  ${examItems}
   <div><dt>申込締切</dt><dd>${escapeHtml(deadlineLabel)}</dd></div>
   <div><dt>受験料</dt><dd>${escapeHtml(feeLabel)}</dd></div>
   <div><dt>合格率</dt><dd>${escapeHtml(passLabel)}</dd></div>
@@ -1914,7 +2424,7 @@ export function renderV2QualificationPage(
 <div class="v2-detail-body"><div>${body}</div><aside class="v2-detail-aside">
   <section><h2>この資格について</h2><p>${escapeHtml(statusLabel)}。掲載内容は公式発表を出典として整理しています。最新情報は実施機関の公式サイトをご確認ください。</p></section>
   <section><h2>公式情報</h2><p>${officialUrl ? '出典URLは各項目の「公式」リンクから確認できます。' : '公式ソースは現在確認中です。'}</p></section>
-  <section><h2>関連ページ</h2><ul><li><a href="/schedule/">試験日程を見る</a></li><li><a href="/pass-rate/">合格率データ</a></li><li><a href="/compare/">資格を比較する</a></li></ul></section>
+  <section><h2>関連ページ</h2><ul>${relatedLinks}</ul></section>
 </aside></div></div>`;
 
   const path =
@@ -1932,5 +2442,14 @@ export function renderV2QualificationPage(
     main,
     css: detailCss,
     noindex: options.noindex,
+    showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
+    structuredData: {
+      type: 'webpage',
+      breadcrumbs: [
+        { name: 'ホーム', path: '/' },
+        { name: '資格を探す', path: '/shikaku/' },
+        { name: qualification.officialNameJa },
+      ],
+    },
   });
 }

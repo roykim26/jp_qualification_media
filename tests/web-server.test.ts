@@ -28,7 +28,7 @@ import { launchQualifications } from '../packages/schema/src/qualifications.js';
  *   - sitemap while the upstream fails     -> 503 + application/xml, no urlset
  */
 
-type StubMode = 'ok' | 'empty' | 'server-error' | 'hang';
+type StubMode = 'ok' | 'empty' | 'server-error' | 'hang' | 'uri-too-long';
 
 const itPassport = launchQualifications.find(
   (qualification) => qualification.slug === 'it-passport',
@@ -120,6 +120,12 @@ beforeAll(async () => {
       res.end(JSON.stringify({ error: 'upstream exploded' }));
       return;
     }
+    if (stubMode === 'uri-too-long') {
+      // Fastify's router answers 414 when a path param exceeds maxParamLength.
+      res.writeHead(414, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: 'URI Too Long' }));
+      return;
+    }
     if (req.url?.startsWith('/api/v1/qualifications/')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       // The homepage uses ?summary=1 to fetch a lightweight view.
@@ -142,6 +148,15 @@ beforeAll(async () => {
     if (req.url?.startsWith('/api/v1/updates')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ data: [], pagination: { hasMore: false } }));
+      return;
+    }
+    if (req.url?.startsWith('/api/v1/compare')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: { qualifications: [], rows: [] },
+        }),
+      );
       return;
     }
     res.writeHead(404, { 'content-type': 'application/json' });
@@ -175,13 +190,31 @@ afterAll(async () => {
  */
 async function startWeb(
   apiBaseUrl: string,
-  options: { upstreamTimeoutMs?: number } = {},
+  options: {
+    upstreamTimeoutMs?: number;
+    uiV2Page?: string;
+    buildSha?: string;
+    siteOrigin?: string;
+  } = {},
 ) {
+  // Capture before mutating: restoring the value we just set would leak the
+  // V2 mode into the next test file in the same worker.
+  const previousEnv = {
+    UI_V2_PAGE: process.env.UI_V2_PAGE,
+    BUILD_SHA: process.env.BUILD_SHA,
+    SITE_ORIGIN: process.env.SITE_ORIGIN,
+  };
   process.env.NODE_ENV = 'test';
   process.env.API_BASE_URL = apiBaseUrl;
   if (options.upstreamTimeoutMs === undefined)
     delete process.env.UPSTREAM_TIMEOUT_MS;
   else process.env.UPSTREAM_TIMEOUT_MS = String(options.upstreamTimeoutMs);
+  if (options.uiV2Page === undefined) delete process.env.UI_V2_PAGE;
+  else process.env.UI_V2_PAGE = options.uiV2Page;
+  if (options.buildSha === undefined) delete process.env.BUILD_SHA;
+  else process.env.BUILD_SHA = options.buildSha;
+  if (options.siteOrigin === undefined) delete process.env.SITE_ORIGIN;
+  else process.env.SITE_ORIGIN = options.siteOrigin;
   upstreamRequests = 0;
   vi.resetModules();
   const { handleRequest } = (await import('../apps/web/src/server.js')) as {
@@ -197,7 +230,16 @@ async function startWeb(
   const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   return {
     get: (path: string, init?: RequestInit) => fetch(`${baseUrl}${path}`, init),
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () =>
+      new Promise<void>((resolve) =>
+        server.close(() => {
+          for (const [key, value] of Object.entries(previousEnv)) {
+            if (value === undefined) delete process.env[key];
+            else process.env[key] = value;
+          }
+          resolve();
+        }),
+      ),
   };
 }
 
@@ -344,6 +386,10 @@ describe('web server upstream failure handling', () => {
       expect(xml).toContain('<urlset');
       expect(xml).toContain('<loc>');
       expect(xml).not.toContain('retryAfterSeconds');
+      // P0-2: qualification pages carry the newest approved fact's date.
+      expect(xml).toContain('<lastmod>2026-08-11</lastmod>');
+      // Static pages have no datable source, so they must stay undated.
+      expect(xml).toMatch(/<loc>[^<]*\/schedule\/<\/loc><\/url>/);
     } finally {
       await web.close();
     }
@@ -394,6 +440,21 @@ describe('web server upstream failure handling', () => {
       expect(response.status).toBe(503);
       expect(response.headers.get('retry-after')).toBe('60');
       expect(response.headers.get('content-type')).toContain('text/html');
+    } finally {
+      stubMode = 'ok';
+      await web.close();
+    }
+  });
+
+  it('turns an upstream 414 (param past maxParamLength) into 404, not 503', async () => {
+    stubMode = 'uri-too-long';
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const response = await web.get(
+        `/ics/information-security-specialist/2026/${'a'.repeat(161)}.ics`,
+      );
+      expect(response.status).toBe(404);
+      expect(response.headers.get('retry-after')).toBeNull();
     } finally {
       stubMode = 'ok';
       await web.close();
@@ -532,6 +593,111 @@ describe('web server upstream failure handling', () => {
       expect(new Set(bodies).size).toBe(1);
       // One render, not eight: the waiters never reached the upstream.
       expect(upstreamRequests).toBe(readsPerRender);
+    } finally {
+      await web.close();
+    }
+  });
+});
+
+describe('build identity and UI V2 mode', () => {
+  it('reports the build SHA and the resolved V2 mode at /version', async () => {
+    const web = await startWeb(stubBaseUrl, {
+      uiV2Page: 'all',
+      buildSha: 'abc1234',
+    });
+    try {
+      const response = await web.get('/version');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain(
+        'application/json',
+      );
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('x-build-sha')).toBe('abc1234');
+      const payload = (await response.json()) as {
+        buildSha: string;
+        uiV2Page: string;
+        v2All: boolean;
+        v2Pages: Record<string, boolean>;
+      };
+      expect(payload.buildSha).toBe('abc1234');
+      expect(payload.uiV2Page).toBe('all');
+      expect(payload.v2All).toBe(true);
+      expect(payload.v2Pages.home).toBe(true);
+      expect(payload.v2Pages.detail).toBe(true);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('keeps /version out of the document cache and reports unknown when unset', async () => {
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const first = await web.get('/version');
+      const second = await web.get('/version');
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(first.headers.get('etag')).toBeNull();
+      const payload = (await first.json()) as {
+        buildSha: string;
+        uiV2Page: string;
+        v2All: boolean;
+      };
+      expect(payload.buildSha).toBe('unknown');
+      expect(payload.uiV2Page).toBe('');
+      expect(payload.v2All).toBe(false);
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('renders every public route with the V2 document under UI_V2_PAGE=all', async () => {
+    stubMode = 'ok';
+    const web = await startWeb(stubBaseUrl, { uiV2Page: 'all' });
+    try {
+      const routes = [
+        '/',
+        '/shikaku/',
+        '/schedule/',
+        '/compare/',
+        '/pass-rate/',
+        '/guide/',
+        '/about/sources/',
+        '/updates/',
+        '/compare/takken-vs-gyoseishoshi/',
+        '/guide/official-information-check/',
+        '/shikaku/it-passport/2025/',
+        '/shikaku/it-passport/application/',
+        '/shikaku/it-passport/exam-content/',
+        '/shikaku/it-passport/pass-rate/',
+        ...launchQualifications.map(
+          (qualification) => `/shikaku/${qualification.slug}/`,
+        ),
+      ];
+      for (const route of routes) {
+        const response = await web.get(route);
+        expect(response.status, route).toBe(200);
+        const html = await response.text();
+        expect(html, route).toContain('class="v2-topline"');
+      }
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('normalises relative V2 canonical links to SITE_ORIGIN in production', async () => {
+    stubMode = 'ok';
+    const web = await startWeb(stubBaseUrl, {
+      uiV2Page: 'all',
+      siteOrigin: 'https://example.test',
+    });
+    try {
+      const response = await web.get('/compare/');
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      expect(html).toContain(
+        '<link rel="canonical" href="https://example.test/compare/">',
+      );
+      expect(html).not.toContain('<link rel="canonical" href="/compare/">');
     } finally {
       await web.close();
     }
