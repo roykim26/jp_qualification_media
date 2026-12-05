@@ -933,7 +933,8 @@ cd /opt/jpqm && git pull && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f 
 
 | 日期（JST）                  | Git SHA | 镜像标识 | 部署时间 | 关键 env（不含密钥） | 冒烟路由 | 回滚版本 |
 | ---------------------------- | ------- | -------- | -------- | -------------------- | -------- | -------- |
-| （尚无已归档的生产发布记录） | 待补    | 待补     | 待补     | 待补                 | 待补     | 待补     |
+| 2026-12-05（JST） | `acfa5409f8a1806e5ef2775d37a7b4569fcf7c9a` | web=`sha256:e8f68c11903e5ed853c81f8bf7614a10703472615ba461dc99bce63fbafaeb74`；api=`sha256:517ce583b70c302b093ba68d844dccbe542522b9ef50becdc5383a866275a7d5` | 2026-12-05 16:08:50 JST（07:08:50Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=acfa5409…` | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、22 详情页、`/version`、`/robots.txt`、`/sitemap.xml`；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 全通过 | `5d07088`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T070332Z` / `deploy-api:rollback-20261205T070332Z`） |
+| 2026-12-05（JST） | `6aeda32735a5ef03e085e1758f6d14f28ca5d0e5` | web=`sha256:93391d558076160c68f13816d50f84e1dd1eeb589b9d44dde97ecdedb5024674`；api=`sha256:bbfec9a832501a166566565ff58cf9bb76115a22f1e47878efa551e65548ce88` | 2026-12-05 17:25:47 JST（08:25:47Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=6aeda32…` | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、`/version`、`/robots.txt`、`/sitemap.xml` 均 200；6 个 information-security-specialist 事件 ICS 200（id 103–113 字符）；超长 ID（120/200）404；撤销同意后四项交互 0 个 Google 请求且刷新后仍 0；同意后 search/compare_submit/filter_apply/outbound_click 均触发 | `acfa540`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T162405Z` / `deploy-api:rollback-20261205T162405Z`） |
 
 字段口径：
 
