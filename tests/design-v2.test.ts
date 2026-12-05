@@ -200,6 +200,19 @@ describe('V2 full-site renderers', () => {
     ).toContain('noindex,nofollow');
   });
 
+  it('renders facts whose verifiedAt is absent instead of throwing', () => {
+    const bare = {
+      ...fact('fee', '8,200円'),
+      verifiedAt: undefined,
+    } as unknown as PublicFact;
+    expect(() =>
+      renderV2QualificationPage(
+        { ...view, facts: [bare] } as unknown as PublicQualificationView,
+        'overview',
+      ),
+    ).not.toThrow();
+  });
+
   it('renders grouped pass-rate rows without inventing a missing value', () => {
     const rows = [
       {

@@ -547,7 +547,7 @@ function latestFact(
       .sort(
         (left, right) =>
           right.examYear - left.examYear ||
-          right.verifiedAt.localeCompare(left.verifiedAt),
+          (right.verifiedAt ?? '').localeCompare(left.verifiedAt ?? ''),
       )[0] ?? null
   );
 }
@@ -1728,7 +1728,7 @@ function factValue(fact: PublicFact): string {
 }
 
 function factVerifiedLabel(fact: PublicFact): string {
-  const date = fact.verifiedAt.slice(0, 10).replace(/-/g, '.');
+  const date = (fact.verifiedAt ?? '').slice(0, 10).replace(/-/g, '.');
   return `${fact.examYear}年度${date ? `・${date}確認` : ''}`;
 }
 
