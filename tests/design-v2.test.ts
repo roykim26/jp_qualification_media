@@ -7,8 +7,10 @@ import { v2PageEnabled } from '../apps/web/src/design-v2.js';
 import {
   renderV2AboutPage,
   renderV2GuideIndex,
+  renderV2ShikakuDirectory,
   renderV2UpdatesPage,
 } from '../apps/web/src/render-v2.js';
+import type { QualificationDirectoryItem } from '../apps/web/src/render.js';
 import type { PublicUpdateEvent } from '../packages/schema/src/updates.js';
 
 const original = process.env.UI_V2_PAGE;
@@ -35,9 +37,10 @@ const event = {
 
 describe('V2 page switch', () => {
   it('enables only the pages named in UI_V2_PAGE', () => {
-    process.env.UI_V2_PAGE = 'guide,about';
+    process.env.UI_V2_PAGE = 'guide,about,shikaku';
     expect(v2PageEnabled('guide')).toBe(true);
     expect(v2PageEnabled('about')).toBe(true);
+    expect(v2PageEnabled('shikaku')).toBe(true);
     expect(v2PageEnabled('updates')).toBe(false);
     process.env.UI_V2_PAGE = 'all';
     expect(v2PageEnabled('updates')).toBe(true);
@@ -103,5 +106,38 @@ describe('V2 static-page renderer', () => {
     expect(html).toContain('テスト資格の制度・方式を更新（2項目）');
     expect(html).toContain('問題数');
     expect(html).toContain('data-changes="2"');
+  });
+
+  it('renders the shikaku directory as a six-column table without inventing data', () => {
+    const item = {
+      slug: 'takken',
+      officialNameJa: '宅地建物取引士',
+      aliasesJa: ['宅建'],
+      field: 'realestate',
+      category: 'national',
+      status: 'active',
+      facts: [],
+    } as unknown as QualificationDirectoryItem;
+    const html = renderV2ShikakuDirectory(
+      [item],
+      '',
+      'https://shikakucheck.com/shikaku/',
+    );
+    expect(html).toContain('--v2-paper:#FBFAF6');
+    expect(html).toContain('class="v2-qual-table"');
+    expect(html).toContain('data-qual-row');
+    expect(html).toContain('data-label="試験日"');
+    expect(html).toContain('data-label="申込締切"');
+    expect(html).toContain('data-label="受験料"');
+    expect(html).toContain('data-label="合格率"');
+    expect(html).toContain('未確認');
+    expect(html).toContain('data-qual-tab="upcoming"');
+    expect(html).toContain(
+      'rel="canonical" href="https://shikakucheck.com/shikaku/"',
+    );
+    expect(html).not.toContain('noindex');
+    expect(renderV2ShikakuDirectory([item], '宅建')).toContain(
+      'name="robots" content="noindex,nofollow"',
+    );
   });
 });

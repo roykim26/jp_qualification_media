@@ -1,6 +1,6 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
 
-export type V2PageKey = 'guide' | 'updates' | 'about';
+export type V2PageKey = 'guide' | 'updates' | 'about' | 'shikaku';
 
 const V2_NAV = [
   { href: '/shikaku/', label: '資格を探す', key: 'shikaku' },
