@@ -303,6 +303,60 @@ function canonicalEventKey(event: PublicCalendarEvent): string {
   ].join('|');
 }
 
+/**
+ * Multi-stage qualifications must say WHICH stage a date belongs to. The UI
+ * never guesses a stage label, so a stage fact without `examComponent` while a
+ * sibling stage carries one is reported here for data backfill instead.
+ */
+export type ExamComponentGap = {
+  qualificationSlug: string;
+  examYear: number;
+  factKeys: string[];
+  examLevelId: string | null;
+  deliveryMode: string | null;
+};
+
+const examScheduleFactKey = /^exam_(date|dates|period|schedule)/;
+
+export function auditExamComponentScopes(
+  facts: readonly PublicFact[],
+): ExamComponentGap[] {
+  const groups = new Map<string, PublicFact[]>();
+  for (const fact of facts) {
+    if (!examScheduleFactKey.test(fact.factKey)) continue;
+    const key = `${fact.qualificationSlug}|${fact.examYear}`;
+    const group = groups.get(key) ?? [];
+    group.push(fact);
+    groups.set(key, group);
+  }
+  const gaps: ExamComponentGap[] = [];
+  for (const [key, group] of groups) {
+    const [qualificationSlug, year] = key.split('|');
+    const stages = new Set(
+      group.map((fact) =>
+        [
+          fact.examLevelId ?? '',
+          fact.examComponent ?? '',
+          fact.deliveryMode ?? '',
+        ].join('|'),
+      ),
+    );
+    // Only a group that actually uses examComponent for some stage is a
+    // "multi-stage" group. Several levels of one component are not.
+    if (stages.size < 2 || !group.some((fact) => fact.examComponent)) continue;
+    const missing = group.filter((fact) => !fact.examComponent);
+    if (!missing.length) continue;
+    gaps.push({
+      qualificationSlug,
+      examYear: Number(year),
+      factKeys: [...new Set(missing.map((fact) => fact.factKey))],
+      examLevelId: missing[0]?.examLevelId ?? null,
+      deliveryMode: missing[0]?.deliveryMode ?? null,
+    });
+  }
+  return gaps;
+}
+
 export function buildPublicCalendarEvents(
   qualifications: readonly Qualification[],
   facts: readonly PublicFact[],

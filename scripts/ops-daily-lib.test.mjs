@@ -3,11 +3,15 @@ import test from 'node:test';
 import {
   buildDailyReport,
   buildFactsVsBaseline,
+  buildFreshness,
   buildNotificationHealth,
   buildSourceHealth,
   classifySource,
+  computeApprovedToPublicLag,
   computeCoverageGap,
   computeFailedStreak,
+  computePendingAge,
+  computeSyncDelay,
   groupChecksBySource,
   parseDeliveryLog,
   renderMarkdown,
@@ -732,4 +736,255 @@ test('markdown renders the notification channel section', () => {
 
   const never = renderMarkdown(channelReport([]));
   assert.ok(never.includes('未检查'));
+});
+
+// ---------------------------------------------------------------------------
+// T08 / T15 freshness, pending age and publication lag
+// ---------------------------------------------------------------------------
+
+const hoursAgo = (hours) =>
+  new Date(now.getTime() - hours * 3_600_000).toISOString();
+const freshnessConfig = {
+  ...config,
+  syncDelayWarningHours: 48,
+  syncDelayCriticalHours: 168,
+  pendingReviewWarningDays: 3,
+  pendingReviewCriticalDays: 7,
+  approvedToPublicLagWarningHours: 24,
+  approvedToPublicLagCriticalHours: 72,
+  dataSyncManifestWarningHours: 72,
+  dataSyncManifestCriticalHours: 168,
+};
+
+test('sync delay is silent when the patrol clock is fresh', () => {
+  const delay = computeSyncDelay({
+    registryMtime: hoursAgo(2),
+    patrolGeneratedAt: hoursAgo(1),
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(delay.status, 'ok');
+  assert.equal(delay.level, 'info');
+  assert.equal(delay.ageHours, 2);
+});
+
+test('sync delay warns at 48 hours and pages at 168 hours', () => {
+  const warning = computeSyncDelay({
+    registryMtime: hoursAgo(50),
+    patrolGeneratedAt: hoursAgo(50),
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(warning.level, 'warning');
+  assert.equal(warning.reason, 'sync_delay_warning');
+
+  const critical = computeSyncDelay({
+    registryMtime: hoursAgo(170),
+    patrolGeneratedAt: hoursAgo(170),
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(critical.level, 'critical');
+  assert.equal(critical.reason, 'sync_delay_critical');
+});
+
+test('sync delay uses the older of the report and the registry copy', () => {
+  // A fresh patrol report with an old synced registry is still an old view.
+  const delay = computeSyncDelay({
+    registryMtime: hoursAgo(200),
+    patrolGeneratedAt: hoursAgo(1),
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(delay.ageHours, 200);
+  assert.equal(delay.level, 'critical');
+});
+
+test('sync delay without a clock is not_run, never fresh', () => {
+  const delay = computeSyncDelay({
+    registryMtime: null,
+    patrolGeneratedAt: null,
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(delay.status, 'not_run');
+  assert.equal(delay.level, 'info');
+  assert.equal(delay.ageHours, null);
+});
+
+test('freshness combines sync delay with the optional data-sync manifest', () => {
+  const freshness = buildFreshness({
+    now,
+    config: freshnessConfig,
+    registryMtime: hoursAgo(10),
+    patrolReport: { finished_at: hoursAgo(9) },
+    dataSyncManifestTime: hoursAgo(100),
+  });
+  assert.equal(freshness.syncDelay.level, 'info');
+  assert.equal(freshness.dataSyncManifest.level, 'warning');
+  assert.equal(freshness.level, 'warning');
+});
+
+test('pending age warns and then pages on the oldest candidate', () => {
+  const fresh = computePendingAge({
+    rows: [{ slug: 'fp', pending: 2, oldest: daysAgo(1) }],
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(fresh.level, 'info');
+  assert.equal(fresh.total, 2);
+
+  const warning = computePendingAge({
+    rows: [{ slug: 'fp', pending: 2, oldest: daysAgo(4) }],
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(warning.level, 'warning');
+  assert.equal(warning.reason, 'pending_review_ageing');
+
+  const critical = computePendingAge({
+    rows: [{ slug: 'fp', pending: 1, oldest: daysAgo(8) }],
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(critical.level, 'critical');
+  assert.equal(critical.reason, 'pending_review_overdue');
+});
+
+test('pending age is quiet when the queue is empty', () => {
+  const pending = computePendingAge({
+    rows: [],
+    now,
+    config: freshnessConfig,
+  });
+  assert.equal(pending.total, 0);
+  assert.equal(pending.oldestAgeDays, null);
+  assert.equal(pending.level, 'info');
+});
+
+test('approved-to-public lag reports median and max in hours', () => {
+  const lag = computeApprovedToPublicLag({
+    rows: [
+      { approved_at: hoursAgo(10), published_at: hoursAgo(8) },
+      { approved_at: hoursAgo(10), published_at: hoursAgo(6) },
+      { approved_at: hoursAgo(10), published_at: hoursAgo(1) },
+    ],
+    config: freshnessConfig,
+  });
+  assert.equal(lag.status, 'ok');
+  assert.equal(lag.sampleCount, 3);
+  assert.equal(lag.medianHours, 4);
+  assert.equal(lag.maxHours, 9);
+  assert.equal(lag.level, 'info');
+});
+
+test('approved-to-public lag ignores negative samples and pages on the max', () => {
+  const negative = computeApprovedToPublicLag({
+    rows: [{ approved_at: hoursAgo(1), published_at: hoursAgo(5) }],
+    config: freshnessConfig,
+  });
+  assert.equal(negative.status, 'not_run');
+  assert.equal(negative.sampleCount, 0);
+
+  const critical = computeApprovedToPublicLag({
+    rows: [
+      { approved_at: hoursAgo(100), published_at: hoursAgo(99) },
+      { approved_at: hoursAgo(100), published_at: hoursAgo(20) },
+    ],
+    config: freshnessConfig,
+  });
+  assert.equal(critical.level, 'critical');
+  assert.equal(critical.maxHours, 80);
+});
+
+function freshnessReport({
+  freshness,
+  pendingAge,
+  approvedToPublicLag,
+  pendingReview = [],
+}) {
+  return buildDailyReport({
+    now,
+    config: freshnessConfig,
+    sourceHealth: [],
+    staleness: {
+      referenceYear: 2026,
+      summary: {
+        approvedFacts: 0,
+        historicalSkipped: 0,
+        checked: 0,
+        dueFacts: 0,
+        sourcesBehindOnSnapshot: 0,
+      },
+      dueFacts: [],
+      dueSources: [],
+    },
+    pendingReview,
+    factsVsBaseline: [],
+    coverageGap: {
+      status: 'ok',
+      missingFromRegistry: [],
+      missingFromDatabase: [],
+    },
+    freshness,
+    pendingAge,
+    approvedToPublicLag,
+  });
+}
+
+test('critical sync delay becomes an action and flips hasCritical', () => {
+  const report = freshnessReport({
+    freshness: buildFreshness({
+      now,
+      config: freshnessConfig,
+      registryMtime: hoursAgo(200),
+      patrolReport: { finished_at: hoursAgo(200) },
+    }),
+  });
+  assert.equal(report.hasCritical, true);
+  assert.equal(report.todayActions[0].kind, 'sync_delay');
+  assert.equal(report.todayActions[0].severity, 'critical');
+  assert.ok(renderMarkdown(report).includes('## 数据时效'));
+});
+
+test('pending overdue and publication lag surface as their own actions', () => {
+  const report = freshnessReport({
+    pendingAge: computePendingAge({
+      rows: [{ slug: 'fp', pending: 1, oldest: daysAgo(8) }],
+      now,
+      config: freshnessConfig,
+    }),
+    approvedToPublicLag: computeApprovedToPublicLag({
+      rows: [{ approved_at: hoursAgo(100), published_at: hoursAgo(1) }],
+      config: freshnessConfig,
+    }),
+    pendingReview: [{ slug: 'fp', pending: 1 }],
+  });
+  assert.deepEqual(
+    report.todayActions.map((action) => action.kind),
+    ['pending_review_overdue', 'approved_to_public_lag', 'pending_review'],
+  );
+  assert.equal(report.hasCritical, true);
+  const markdown = renderMarkdown(report);
+  assert.ok(markdown.includes('## 待审与发布时延'));
+  assert.ok(markdown.includes('最旧待审'));
+});
+
+test('a fresh freshness block adds no action', () => {
+  const report = freshnessReport({
+    freshness: buildFreshness({
+      now,
+      config: freshnessConfig,
+      registryMtime: hoursAgo(1),
+      patrolReport: { finished_at: hoursAgo(1) },
+    }),
+    pendingAge: computePendingAge({ rows: [], now, config: freshnessConfig }),
+    approvedToPublicLag: computeApprovedToPublicLag({
+      rows: [],
+      config: freshnessConfig,
+    }),
+  });
+  assert.deepEqual(report.todayActions, []);
+  assert.equal(report.hasCritical, false);
+  assert.equal(report.summary.syncDelayHours, 1);
 });

@@ -14,6 +14,7 @@ import {
   renderHomePage,
   renderNotFoundPage,
   parsePassRateIndexQuery,
+  buildPassRateRows,
   renderPassRateIndex,
   renderQualificationDirectory,
   renderQualificationSectionPage,
@@ -21,10 +22,26 @@ import {
   renderUpdatesPage,
   qualificationSectionHasContent,
   qualificationSitemapContent,
+  qualificationSitemapLastmod,
   type PublicQualificationView,
   type QualificationSection,
 } from './render.js';
 import { siteCss, siteCssPath } from './assets.js';
+import { cspHeadersForHtml } from './csp.js';
+import { v2PreviewFile } from './v2-preview.js';
+import { v2PageEnabled, type V2PageKey } from './design-v2.js';
+import {
+  renderV2AboutPage,
+  renderV2EditorialPage,
+  renderV2GuideIndex,
+  renderV2ComparePage,
+  renderV2HomePage,
+  renderV2PassRatePage,
+  renderV2QualificationPage,
+  renderV2SchedulePage,
+  renderV2ShikakuDirectory,
+  renderV2UpdatesPage,
+} from './render-v2.js';
 import {
   editorialAboutPage,
   editorialAboutSlugs,
@@ -38,7 +55,7 @@ import {
   launchQualifications,
   searchQualifications,
 } from '../../../packages/schema/src/qualifications.js';
-import { sitemapQualificationPaths } from './sitemap.js';
+import { sitemapQualificationEntries, type SitemapEntry } from './sitemap.js';
 import { loadWebConfig, parseSiteOrigin, type WebConfig } from './config.js';
 import type { PublicFact } from '../../../packages/schema/src/index.js';
 import type { PublicCalendarEvent } from '../../../packages/schema/src/calendar.js';
@@ -46,6 +63,48 @@ import type { PublicQualificationComparison } from '../../../packages/schema/src
 import type { PublicUpdateEvent } from '../../../packages/schema/src/updates.js';
 
 const launchSlugSet = new Set<string>(launchSlugs);
+
+/**
+ * T04/T10: every page key `v2PageEnabled()` understands. `/version` reports
+ * the resolved state per page so an operator can answer "is production really
+ * running V2 everywhere?" without reading the container environment.
+ */
+const V2_PAGE_KEYS: readonly V2PageKey[] = [
+  'home',
+  'shikaku',
+  'schedule',
+  'compare',
+  'pass-rate',
+  'detail',
+  'guide',
+  'guide-detail',
+  'comparison-guide',
+  'updates',
+  'about',
+];
+
+type VersionPayload = {
+  buildSha: string;
+  uiV2Page: string;
+  v2All: boolean;
+  v2Pages: Record<V2PageKey, boolean>;
+};
+
+function versionPayload(): VersionPayload {
+  const uiV2Page = process.env.UI_V2_PAGE?.trim() ?? '';
+  const tokens = uiV2Page
+    .split(',')
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean);
+  return {
+    buildSha: process.env.BUILD_SHA?.trim() || 'unknown',
+    uiV2Page,
+    v2All: tokens.includes('all'),
+    v2Pages: Object.fromEntries(
+      V2_PAGE_KEYS.map((page) => [page, v2PageEnabled(page)]),
+    ) as Record<V2PageKey, boolean>,
+  };
+}
 
 /**
  * Sprint 3C: resolve and validate the web process configuration once, at
@@ -108,6 +167,24 @@ function siteOrigin(): string {
   return `http://127.0.0.1:${port}`;
 }
 
+/**
+ * T17: the legacy renderer already emits absolute canonical URLs when
+ * SITE_ORIGIN is configured, but several V2 renderers currently emit a
+ * root-relative path (`/compare/`, `/pass-rate/`, …). The index policy needs
+ * one origin and one trailing-slash shape, so normalise only the relative form
+ * here. When SITE_ORIGIN is unset (local development/tests) the document is
+ * left byte-for-byte unchanged, matching the legacy behaviour.
+ */
+function normalizeCanonicalOrigin(html: string): string {
+  const origin = parseSiteOrigin(process.env.SITE_ORIGIN);
+  if (!origin) return html;
+  return html.replace(
+    /(<link rel="canonical" href=")(\/[^"]*)(")/g,
+    (_match, prefix: string, path: string, suffix: string) =>
+      `${prefix}${origin}${path}${suffix}`,
+  );
+}
+
 function escapeXml(value: string): string {
   return value
     .replaceAll('&', '&amp;')
@@ -117,8 +194,17 @@ function escapeXml(value: string): string {
     .replaceAll("'", '&apos;');
 }
 
-function renderSitemap(urls: readonly string[]): string {
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls.map((url) => `<url><loc>${escapeXml(url)}</loc></url>`).join('')}</urlset>`;
+function renderSitemap(
+  origin: string,
+  entries: readonly SitemapEntry[],
+): string {
+  const urls = entries
+    .map(
+      (entry) =>
+        `<url><loc>${escapeXml(`${origin}${entry.path}`)}</loc>${entry.lastmod ? `<lastmod>${escapeXml(entry.lastmod)}</lastmod>` : ''}</url>`,
+    )
+    .join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
 }
 
 /**
@@ -271,6 +357,9 @@ function isQualificationView(value: unknown): boolean {
         typeof fact.factKey === 'string' &&
         typeof fact.displayValue === 'string' &&
         typeof fact.examYear === 'number' &&
+        // P0-2: the sitemap's lastmod is built from this required timestamp,
+        // so a missing one would silently undate a page instead of failing.
+        typeof fact.verifiedAt === 'string' &&
         typeof fact.sourceId === 'string' &&
         typeof fact.sourceSnapshotId === 'string' &&
         (fact.sourceUrl === undefined || typeof fact.sourceUrl === 'string') &&
@@ -746,6 +835,11 @@ interface HtmlCacheEntry {
   /** UTF-8 byte length of `body`: the budget is bytes, not UTF-16 units. */
   bytes: number;
   etag: string;
+  /**
+   * T11: the hash CSP belongs to the document body, so it is cached with it.
+   * Recomputing the nonce per request would leave the cached body unusable.
+   */
+  cspHeaders: Record<string, string>;
   storedAt: number;
 }
 
@@ -797,8 +891,13 @@ function cacheControlFor(status: number): string {
  * publish a cache entry, so letting their requests join the render gate would
  * only serialise them one by one for no benefit.
  */
-const NON_DOCUMENT_PATHS = new Set(['/robots.txt', '/sitemap.xml']);
-const NON_DOCUMENT_PREFIXES = ['/assets/', '/images/', '/ics/'];
+const NON_DOCUMENT_PATHS = new Set([
+  '/robots.txt',
+  '/sitemap.xml',
+  '/version',
+  '/v2',
+]);
+const NON_DOCUMENT_PREFIXES = ['/assets/', '/images/', '/ics/', '/v2/'];
 
 function isDocumentPath(pathname: string): boolean {
   if (NON_DOCUMENT_PATHS.has(pathname)) return false;
@@ -855,6 +954,7 @@ function sendCachedHtml(
     'content-type': 'text/html; charset=utf-8',
     etag: entry.etag,
     'cache-control': HTML_CACHE_CONTROL,
+    ...entry.cspHeaders,
   });
   return res.end(entry.body);
 }
@@ -871,10 +971,12 @@ function sendHtml(
   req: IncomingMessage,
   res: ServerResponse,
   status: number,
-  html: string,
+  rawHtml: string,
   extraHeaders: Record<string, string> = {},
 ): ServerResponse {
+  const html = normalizeCanonicalOrigin(rawHtml);
   const etag = weakEtag(html);
+  const cspHeaders = cspHeadersForHtml(html);
   const key = htmlResponseKey(req);
   if (key) {
     const entry: HtmlCacheEntry | null =
@@ -883,6 +985,7 @@ function sendHtml(
             body: html,
             bytes: Buffer.byteLength(html, 'utf8'),
             etag,
+            cspHeaders,
             storedAt: Date.now(),
           }
         : null;
@@ -901,6 +1004,7 @@ function sendHtml(
     'content-type': 'text/html; charset=utf-8',
     etag,
     'cache-control': cacheControlFor(status),
+    ...cspHeaders,
     ...extraHeaders,
   });
   return res.end(html);
@@ -935,6 +1039,31 @@ export async function handleRequest(
     }
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     const pathname = url.pathname;
+    if (pathname === '/version') {
+      const payload = versionPayload();
+      const body = JSON.stringify(payload);
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-build-sha': payload.buildSha,
+        'x-ui-v2-page': payload.uiV2Page || 'off',
+      });
+      return res.end(body);
+    }
+    const v2File = v2PreviewFile(pathname);
+    if (v2File) {
+      const html = await readFile(
+        new URL(`../public/v2/${v2File}`, import.meta.url),
+        'utf8',
+      );
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'no-store',
+        'x-robots-tag': 'noindex, nofollow',
+        ...cspHeadersForHtml(html),
+      });
+      return res.end(html);
+    }
     const imageMatch = pathname.match(
       /^\/images\/([a-z0-9-]+\.(?:png|webp|avif|svg))$/,
     );
@@ -1012,20 +1141,20 @@ export async function handleRequest(
         }
         throw error;
       }
-      const qualificationPaths = views.flatMap(({ qualification, view }) =>
-        sitemapQualificationPaths(
+      const qualificationEntries = views.flatMap(({ qualification, view }) =>
+        sitemapQualificationEntries(
           qualification.slug,
           view.status,
           qualificationSitemapContent(view),
+          qualificationSitemapLastmod(view),
         ),
       );
       res.writeHead(200, { 'content-type': 'application/xml; charset=utf-8' });
       return res.end(
-        renderSitemap(
-          [...stablePaths, ...qualificationPaths].map(
-            (path) => `${origin}${path}`,
-          ),
-        ),
+        renderSitemap(origin, [
+          ...stablePaths.map((path) => ({ path })),
+          ...qualificationEntries,
+        ]),
       );
     }
     if (monthIcsMatch) {
@@ -1057,7 +1186,13 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderQualificationDirectory(directoryItems, query),
+        v2PageEnabled('shikaku')
+          ? renderV2ShikakuDirectory(
+              directoryItems,
+              query,
+              `${siteOrigin()}/shikaku/`,
+            )
+          : renderQualificationDirectory(directoryItems, query),
       );
     }
     if (pathname === '/schedule' || pathname === '/schedule/') {
@@ -1066,12 +1201,16 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderSchedulePage(calendar.data, {
-          year: url.searchParams.get('year') ?? undefined,
-          qualification: url.searchParams.get('qualification') ?? undefined,
-          type: url.searchParams.get('type') ?? undefined,
-          range: url.searchParams.get('range') ?? undefined,
-        }),
+        v2PageEnabled('schedule')
+          ? renderV2SchedulePage(calendar.data, {
+              q: url.searchParams.get('q') ?? undefined,
+            })
+          : renderSchedulePage(calendar.data, {
+              year: url.searchParams.get('year') ?? undefined,
+              qualification: url.searchParams.get('qualification') ?? undefined,
+              type: url.searchParams.get('type') ?? undefined,
+              range: url.searchParams.get('range') ?? undefined,
+            }),
       );
     }
     if (pathname === '/compare' || pathname === '/compare/') {
@@ -1080,10 +1219,23 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderComparePage(comparison.data, launchQualifications),
+        v2PageEnabled('compare')
+          ? renderV2ComparePage(comparison.data, launchQualifications)
+          : renderComparePage(comparison.data, launchQualifications),
       );
     }
     if (pathname === '/guide' || pathname === '/guide/') {
+      if (v2PageEnabled('guide')) {
+        return sendHtml(
+          req,
+          res,
+          200,
+          renderV2GuideIndex(
+            editorialGuideEntries(),
+            `${siteOrigin()}${pathname}`,
+          ),
+        );
+      }
       return sendHtml(req, res, 200, renderGuideIndex(editorialGuideEntries()));
     }
     if (pathname === '/pass-rate' || pathname === '/pass-rate/') {
@@ -1146,12 +1298,18 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderPassRateIndex(
-          views.filter(({ view }) =>
+        (() => {
+          const entries = views.filter(({ view }) =>
             qualificationSectionHasContent(view, 'pass-rate'),
-          ),
-          { sort: query.sort, order: query.order, noindex: query.noindex },
-        ),
+          );
+          return v2PageEnabled('pass-rate')
+            ? renderV2PassRatePage(buildPassRateRows(entries))
+            : renderPassRateIndex(entries, {
+                sort: query.sort,
+                order: query.order,
+                noindex: query.noindex,
+              });
+        })(),
       );
     }
     const aboutMatch = pathname.match(/^\/about\/([^/]+)\/?$/);
@@ -1164,7 +1322,9 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(page, 'about', `/about/${aboutMatch[1]}/`),
+        v2PageEnabled('about')
+          ? renderV2AboutPage(page, `${siteOrigin()}${pathname}`)
+          : renderEditorialPage(page, 'about', `/about/${aboutMatch[1]}/`),
       );
     }
     const comparisonGuideMatch = pathname.match(/^\/compare\/([^/]+)\/?$/);
@@ -1177,11 +1337,17 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(
-          page,
-          'comparison',
-          `/compare/${comparisonGuideMatch[1]}/`,
-        ),
+        v2PageEnabled('comparison-guide')
+          ? renderV2EditorialPage(
+              page,
+              'comparison',
+              `/compare/${comparisonGuideMatch[1]}/`,
+            )
+          : renderEditorialPage(
+              page,
+              'comparison',
+              `/compare/${comparisonGuideMatch[1]}/`,
+            ),
       );
     }
     const guideMatch = pathname.match(/^\/guide\/([^/]+)\/?$/);
@@ -1194,7 +1360,11 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
+        v2PageEnabled('guide')
+          ? renderV2EditorialPage(page, 'guide', `${siteOrigin()}${pathname}`)
+          : v2PageEnabled('guide-detail')
+            ? renderV2EditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`)
+            : renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
       );
     }
     if (pathname === '/updates' || pathname === '/updates/') {
@@ -1205,12 +1375,20 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderUpdatesPage(updates.data, {
-          filtered: Boolean(qualification),
-          page,
-          hasMore: Boolean(updates.pagination?.hasMore),
-          qualification,
-        }),
+        v2PageEnabled('updates')
+          ? renderV2UpdatesPage(updates.data, {
+              filtered: Boolean(qualification),
+              page,
+              hasMore: Boolean(updates.pagination?.hasMore),
+              qualification,
+              canonical: `${siteOrigin()}${pathname}`,
+            })
+          : renderUpdatesPage(updates.data, {
+              filtered: Boolean(qualification),
+              page,
+              hasMore: Boolean(updates.pagination?.hasMore),
+              qualification,
+            }),
       );
     }
     if (routeMatch) {
@@ -1257,17 +1435,24 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderQualificationSectionPage(
-          view,
-          section,
-          year,
-          {
-            historyAllYears:
-              section === 'pass-rate' &&
-              url.searchParams.get('history') === 'all',
-          },
-          parameterVariant,
-        ),
+        v2PageEnabled('detail')
+          ? renderV2QualificationPage(view, section, year, {
+              historyAllYears:
+                section === 'pass-rate' &&
+                url.searchParams.get('history') === 'all',
+              noindex: parameterVariant,
+            })
+          : renderQualificationSectionPage(
+              view,
+              section,
+              year,
+              {
+                historyAllYears:
+                  section === 'pass-rate' &&
+                  url.searchParams.get('history') === 'all',
+              },
+              parameterVariant,
+            ),
       );
     }
     if (pathname === '/') {
@@ -1296,11 +1481,23 @@ export async function handleRequest(
           factsBySlug[result.value.slug] = result.value.facts;
         }
       }
+      const directoryItems = launchQualifications.map((qualification) => ({
+        ...qualification,
+        status: 'verified' as const,
+        facts: factsBySlug[qualification.slug] ?? [],
+      }));
       return sendHtml(
         req,
         res,
         200,
-        renderHomePage(calendarEvents, updateEvents, factsBySlug),
+        v2PageEnabled('home')
+          ? renderV2HomePage(
+              calendarEvents,
+              updateEvents,
+              factsBySlug,
+              directoryItems,
+            )
+          : renderHomePage(calendarEvents, updateEvents, factsBySlug),
       );
     }
     return sendHtml(req, res, 404, renderNotFoundPage());
@@ -1348,7 +1545,11 @@ const webHost = process.env.WEB_HOST ?? '127.0.0.1';
 
 // Tests import handleRequest directly; only a real process binds the port.
 if (process.env.NODE_ENV !== 'test') {
-  server.listen(port, webHost, () =>
-    console.log(`web server on http://${webHost}:${port}`),
-  );
+  server.listen(port, webHost, () => {
+    const uiV2Page = process.env.UI_V2_PAGE?.trim() || 'off';
+    const buildSha = process.env.BUILD_SHA?.trim() || 'unknown';
+    console.log(
+      `web server on http://${webHost}:${port} (UI_V2_PAGE=${uiV2Page}, BUILD_SHA=${buildSha})`,
+    );
+  });
 }

@@ -1,5 +1,9 @@
 FROM node:24-slim AS build
 WORKDIR /app
+# T04: the commit being built. CI/compose inject it so a running container can
+# answer "which Git SHA is this?" through /version. Defaults to "unknown" for
+# local builds that do not care.
+ARG BUILD_SHA=unknown
 RUN npm install -g pnpm@11.16.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY apps ./apps
@@ -12,7 +16,10 @@ RUN cp -r apps/web/public dist/apps/web/public \
 
 FROM node:24-slim
 WORKDIR /app
+ARG BUILD_SHA=unknown
 ENV NODE_ENV=production
+# Runtime-visible build identity; read by apps/web/src/server.ts /version.
+ENV BUILD_SHA=${BUILD_SHA}
 RUN npm install -g pnpm@11.16.0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod

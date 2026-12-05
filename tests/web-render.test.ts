@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   qualificationSectionHasContent,
   qualificationSitemapContent,
+  qualificationSitemapLastmod,
   renderQualificationDirectory,
   renderQualificationPage,
   renderQualificationSectionPage,
@@ -1920,6 +1921,32 @@ describe('section content gating and discovery', () => {
       2022,
     );
     expect(oldestIndexable).not.toContain('<meta name="robots"');
+  });
+
+  it('dates sitemap paths from the newest approved fact on each page (P0-2)', () => {
+    const datedView = view([
+      {
+        ...fact('exam_date', 2026, '2026年10月18日'),
+        verifiedAt: '2026-09-01T00:00:00.000Z',
+      },
+      {
+        ...fact('fee', 2027, '7,500円'),
+        verifiedAt: '2026-10-05T00:00:00.000Z',
+      },
+      {
+        ...fact('pass_rate', 2025, '30.7%'),
+        verifiedAt: '2026-08-01T00:00:00.000Z',
+      },
+    ]);
+    const lastmod = qualificationSitemapLastmod(datedView);
+    // Overview and application both contain the newest approved fact (2027 fee).
+    expect(lastmod['/shikaku/it-passport/']).toBe('2026-10-05');
+    expect(lastmod['/shikaku/it-passport/application/']).toBe('2026-10-05');
+    // The annual page only counts facts of its own year.
+    expect(lastmod['/shikaku/it-passport/2026/']).toBe('2026-09-01');
+    expect(lastmod['/shikaku/it-passport/pass-rate/']).toBe('2026-08-01');
+    // A section with no facts keeps no timestamp at all.
+    expect(lastmod['/shikaku/it-passport/exam-content/']).toBeUndefined();
   });
 
   it('leaves the whole window unindexed when every annual page is stale (SC-02)', () => {

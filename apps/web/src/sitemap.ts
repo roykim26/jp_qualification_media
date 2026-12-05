@@ -10,6 +10,12 @@ export type QualificationSitemapContent = {
   annualYears: readonly number[];
 };
 
+export type SitemapEntry = {
+  path: string;
+  /** JST `YYYY-MM-DD`, omitted when no approved fact can date the page. */
+  lastmod?: string;
+};
+
 // A section without approved facts renders an empty state with noindex, so it
 // must not be advertised in the sitemap either.
 export function sitemapQualificationPaths(
@@ -27,4 +33,21 @@ export function sitemapQualificationPaths(
     ...(has('exam-content') ? [`/shikaku/${slug}/exam-content/`] : []),
     ...(has('pass-rate') ? [`/shikaku/${slug}/pass-rate/`] : []),
   ];
+}
+
+/**
+ * P0-2: attach `lastmod` to the paths this qualification advertises. The
+ * timestamps come from `qualificationSitemapLastmod()` in render.ts, which
+ * derives them from approved facts; a path without one stays undated.
+ */
+export function sitemapQualificationEntries(
+  slug: string,
+  status: string,
+  content: QualificationSitemapContent,
+  lastmodByPath: Readonly<Record<string, string>> = {},
+): SitemapEntry[] {
+  return sitemapQualificationPaths(slug, status, content).map((path) => {
+    const lastmod = lastmodByPath[path];
+    return lastmod ? { path, lastmod } : { path };
+  });
 }

@@ -70,6 +70,9 @@ jobs:
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # T04: the commit SHA becomes the image's BUILD_SHA, exposed by /version.
+      BUILD_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,3 +80,8 @@ jobs:
           node-version: 24
       - name: Build the production image and smoke it
         run: node scripts/docker-smoke.mjs
+      # Reuses the smoke build's layer cache: only the ARG→ENV layer differs.
+      - name: Verify the Dockerfile embeds the commit SHA
+        run: |
+          docker build --build-arg BUILD_SHA="${BUILD_SHA}" --file Dockerfile --tag "jpqm-sha-check:${GITHUB_RUN_ID}" .
+          docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "jpqm-sha-check:${GITHUB_RUN_ID}" | grep -Fx "BUILD_SHA=${BUILD_SHA}"

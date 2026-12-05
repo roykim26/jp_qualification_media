@@ -5,5 +5,13 @@
   "sourceBehindDays": 7,
   "goneStatusCodes": [404, 410],
   "notificationFailureThreshold": 3,
-  "notificationStaleDays": 14
+  "notificationStaleDays": 14,
+  "syncDelayWarningHours": 48,
+  "syncDelayCriticalHours": 168,
+  "pendingReviewWarningDays": 3,
+  "pendingReviewCriticalDays": 7,
+  "approvedToPublicLagWarningHours": 24,
+  "approvedToPublicLagCriticalHours": 72,
+  "dataSyncManifestWarningHours": 72,
+  "dataSyncManifestCriticalHours": 168
 }

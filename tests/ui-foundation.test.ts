@@ -48,7 +48,10 @@ describe('shared UI foundation', () => {
 
     const home = renderHomePage();
     expect(home).toContain(`<link rel="stylesheet" href="${siteCssPath}"`);
-    expect(home).toContain('<noscript><link rel="stylesheet"');
+    // T11: the stylesheet loads without an inline `onload` handler (CSP has no
+    // 'unsafe-inline'), so there is no media="print" swap or <noscript> fallback.
+    expect(home).not.toContain('media="print"');
+    expect(home).not.toContain('onload=');
     expect(home).not.toContain(siteCss);
     // Each launched qualification adds one home-page card; the critical inline
     // budget grows with those cards while the full stylesheet stays external.
