@@ -947,9 +947,16 @@ function sendCachedHtml(
   entry: HtmlCacheEntry,
 ): ServerResponse {
   if (req.headers['if-none-match'] === entry.etag) {
+    // A 304 replaces the browser's stored headers with the ones sent here
+    // (RFC 9111 §4.3.4). Omitting the document's hash CSP made the browser
+    // adopt Caddy's hash-less default instead, which blocks the inline
+    // <style>/<script> on the next refresh: the page rendered unstyled. The
+    // 304 must therefore repeat exactly the headers the document was cached
+    // with.
     res.writeHead(304, {
       etag: entry.etag,
       'cache-control': HTML_CACHE_CONTROL,
+      ...entry.cspHeaders,
     });
     return res.end();
   }
@@ -1000,7 +1007,13 @@ function sendHtml(
     }
   }
   if (status === 200 && req.headers['if-none-match'] === etag) {
-    res.writeHead(304, { etag, 'cache-control': HTML_CACHE_CONTROL });
+    // Same reason as sendCachedHtml(): a 304 without the hash CSP lets the
+    // browser fall back to Caddy's hash-less default and drop the inline CSS.
+    res.writeHead(304, {
+      etag,
+      'cache-control': HTML_CACHE_CONTROL,
+      ...cspHeaders,
+    });
     return res.end();
   }
   res.writeHead(status, {
