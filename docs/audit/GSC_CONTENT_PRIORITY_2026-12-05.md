@@ -122,6 +122,15 @@ query,matched_slug,match_type,intent,clicks,impressions,ctr,position
 
 ## 3. 一页内容优先级结论（provisional，待 GSC 数据替换）
 
+### 3.0 2026-12-05 取数结果（受阻，无法替换）
+
+- 取数时间：2026-12-05 21:23（Asia/Shanghai）。
+- 结果：本机 Chrome 的默认配置未登录 Google，访问属性 URL 被重定向到 `https://search.google.com/search-console/about`，登录链接指向 `accounts.google.com/ServiceLogin`；无 SID/HSID/`__Secure-1PSID` 等 Google 认证 cookie。
+- 因此 Performance（近 28 天 / 前 28 天）、Pages、Indexing 均未取得任何数据；`samples` 全为 0。
+- 验证方式：GSC 属性设置页不可达，**无法确认**。站点代码只实现了 HTML 标记（`<meta name="google-site-verification">`，见 `apps/web/src/layout.ts`、`apps/web/src/design-v2.ts`），未实现 HTML 文件验证；这只是站点侧迹象，不是 GSC 设置的确认。
+- 原始记录：[access_status.json](gsc-data/2026-12-05/access_status.json)。
+- 处置：未改任何 GSC 设置，未点验证/用户管理/移除，未尝试登录或 2FA；第 3 节其余 provisional 结论保持不变，等登录态恢复后按同一模板重跑。
+
 没有 GSC 权限时，不用搜索量假装结论。以下只依据现有数据完整性与站点结构：
 
 ### 现在就能做（不依赖 GSC）
@@ -154,11 +163,13 @@ query,matched_slug,match_type,intent,clicks,impressions,ctr,position
 
 ## 5. 当前阻塞
 
-| 项                      | 状态   | 需要的权限/动作         |
-| ----------------------- | ------ | ----------------------- |
-| GSC Performance 导出    | 未执行 | GSC 只读权限或 API 凭据 |
-| GSC Pages/Indexing 导出 | 未执行 | 同上                    |
-| GSC Queries 映射        | 未执行 | 同上                    |
+| 项                      | 状态                             | 需要的权限/动作                            |
+| ----------------------- | -------------------------------- | ------------------------------------------ |
+| GSC Performance 导出    | 未执行：登录态失效（2026-12-05） | 先在 Chrome 登录有该属性权限的 Google 账号 |
+| GSC Pages/Indexing 导出 | 未执行：登录态失效（2026-12-05） | 同上                                       |
+| GSC Queries 映射        | 未执行：登录态失效（2026-12-05） | 同上                                       |
+
+手动导出方案：把 GSC 导出的 CSV 放到 `docs/audit/gsc-data/2026-12-05/`（命名与列要求见该目录的 `README.md`），然后在仓库根目录运行 `python scripts/gsc-analyze.py`，生成 `docs/audit/GSC_ANALYSIS_2026-12-05.md`。本节 provisional 结论在人工审核前不变。
 
 ## 6. T19 已执行页面（2026-12-05）
 

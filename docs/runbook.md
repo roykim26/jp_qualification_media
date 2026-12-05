@@ -379,6 +379,14 @@ pnpm patrol:record
 
 落库只写 `capture_runs`／`snapshots`／`source_checks`，不产候选、不改事实；未登记在 `sources` 表的 capture-only id 会以 `skipped_unregistered` 跳过（2026-11-25 实测 11 条）。`source_checks` 的 `checked_at` 用报告时间，所以生产「来源健康」立刻反映这次抓取——这是清掉陈旧 `blocked` 记录的正规方式（陈旧记录不会再被手工 UPDATE 掩盖）。
 
+### Windows 计划任务（自动巡检链）
+
+任务名 `JpQualificationMedia-Patrol`，调用 `scripts\patrol-scheduled.ps1`（在仓库根目录执行）。触发：每 6 小时一次，并在当前用户登录后 5 分钟补跑一次。日志写入 `var/patrol/scheduled-<yyyyMMdd>.log`（本地时间、UTF-8、追加）。
+
+前置条件：Docker Desktop 必须已启动，本地库容器（默认 `jpqm-pg18`）能被 `docker` 访问；调度器不继承交互式 PATH，脚本会自行解析 docker/node/python 并前置到 PATH，`.env` 的 `DATABASE_URL` 也应可用。
+
+脚本按 `patrol:sources → patrol:record → patrol:sync` 顺序执行，任一步失败即停止并返回非零退出码；它把本节两次明示授权固化为定时任务，启用前需确认所有者已授权定时巡检抓取与本地运营表写入。
+
 ## 人工日检（ops:daily，只读）
 
 用途：一条只读命令产出当日运营日报，回答「今天先处理什么」。聚合来源健康（最近检查、连续失败、告警级）、到期事实/滞后来源（与 `data:staleness` 同口径）、待审队列、facts 对基线只读比对、巡检覆盖缺口。告警分级：连续失败 ≥3、`blocked`、404/410 单次 → critical；连续失败 1–2、来源 >7 天无成功检查 → warning。阈值在 `config/source-ops.json`。
@@ -936,6 +944,7 @@ cd /opt/jpqm && git pull && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f 
 | 2026-12-05（JST） | `acfa5409f8a1806e5ef2775d37a7b4569fcf7c9a` | web=`sha256:e8f68c11903e5ed853c81f8bf7614a10703472615ba461dc99bce63fbafaeb74`；api=`sha256:517ce583b70c302b093ba68d844dccbe542522b9ef50becdc5383a866275a7d5` | 2026-12-05 16:08:50 JST（07:08:50Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=acfa5409…` | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、22 详情页、`/version`、`/robots.txt`、`/sitemap.xml`；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 全通过                                                                                                                                         | `5d07088`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T070332Z` / `deploy-api:rollback-20261205T070332Z`） |
 | 2026-12-05（JST） | `6aeda32735a5ef03e085e1758f6d14f28ca5d0e5` | web=`sha256:93391d558076160c68f13816d50f84e1dd1eeb589b9d44dde97ecdedb5024674`；api=`sha256:bbfec9a832501a166566565ff58cf9bb76115a22f1e47878efa551e65548ce88` | 2026-12-05 17:25:47 JST（08:25:47Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=6aeda32…`  | `/`、`/shikaku/`、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、`/version`、`/robots.txt`、`/sitemap.xml` 均 200；6 个 information-security-specialist 事件 ICS 200（id 103–113 字符）；超长 ID（120/200）404；撤销同意后四项交互 0 个 Google 请求且刷新后仍 0；同意后 search/compare_submit/filter_apply/outbound_click 均触发 | `acfa540`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T162405Z` / `deploy-api:rollback-20261205T162405Z`） |
 | 2026-12-05（JST） | `93755a4e4aeb36e256432940ac4c404bd426eea1` | web=`sha256:097a4c586cfdbe3c2b72d6f44ff78032dc6677c353b7569f17b377ea3fc1f606`；api=`sha256:f2075ba9f7c0ceeeeb43f1b9f09056f3c2fef356922022ff18675356b65c29cb` | 2026-12-05 17:39:30 JST（08:39:30Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=93755a4…`  | `/version` buildSha=`93755a4…`；`/shikaku/doboku-2/` 与 `/shikaku/doboku-2/exam-content/` 含 `002048590.pdf`，sitemap 146 URL 均无 `002046710`；`prod_v2_smoke.py --http-only` 27/27；迁移 `0053` 已应用（幂等，0 行变更）                                                                                                          | `6aeda32`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T083743Z` / `deploy-api:rollback-20261205T083743Z`） |
+| 2026-12-05（JST） | `dab1c304803599c592b308175c603065e2603b31` | web=`sha256:9a77f757e71fd96ea36b3d60bd8992873489af21813562ca172f5313d7a0a76b`；api=`sha256:6aaba2efe45e9a3facb952336fa9cbf98c639b90f3ae20933791c64160f93aa3` | 2026-12-05 23:18:45 JST（14:18:45Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=dab1c30…`  | `/`、`/shikaku/`（22 行）、`/schedule/`、`/compare/`、`/pass-rate/`、`/guide/`、`/updates/` 均 200；404 为 404+noindex；`/version` buildSha=`dab1c30…`、v2All=true；CSP enforce 头存在；canonical 绝对；首页 6/6 pick 卡带摘要（takken 无 summary 字段不再被过滤）；smoke 27/27、SEO 9/9                                            | `93755a4`（`UI_V2_PAGE=all`；镜像 `deploy-web:rollback-20261205T141646Z` / `deploy-api:rollback-20261205T141646Z`） |
 
 字段口径：
 
