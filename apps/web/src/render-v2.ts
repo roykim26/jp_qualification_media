@@ -610,11 +610,8 @@ export function renderV2ShikakuDirectory(
       deadlineEvents.find((event) => (event.dateValue ?? '') >= today) ??
       deadlineEvents[deadlineEvents.length - 1] ??
       null;
-    const anytime = facts.some(
-      (fact) =>
-        fact.factKey.startsWith('exam_schedule') &&
-        /随時|通年/.test(fact.displayValue),
-    );
+    const anytime =
+      !exam && facts.some((fact) => /随時|通年/.test(fact.displayValue));
     const statusValue = String(item.status);
     const closedByStatus = [
       'completed',
@@ -662,7 +659,9 @@ export function renderV2ShikakuDirectory(
         fact.factKey === 'pass_rate' || fact.factKey.startsWith('pass_rate'),
     );
     const passText = pass ? formatFactDisplayValue(pass) : '未確認';
-    const hasPercent = /\d+(?:\.\d+)?%/.test(passText);
+    const passMatch = passText.match(/\d+(?:\.\d+)?%/);
+    const passLabel = passMatch ? passMatch[0] : passText;
+    const hasPercent = Boolean(passMatch);
 
     const examDateLabel = exam
       ? compactDate(exam.dateValue)
@@ -707,7 +706,7 @@ export function renderV2ShikakuDirectory(
   <td class="c-exam v2-qual-date" data-label="試験日"><b>${escapeHtml(examDateLabel)}</b><small>${escapeHtml(examNote)}</small></td>
   <td class="c-deadline v2-qual-date" data-label="申込締切"><b>${escapeHtml(deadlineLabel)}</b><small>${escapeHtml(deadlineNote)}</small></td>
   <td class="c-fee v2-qual-fee" data-label="受験料"><b>${fee ? escapeHtml(fee.display) : '未確認'}</b><small>${fee ? (fee.isRange ? '級・方式で異なる' : `${fee.examYear}年度`) : '公式発表待ち'}</small></td>
-  <td class="c-pass v2-qual-pass" data-label="合格率">${hasPercent ? `<b>${escapeHtml(passText)}</b><small>${pass ? `${pass.examYear}年度・公式発表` : ''}</small>` : '<span class="none">未確認</span><small>公式統計は未取得</small>'}</td>
+  <td class="c-pass v2-qual-pass" data-label="合格率">${hasPercent ? `<b>${escapeHtml(passLabel)}</b><small>${pass ? `${pass.examYear}年度・公式発表` : ''}</small>` : '<span class="none">未確認</span><small>公式統計は未取得</small>'}</td>
   <td class="c-status v2-qual-status" data-label="状態"><span class="${statusClass}">${escapeHtml(statusLabel)}</span></td>
 </tr>`;
 
