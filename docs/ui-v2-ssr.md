@@ -1,6 +1,6 @@
 # UI V2 SSR 迁移（全站）
 
-> 状态：**全站页面已实现，默认关闭，按页灰度**
+> 状态：**全站页面已实现并上线（UI_V2_PAGE=all），可按页回滚**
 > 范围：home / schedule / compare / compare pair / pass-rate / shikaku（目录+详情+年度+section）/ guide（含文章）/ updates / about
 > 最后更新：2026-12-05
 
@@ -31,7 +31,7 @@ UI_V2_PAGE=guide
 UI_V2_PAGE=guide,about,updates
 
 # 加上 shikaku
-UI_V2_PAGE=guide,about,updates,shikaku
+UI_V2_PAGE=all
 
 # 全开（后续页面接入后使用）
 UI_V2_PAGE=all

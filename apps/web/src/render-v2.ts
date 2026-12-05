@@ -1016,12 +1016,41 @@ function buildHomeCard(
     fact.factKey.startsWith('application_deadline'),
   );
   const factDate = (fact: PublicFact | null): string | null => {
-    const normalized = (fact?.normalizedValue ?? {}) as {
-      date?: unknown;
-      start?: unknown;
-    };
-    const value = normalized.date ?? normalized.start;
-    return typeof value === 'string' ? value.slice(0, 10) : null;
+    if (!fact) return null;
+    const normalized = fact.normalizedValue;
+    const candidates: unknown[] = [];
+    if (typeof normalized === 'string') candidates.push(normalized);
+    else if (normalized && typeof normalized === 'object') {
+      candidates.push(
+        (normalized as { date?: unknown }).date,
+        (normalized as { start?: unknown }).start,
+      );
+    }
+    const displayIso = String(fact.displayValue).match(
+      /\d{4}-\d{2}-\d{2}/,
+    )?.[0];
+    if (displayIso) candidates.push(displayIso);
+    for (const candidate of candidates) {
+      if (typeof candidate !== 'string') continue;
+      const match = candidate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (match) return `${match[1]}-${match[2]}-${match[3]}`;
+    }
+    const japanese = String(fact.displayValue).match(
+      /(\d{4})年(\d{1,2})月(\d{1,2})日/,
+    );
+    if (japanese) {
+      return `${japanese[1]}-${japanese[2].padStart(2, '0')}-${japanese[3].padStart(2, '0')}`;
+    }
+    return null;
+  };
+  const factDisplay = (fact: PublicFact | null): string => {
+    if (!fact) return '未確認';
+    if (fact.normalizedValue === 'venue_defined') return '会場ごとに設定';
+    return formatFactDisplayValue({
+      factKey: fact.factKey,
+      displayValue: fact.displayValue,
+      normalizedValue: fact.normalizedValue,
+    });
   };
   const examDate = examEvent?.dateValue ?? factDate(examFact);
   const deadlineDate = deadlineEvent?.dateValue ?? factDate(deadlineFact);
@@ -1032,6 +1061,8 @@ function buildHomeCard(
     : null;
   const anytime =
     !examDate && facts.some((fact) => /随時|通年/.test(fact.displayValue));
+  const venueDefined =
+    !examDate && examFact?.normalizedValue === 'venue_defined';
   const examDays = daysUntil(examDate);
   let status = '未発表';
   let statusClass = '';
@@ -1056,17 +1087,17 @@ function buildHomeCard(
     alias: item.aliasesJa?.[0] ?? '',
     field: FIELD_LABELS[item.field] ?? item.field,
     category: CATEGORY_LABELS[item.category] ?? item.category,
-    exam: examDate
-      ? compactDate(examDate)
-      : (examFact?.displayValue ?? '未確認'),
+    exam: examDate ? compactDate(examDate) : factDisplay(examFact),
     examNote: examDate
       ? `${examEvent?.examYear ?? examFact?.examYear ?? ''}年度${examDays !== null && examDays < 0 ? '・終了' : ''}`
       : anytime
         ? '随時・通年'
-        : '公式発表待ち',
+        : venueDefined
+          ? '会場別・日程未定'
+          : '公式発表待ち',
     deadline: deadlineDate
       ? compactDate(deadlineDate)
-      : (deadlineFact?.displayValue ?? '未確認'),
+      : factDisplay(deadlineFact),
     deadlineNote: deadlineDate
       ? `${deadlineEvent?.examYear ?? deadlineFact?.examYear ?? ''}年度`
       : '公式発表待ち',
