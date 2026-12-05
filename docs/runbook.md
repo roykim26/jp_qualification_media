@@ -379,6 +379,14 @@ pnpm patrol:record
 
 落库只写 `capture_runs`／`snapshots`／`source_checks`，不产候选、不改事实；未登记在 `sources` 表的 capture-only id 会以 `skipped_unregistered` 跳过（2026-11-25 实测 11 条）。`source_checks` 的 `checked_at` 用报告时间，所以生产「来源健康」立刻反映这次抓取——这是清掉陈旧 `blocked` 记录的正规方式（陈旧记录不会再被手工 UPDATE 掩盖）。
 
+### Windows 计划任务（自动巡检链）
+
+任务名 `JpQualificationMedia-Patrol`，调用 `scripts\patrol-scheduled.ps1`（在仓库根目录执行）。触发：每 6 小时一次，并在当前用户登录后 5 分钟补跑一次。日志写入 `var/patrol/scheduled-<yyyyMMdd>.log`（本地时间、UTF-8、追加）。
+
+前置条件：Docker Desktop 必须已启动，本地库容器（默认 `jpqm-pg18`）能被 `docker` 访问；调度器不继承交互式 PATH，脚本会自行解析 docker/node/python 并前置到 PATH，`.env` 的 `DATABASE_URL` 也应可用。
+
+脚本按 `patrol:sources → patrol:record → patrol:sync` 顺序执行，任一步失败即停止并返回非零退出码；它把本节两次明示授权固化为定时任务，启用前需确认所有者已授权定时巡检抓取与本地运营表写入。
+
 ## 人工日检（ops:daily，只读）
 
 用途：一条只读命令产出当日运营日报，回答「今天先处理什么」。聚合来源健康（最近检查、连续失败、告警级）、到期事实/滞后来源（与 `data:staleness` 同口径）、待审队列、facts 对基线只读比对、巡检覆盖缺口。告警分级：连续失败 ≥3、`blocked`、404/410 单次 → critical；连续失败 1–2、来源 >7 天无成功检查 → warning。阈值在 `config/source-ops.json`。
