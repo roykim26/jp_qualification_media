@@ -86,6 +86,8 @@ const html = renderV2ShikakuDirectory(
   '',
   'https://shikakucheck.com/shikaku/',
 );
-const out = resolve('output/ui-prototype-2026-12/eval/shikaku-ssr-fixture.html');
+const out = resolve(
+  'output/ui-prototype-2026-12/eval/shikaku-ssr-fixture.html',
+);
 writeFileSync(out, html, 'utf8');
 console.log(out);

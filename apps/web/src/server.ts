@@ -595,7 +595,7 @@ function isQualificationSummaryView(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const { qualification, facts, summary } = value;
   return (
-    summary === true &&
+    (summary === true || summary === null || summary === undefined) &&
     isRecord(qualification) &&
     typeof qualification.slug === 'string' &&
     typeof qualification.officialNameJa === 'string' &&
@@ -1297,22 +1297,20 @@ export async function handleRequest(
       // G-02 / ADR 0002 §2: whitelist the sort parameters and mark every
       // parameter variant noindex; the canonical stays on /pass-rate/.
       const query = parsePassRateIndexQuery(url.searchParams);
+      const entries = views.filter(({ view }) =>
+        qualificationSectionHasContent(view, 'pass-rate'),
+      );
       return sendHtml(
         req,
         res,
         200,
-        (() => {
-          const entries = views.filter(({ view }) =>
-            qualificationSectionHasContent(view, 'pass-rate'),
-          );
-          return v2PageEnabled('pass-rate')
-            ? renderV2PassRatePage(buildPassRateRows(entries))
-            : renderPassRateIndex(entries, {
-                sort: query.sort,
-                order: query.order,
-                noindex: query.noindex,
-              });
-        })(),
+        v2PageEnabled('pass-rate')
+          ? renderV2PassRatePage(buildPassRateRows(entries))
+          : renderPassRateIndex(entries, {
+              sort: query.sort,
+              order: query.order,
+              noindex: query.noindex,
+            }),
       );
     }
     const aboutMatch = pathname.match(/^\/about\/([^/]+)\/?$/);
