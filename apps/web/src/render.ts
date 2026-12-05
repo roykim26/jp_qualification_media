@@ -282,7 +282,7 @@ function categoryLabel(value: string): string {
   return categoryLabels[value] ?? value;
 }
 
-function factLabel(factKey: string): string {
+export function factLabel(factKey: string): string {
   const subject = factKey.match(
     /^exam_subject_([ab])_(time|question_count|answer_count|format)$/,
   );
@@ -2844,6 +2844,42 @@ function passRateColumnValue(
 
 function renderPassRateTableRow(row: PassRateIndexRow): string {
   return `<tr><th scope="row"><a href="${escapeHtml(row.href)}">${escapeHtml(row.name)}</a>${row.dimension ? `<span class="pass-rate-table__dimension">${escapeHtml(row.dimension)}</span>` : ''}</th><td data-label="年度">${row.year}</td><td data-label="受験者数">${escapeHtml(row.examinees ?? '—')}</td><td data-label="合格者数">${escapeHtml(row.passed ?? '—')}</td><td data-label="合格率">${escapeHtml(row.passRate ?? '—')}</td></tr>`;
+}
+
+export type PassRateRow = {
+  slug: string;
+  name: string;
+  dimension: string;
+  year: number;
+  examinees: string | null;
+  passed: string | null;
+  passRate: string | null;
+};
+
+/** V2 合格率データ用: 資格×実施区分の最新行を返す。 */
+export function buildPassRateRows(
+  entries: readonly {
+    qualification: Qualification;
+    view: PublicQualificationView;
+  }[],
+): PassRateRow[] {
+  const rows: PassRateRow[] = [];
+  for (const { qualification, view } of entries) {
+    for (const [groupKey, groupRows] of buildHistoryGroups(view.facts)) {
+      const latest = latestHistoryRow(groupRows);
+      if (!latest) continue;
+      rows.push({
+        slug: qualification.slug,
+        name: qualification.officialNameJa,
+        dimension: historyGroupDimensionLabel(groupKey),
+        year: latest.year,
+        examinees: historyCellValue(latest, 'examinees'),
+        passed: historyCellValue(latest, 'passed'),
+        passRate: historyCellValue(latest, 'pass_rate'),
+      });
+    }
+  }
+  return rows;
 }
 
 export function renderPassRateIndex(

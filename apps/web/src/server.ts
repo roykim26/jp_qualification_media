@@ -14,6 +14,7 @@ import {
   renderHomePage,
   renderNotFoundPage,
   parsePassRateIndexQuery,
+  buildPassRateRows,
   renderPassRateIndex,
   renderQualificationDirectory,
   renderQualificationSectionPage,
@@ -29,7 +30,12 @@ import { v2PageEnabled } from './design-v2.js';
 import {
   renderV2AboutPage,
   renderV2EditorialPage,
+  renderV2ComparePage,
   renderV2GuideIndex,
+  renderV2HomePage,
+  renderV2PassRatePage,
+  renderV2QualificationPage,
+  renderV2SchedulePage,
   renderV2ShikakuDirectory,
   renderV2UpdatesPage,
 } from './render-v2.js';
@@ -1080,12 +1086,16 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderSchedulePage(calendar.data, {
-          year: url.searchParams.get('year') ?? undefined,
-          qualification: url.searchParams.get('qualification') ?? undefined,
-          type: url.searchParams.get('type') ?? undefined,
-          range: url.searchParams.get('range') ?? undefined,
-        }),
+        v2PageEnabled('schedule')
+          ? renderV2SchedulePage(calendar.data, {
+              q: url.searchParams.get('q') ?? undefined,
+            })
+          : renderSchedulePage(calendar.data, {
+              year: url.searchParams.get('year') ?? undefined,
+              qualification: url.searchParams.get('qualification') ?? undefined,
+              type: url.searchParams.get('type') ?? undefined,
+              range: url.searchParams.get('range') ?? undefined,
+            }),
       );
     }
     if (pathname === '/compare' || pathname === '/compare/') {
@@ -1094,7 +1104,9 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderComparePage(comparison.data, launchQualifications),
+        v2PageEnabled('compare')
+          ? renderV2ComparePage(comparison.data, launchQualifications)
+          : renderComparePage(comparison.data, launchQualifications),
       );
     }
     if (pathname === '/guide' || pathname === '/guide/') {
@@ -1167,16 +1179,20 @@ export async function handleRequest(
       // G-02 / ADR 0002 §2: whitelist the sort parameters and mark every
       // parameter variant noindex; the canonical stays on /pass-rate/.
       const query = parsePassRateIndexQuery(url.searchParams);
+      const entries = views.filter(({ view }) =>
+        qualificationSectionHasContent(view, 'pass-rate'),
+      );
       return sendHtml(
         req,
         res,
         200,
-        renderPassRateIndex(
-          views.filter(({ view }) =>
-            qualificationSectionHasContent(view, 'pass-rate'),
-          ),
-          { sort: query.sort, order: query.order, noindex: query.noindex },
-        ),
+        v2PageEnabled('pass-rate')
+          ? renderV2PassRatePage(buildPassRateRows(entries))
+          : renderPassRateIndex(entries, {
+              sort: query.sort,
+              order: query.order,
+              noindex: query.noindex,
+            }),
       );
     }
     const aboutMatch = pathname.match(/^\/about\/([^/]+)\/?$/);
@@ -1204,11 +1220,17 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderEditorialPage(
-          page,
-          'comparison',
-          `/compare/${comparisonGuideMatch[1]}/`,
-        ),
+        v2PageEnabled('comparison-guide')
+          ? renderV2EditorialPage(
+              page,
+              'comparison',
+              `/compare/${comparisonGuideMatch[1]}/`,
+            )
+          : renderEditorialPage(
+              page,
+              'comparison',
+              `/compare/${comparisonGuideMatch[1]}/`,
+            ),
       );
     }
     const guideMatch = pathname.match(/^\/guide\/([^/]+)\/?$/);
@@ -1223,7 +1245,9 @@ export async function handleRequest(
         200,
         v2PageEnabled('guide')
           ? renderV2EditorialPage(page, 'guide', `${siteOrigin()}${pathname}`)
-          : renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
+          : v2PageEnabled('guide-detail')
+            ? renderV2EditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`)
+            : renderEditorialPage(page, 'guide', `/guide/${guideMatch[1]}/`),
       );
     }
     if (pathname === '/updates' || pathname === '/updates/') {
@@ -1294,17 +1318,24 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderQualificationSectionPage(
-          view,
-          section,
-          year,
-          {
-            historyAllYears:
-              section === 'pass-rate' &&
-              url.searchParams.get('history') === 'all',
-          },
-          parameterVariant,
-        ),
+        v2PageEnabled('detail')
+          ? renderV2QualificationPage(view, section, year, {
+              historyAllYears:
+                section === 'pass-rate' &&
+                url.searchParams.get('history') === 'all',
+              noindex: parameterVariant,
+            })
+          : renderQualificationSectionPage(
+              view,
+              section,
+              year,
+              {
+                historyAllYears:
+                  section === 'pass-rate' &&
+                  url.searchParams.get('history') === 'all',
+              },
+              parameterVariant,
+            ),
       );
     }
     if (pathname === '/') {
@@ -1333,11 +1364,23 @@ export async function handleRequest(
           factsBySlug[result.value.slug] = result.value.facts;
         }
       }
+      const directoryItems = launchQualifications.map((qualification) => ({
+        ...qualification,
+        status: 'verified' as const,
+        facts: factsBySlug[qualification.slug] ?? [],
+      }));
       return sendHtml(
         req,
         res,
         200,
-        renderHomePage(calendarEvents, updateEvents, factsBySlug),
+        v2PageEnabled('home')
+          ? renderV2HomePage(
+              calendarEvents,
+              updateEvents,
+              factsBySlug,
+              directoryItems,
+            )
+          : renderHomePage(calendarEvents, updateEvents, factsBySlug),
       );
     }
     return sendHtml(req, res, 404, renderNotFoundPage());

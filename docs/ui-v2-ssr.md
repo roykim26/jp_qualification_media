@@ -1,7 +1,7 @@
-# UI V2 SSR 迁移（guide / updates / about / shikaku）
+# UI V2 SSR 迁移（全站）
 
-> 状态：**已实现，默认关闭，按页灰度；shikaku 待生产冒烟**
-> 范围：`guide`（含文章页）、`updates`、`about`、`shikaku` 目录页
+> 状态：**全站页面已实现，默认关闭，按页灰度**
+> 范围：home / schedule / compare / compare pair / pass-rate / shikaku（目录+详情+年度+section）/ guide（含文章）/ updates / about
 > 最后更新：2026-12-05
 
 ## 为什么不是直接替换
@@ -12,14 +12,14 @@
 
 ## 新增/修改文件
 
-| 文件                                 | 作用                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------ |
-| `apps/web/src/design-v2.ts`          | V2 共享 tokens、header/footer/cookie/menu、`renderV2Document`、`v2PageEnabled` |
-| `apps/web/src/render-v2.ts`          | guide / guide 文章 / about / updates / shikaku 目录的 V2 renderer              |
-| `apps/web/src/server.ts`             | 在对应 route 中按 `UI_V2_PAGE` 选择 V2 或旧 renderer                           |
-| `tests/design-v2.test.ts`            | 开关解析、document、guide、about、updates、shikaku 表格                        |
-| `scripts/v2_mock_api.py`             | 本地验证 updates 用的最小 API（不参与生产）                                    |
-| `scripts/render_shikaku_fixture.mts` | 用 3 条本地 fixture 渲染 shikaku，只用于视觉检查                               |
+| 文件                                 | 作用                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `apps/web/src/design-v2.ts`          | V2 共享 tokens、header/footer/cookie/menu、`renderV2Document`、`v2PageEnabled`                         |
+| `apps/web/src/render-v2.ts`          | 全站 V2 renderer（home / schedule / compare / pass-rate / shikaku / detail / guide / updates / about） |
+| `apps/web/src/server.ts`             | 在对应 route 中按 `UI_V2_PAGE` 选择 V2 或旧 renderer                                                   |
+| `tests/design-v2.test.ts`            | 开关解析、document、guide、about、updates、shikaku 表格                                                |
+| `scripts/v2_mock_api.py`             | 本地验证 updates 用的最小 API（不参与生产）                                                            |
+| `scripts/render_shikaku_fixture.mts` | 用 3 条本地 fixture 渲染 shikaku，只用于视觉检查                                                       |
 
 ## 开关
 
@@ -42,16 +42,22 @@ UI_V2_PAGE=all
 
 ## 路由
 
-| 路径            | V2 renderer                            | 旧 renderer                    |
-| --------------- | -------------------------------------- | ------------------------------ |
-| `/guide/`       | `renderV2GuideIndex`                   | `renderGuideIndex`             |
-| `/guide/:slug/` | `renderV2EditorialPage(page, 'guide')` | `renderEditorialPage`          |
-| `/about/:slug/` | `renderV2AboutPage`                    | `renderEditorialPage`          |
-| `/updates/`     | `renderV2UpdatesPage`                  | `renderUpdatesPage`            |
-| `/shikaku/`     | `renderV2ShikakuDirectory`             | `renderQualificationDirectory` |
+| 路径                         | V2 renderer                              | 旧 renderer                      |
+| ---------------------------- | ---------------------------------------- | -------------------------------- |
+| `/guide/`                    | `renderV2GuideIndex`                     | `renderGuideIndex`               |
+| `/guide/:slug/`              | `renderV2EditorialPage(page, 'guide')`   | `renderEditorialPage`            |
+| `/about/:slug/`              | `renderV2AboutPage`                      | `renderEditorialPage`            |
+| `/updates/`                  | `renderV2UpdatesPage`                    | `renderUpdatesPage`              |
+| `/`                          | `renderV2HomePage`                       | `renderHomePage`                 |
+| `/schedule/`                 | `renderV2SchedulePage`                   | `renderSchedulePage`             |
+| `/compare/`                  | `renderV2ComparePage`                    | `renderComparePage`              |
+| `/compare/:pair/`            | `renderV2EditorialPage(..., comparison)` | `renderEditorialPage`            |
+| `/pass-rate/`                | `renderV2PassRatePage`                   | `renderPassRateIndex`            |
+| `/shikaku/`                  | `renderV2ShikakuDirectory`               | `renderQualificationDirectory`   |
+| `/shikaku/:slug/` 及 section | `renderV2QualificationPage`              | `renderQualificationSectionPage` |
 
-`shikaku` 的 canonical 固定为 `${siteOrigin()}/shikaku/`；有 `q` 参数时 `noindex,nofollow`，
-与旧目录页一致。详情页 `/shikaku/:slug/` 仍走旧 renderer，不在本次范围。
+`shikaku` 的 canonical 固定为 `${siteOrigin()}/shikaku/`；有 `q` 参数时 `noindex,nofollow`。
+详情页的 canonical 使用不带查询串的 URL；`parameterVariant` 的 section 详情输出 `noindex,nofollow`。
 
 ## shikaku 目录页的数据边界
 
@@ -65,7 +71,7 @@ UI_V2_PAGE=all
 - 状態：`closed`（status 完结/考试日已过）、`anytime`（随時/通年）、`unknown`（无考试日）、
   `upcoming`（有未来考试日）；`open`（申込締切未过）在 tab 上归入「これから」，badge 显示「受付中」。
 - 排序：upcoming 日期升序 → anytime → unknown → closed 日期降序；客户端支持资格名顺/受験料安い顺。
-- 未做：CSV、对比勾选、收藏、按都道府县筛选、详细页 V2。
+- 未做：CSV、收藏、按都道府县筛选。
 
 ## 本地验证
 
@@ -87,23 +93,18 @@ npx tsx apps/web/src/server.ts
 # http://127.0.0.1:3101/shikaku/
 ```
 
-`/updates/` 依赖 Postgres/API。本地未启动 DB 时，旧 API 会返回 `database_not_configured`；
-此时用 `v2_mock_api.py` 只验证渲染与交互，不代表生产数据已经接通。
-`shikaku` 的本地视觉可用 fixture 渲染，不依赖 API：
+全站已迁 V2；数据页仍依赖 API/DB。本地未启动 DB 时，用 fixture 只验证渲染与交互，不代表生产数据已经接通：
 
 ```bash
-npx tsx scripts/render_shikaku_fixture.mts
-# 输出 output/ui-prototype-2026-12/eval/shikaku-ssr-fixture.html
+npx tsx scripts/render_home_fixture.mts
+# 输出 var/{home,schedule,compare,pass-rate,detail,detail-annual,compare-pair,guide-detail}-fixture.html
 ```
 
 ## 已验证
 
 - `npx tsc --noEmit` 通过。
-- `npx vitest run tests/design-v2.test.ts tests/web-server.test.ts tests/web-render.test.ts`：
-  123 / 123 通过（design 6、web-server 18、web-render 99）。
-- shikaku fixture：3 行、6 列、无横向溢出（1440 / 390 / 320）；搜索「宅建」=1 行、
-  状态 tab「終了」=1 行、分野「金融」=1 行、排序「受験料が安い順」= FP→IT→宅建、
-  空态显示「条件に一致する資格はありません」。
+- `npm test`：662 / 662 通过（41 files）；`npm run build`、`npm run lint` 通过。
+- fixture 覆盖 home/schedule/compare/pass-rate/detail（overview+annual）/compare-pair/guide-detail；1440/390/320 均无横向溢出。
 - 既有 V2 页：guide 1440 / 390 / 320 = 2238 / 3106 / 3440；guide 文章 1826 / 1869 / 2151；
   updates 1870 / 1810 / 1933（mock 3 条）；about 1779 / 2351 / 2523。
 - 生产灰度观察（2026-12-05）：guide/about/updates 连续三次 18/18 冒烟通过；V2 页 TTFB
@@ -117,13 +118,12 @@ npx tsx scripts/render_shikaku_fixture.mts
 2. **about 内容**：V2 复用现有 `EditorialPage.sections`，`sources` 页实际只有 3 节，不是静态原型里的 6 节；这是数据边界，不是渲染缺失。
 3. **guide 索引**：4 张卡片来自 `editorialGuideEntries()`；新增 guide 会自动出现，不需要改模板。
 4. **未做**：JSON-LD、OGP、canonical 之外的 SEO 字段；`updates` 的“次へ”分页只在有 `hasMore` 时显示；真实 GA consent mode 未接。
-5. **未迁移**：home / detail / schedule / compare / pass-rate 仍走旧 renderer；不要打开 `UI_V2_PAGE=all` 指望它们也变 V2。
-6. **shikaku 详情**：`/shikaku/:slug/` 仍是旧详情页；目录链接过去会看到旧样式，这是本阶段的预期边界。
+5. **全站开关**：`UI_V2_PAGE=all` 会同时打开 home/schedule/compare/pass-rate/detail/guide-detail/comparison-guide。
+6. **详情数据边界**：详情页 `section` 与 `annualYear` 依赖旧 routeMatch；API 不可达时仍返回 503，不能靠 fixture 代替端到端。
 7. **测试抖动**：全量测试在后台有服务 + Playwright 时，`notify-feishu` / ops 若干 spawn 测试会 5s 超时；停掉后台服务后通过。不是代码回归。
 
 ## 下一步
 
-1. 生产部署 shikaku：`UI_V2_PAGE=guide,about,updates,shikaku`，冒烟 `/shikaku/` 1440/390/320、22 行、搜索/排序/tab、旧详情未变。
-2. 冒烟通过后观察 1 次（T+1h）再决定是否继续 schedule。
-3. 再迁 `schedule` / `home` / `detail`；每次只加一个 page key，配同页 QA。
-4. 最后再做 compare / pass-rate 与全站视觉回归。
+1. 生产部署 `UI_V2_PAGE=all`，逐页冒烟 home / schedule / compare / pass-rate / shikaku / detail / compare-pair / guide-detail。
+2. 观察 TTFB、404/503、320/390 溢出；异常时从 `UI_V2_PAGE` 移除 `all` 回滚。
+3. 再补详情页真实 API 端到端与 GA consent mode。

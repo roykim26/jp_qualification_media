@@ -6,11 +6,18 @@ import {
 import { v2PageEnabled } from '../apps/web/src/design-v2.js';
 import {
   renderV2AboutPage,
+  renderV2HomePage,
   renderV2GuideIndex,
+  renderV2PassRatePage,
+  renderV2QualificationPage,
   renderV2ShikakuDirectory,
   renderV2UpdatesPage,
 } from '../apps/web/src/render-v2.js';
-import type { QualificationDirectoryItem } from '../apps/web/src/render.js';
+import type {
+  PublicQualificationView,
+  QualificationDirectoryItem,
+} from '../apps/web/src/render.js';
+import type { PublicFact } from '../packages/schema/src/index.js';
 import type { PublicUpdateEvent } from '../packages/schema/src/updates.js';
 
 const original = process.env.UI_V2_PAGE;
@@ -139,5 +146,85 @@ describe('V2 static-page renderer', () => {
     expect(renderV2ShikakuDirectory([item], '宅建')).toContain(
       'name="robots" content="noindex,nofollow"',
     );
+  });
+});
+
+describe('V2 full-site renderers', () => {
+  const fact = (key: string, displayValue: string, examYear = 2026) =>
+    ({
+      qualificationSlug: 'takken',
+      examYear,
+      factKey: key,
+      displayValue,
+      normalizedValue: {},
+      verifiedAt: '2026-11-30T00:00:00Z',
+      status: 'approved',
+    }) as unknown as PublicFact;
+  const item = {
+    slug: 'takken',
+    officialNameJa: '宅地建物取引士',
+    aliasesJa: ['宅建'],
+    field: 'realestate',
+    category: 'national',
+    status: 'verified',
+    facts: [
+      fact('exam_date', '2026年10月18日(日)'),
+      fact('application_deadline', '2026年7月31日(金)'),
+      fact('fee', '8,200円'),
+      fact('pass_rate', '32.5%'),
+    ],
+  } as unknown as QualificationDirectoryItem;
+  const view = {
+    qualification: item,
+    status: 'verified',
+    facts: item.facts,
+    officialVerifiedAt: '2026-11-30T00:00:00Z',
+  } as unknown as PublicQualificationView;
+
+  it('renders the home page from calendar, updates and directory items', () => {
+    const html = renderV2HomePage([], [], { takken: item.facts ?? [] }, [item]);
+    expect(html).toContain('class="v2-home-hero"');
+    expect(html).toContain('class="v2-pick-card"');
+    expect(html).toContain('資格一覧（1資格）');
+  });
+
+  it('renders a detail page with facts and a noindex variant', () => {
+    const html = renderV2QualificationPage(view, 'overview');
+    expect(html).toContain('<h1>宅地建物取引士</h1>');
+    expect(html).toContain('要点サマリー');
+    expect(html).toContain('2026年10月18日(日)');
+    expect(html).toContain('class="v2-tabs"');
+    expect(html).not.toContain('noindex');
+    expect(
+      renderV2QualificationPage(view, 'overview', undefined, { noindex: true }),
+    ).toContain('noindex,nofollow');
+  });
+
+  it('renders grouped pass-rate rows without inventing a missing value', () => {
+    const rows = [
+      {
+        slug: 'takken',
+        name: '宅地建物取引士',
+        dimension: '1級',
+        year: 2026,
+        examinees: '10人',
+        passed: '5人',
+        passRate: '50.0%',
+      },
+      {
+        slug: 'takken',
+        name: '宅地建物取引士',
+        dimension: '2級',
+        year: 2026,
+        examinees: null,
+        passed: null,
+        passRate: null,
+      },
+    ];
+    const html = renderV2PassRatePage(rows);
+    expect(html).toContain('宅地建物取引士');
+    expect(html).toContain('50.0%');
+    expect(html).toContain('未確認');
+    expect(html).toContain('data-rate-search');
   });
 });

@@ -1,12 +1,23 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
 
-export type V2PageKey = 'guide' | 'updates' | 'about' | 'shikaku';
+export type V2PageKey =
+  | 'guide'
+  | 'updates'
+  | 'about'
+  | 'shikaku'
+  | 'home'
+  | 'schedule'
+  | 'compare'
+  | 'pass-rate'
+  | 'detail'
+  | 'comparison-guide'
+  | 'guide-detail';
 
 const V2_NAV = [
   { href: '/shikaku/', label: '資格を探す', key: 'shikaku' },
   { href: '/schedule/', label: '試験日程', key: 'schedule' },
   { href: '/compare/', label: '比較する', key: 'compare' },
-  { href: '/pass-rate/', label: 'データ', key: 'data' },
+  { href: '/pass-rate/', label: 'データ', key: 'pass-rate' },
   { href: '/updates/', label: '更新情報', key: 'updates' },
 ] as const;
 
@@ -84,7 +95,7 @@ button{font:inherit}
 .v2-header{background:var(--v2-surface);border-bottom:1px solid var(--v2-sand)}
 .v2-header-inner{height:64px;display:flex;align-items:center;gap:24px}
 .v2-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--v2-ink);flex:none}
-.v2-brand-mark{width:32px;height:32px;display:grid;place-items:center;background:var(--v2-indigo);color:#fff;font-size:16px;font-weight:700;border-radius:4px}
+.v2-brand-mark{width:32px;height:32px;object-fit:contain;flex:none}
 .v2-brand-name{font-family:var(--v2-serif);font-size:19px;font-weight:600;line-height:1;letter-spacing:.02em}
 .v2-badge{font-size:11px;line-height:1.4;color:var(--v2-muted);border:1px solid var(--v2-sand);border-radius:999px;padding:2px 8px}
 .v2-nav{display:flex;gap:4px;margin-left:8px}
@@ -230,7 +241,7 @@ function footer(): string {
           .map((link) => `<li><a href="${link.href}">${link.label}</a></li>`)
           .join('')}</ul></details></div>`,
     ).join('')}</div>
-    <div class="v2-footer-brand"><a class="v2-brand" href="/"><span class="v2-brand-mark" aria-hidden="true">✓</span><span class="v2-brand-name">シカクチェック</span></a><span class="v2-badge">非公式・個人運営</span></div>
+    <div class="v2-footer-brand"><a class="v2-brand" href="/"><img class="v2-brand-mark" src="/images/brand-mark.png" alt="" width="40" height="40"><span class="v2-brand-name">シカクチェック</span></a><span class="v2-badge">非公式・個人運営</span></div>
     <p class="v2-footer-note">本サイトは個人が運営する非公式の参考情報サイトであり、各試験実施機関の公式サイトではありません。掲載内容は公式発表を出典として整理したものです。「公式確認済み」は公式発表と照合・確認済みであることを示し、実施機関による公認・背書を意味しません。</p>
     <p class="v2-footer-note">© 2026 シカクチェック　<a href="/about/privacy/">プライバシー</a>・<a href="/about/terms/">利用規約</a>・<a href="/about/contact/">お問い合わせ</a></p>
     <p class="v2-proto-note">UIプロトタイプ v2（2026.12・実装） — データは2026-12-04時点の承認済み事実にもとづく表示例です。</p>
@@ -296,7 +307,7 @@ ${canonical}
 <a class="v2-skip" href="#v2-main">本文へ</a>
 <div class="v2-topline" aria-hidden="true"></div>
 <header class="v2-header"><div class="v2-container v2-header-inner">
-  <a class="v2-brand" href="/"><span class="v2-brand-mark" aria-hidden="true">✓</span><span class="v2-brand-name">シカクチェック</span></a>
+  <a class="v2-brand" href="/"><img class="v2-brand-mark" src="/images/brand-mark.png" alt="" width="40" height="40"><span class="v2-brand-name">シカクチェック</span></a>
   <span class="v2-badge">非公式</span>
   <nav class="v2-nav" aria-label="メインナビゲーション">${nav(options.current)}</nav>
   <form class="v2-search" action="/shikaku/" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-q">資格名で検索</label><input id="v2-q" name="q" type="search" placeholder="資格名で検索（例：宅建）"></form>
