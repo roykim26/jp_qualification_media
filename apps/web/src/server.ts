@@ -520,7 +520,7 @@ function isQualificationSummaryView(value: unknown): boolean {
   if (!isRecord(value)) return false;
   const { qualification, facts, summary } = value;
   return (
-    summary === true &&
+    (summary === true || summary === null || summary === undefined) &&
     isRecord(qualification) &&
     typeof qualification.slug === 'string' &&
     typeof qualification.officialNameJa === 'string' &&
