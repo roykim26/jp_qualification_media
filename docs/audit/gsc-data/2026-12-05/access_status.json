@@ -1,0 +1,31 @@
+{
+  "fetched_at": "2026-12-05T21:23:30+08:00",
+  "property": "https://shikakucheck.com/",
+  "method": "local Chrome (Default profile) + Google Search Console UI; read-only CDP/UI inspection",
+  "result": "blocked_login_required",
+  "date_range": null,
+  "comparison_date_range": null,
+  "samples": {
+    "gsc_queries": 0,
+    "gsc_pages": 0,
+    "gsc_index": 0
+  },
+  "verification_method": {
+    "gsc_setting": "unknown",
+    "reason": "GSC redirected to the public about page; the property settings page was not reachable without sign-in.",
+    "site_code_indicator": "HTML tag: apps/web/src/layout.ts and apps/web/src/design-v2.ts emit <meta name=\"google-site-verification\"> from GOOGLE_SITE_VERIFICATION; no HTML-file verification route is implemented. This is a site-code indicator, not a confirmation of the GSC setting."
+  },
+  "evidence": {
+    "requested_url": "https://search.google.com/search-console?resource_id=https%3A%2F%2Fshikakucheck.com%2F",
+    "final_url": "https://search.google.com/search-console/about",
+    "sign_in_url": "https://accounts.google.com/ServiceLogin?service=sitemaps&hl=zh-CN&continue=https://search.google.com/search-console?utm_source%3Dabout-page",
+    "google_auth_cookies_present": false
+  },
+  "constraints_respected": [
+    "No GSC setting was changed.",
+    "No verification, user-management, or removal action was attempted.",
+    "No login, password, or 2FA flow was attempted.",
+    "No credential or cookie data was written to the repository."
+  ],
+  "notes": "The local Chrome Default profile was not signed in to Google at read time, so Performance, Pages, and Indexing data could not be read. The provisional conclusions in docs/audit/GSC_CONTENT_PRIORITY_2026-12-05.md section 3 remain unchanged. Re-run after the Chrome profile is signed in to a Google account that has access to the property."
+}

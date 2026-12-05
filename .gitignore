@@ -18,3 +18,11 @@ pytest-cache-files-*/
 var/
 deploy/caddy-logs/
 .trae/
+
+# 本地生成的验收证据、截图与日志（不入库，保留在原位）
+output/
+*.log
+.screenshots/
+
+# GSC 原始 CSV 导出留在本地；该目录的 README/说明仍入库
+docs/audit/gsc-data/**/*.csv
