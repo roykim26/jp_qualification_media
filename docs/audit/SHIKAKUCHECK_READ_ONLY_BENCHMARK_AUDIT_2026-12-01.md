@@ -1,7 +1,7 @@
 # ShikakuCheck Read-only Benchmark Audit
 
 审计日期：2026-12-01  
-审计对象：`E:\自建程序\jp_qualification_media` 当前工作区与 `https://shikakucheck.com` 生产站  
+审计对象：当前工作区与 `https://shikakucheck.com` 生产站  
 审计边界：未修改代码、文件、数据库、配置或 Git 状态；未执行 build、迁移、部署或写操作。
 
 ## 1. Executive Summary
