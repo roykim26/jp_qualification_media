@@ -31,7 +31,7 @@ ELECTRICIAN_SECOND_SOURCES = {
         "canonical_url": "https://www.shiken.or.jp/construction/upload/r8kmousikomiannai2.pdf",
         "allowed_domain": "www.shiken.or.jp",
         "format": "pdf",
-        "max_bytes": 25 * 1024 * 1024,
+        "max_bytes": 12 * 1024 * 1024,
     },
 }
 

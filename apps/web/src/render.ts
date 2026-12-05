@@ -865,7 +865,7 @@ const officialSourcesBySlug: Record<
     },
     {
       name: '令和8年度技術検定の合格基準',
-      url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002046710.pdf',
+      url: 'https://www.mlit.go.jp/tochi_fudousan_kensetsugyo/const/content/002048590.pdf',
       scope: '二級土木 第一次検定 45問中27問以上正解',
     },
   ],

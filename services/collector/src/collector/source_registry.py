@@ -46,6 +46,9 @@ from collector.takken import TAKKEN_SOURCE
 from collector.tsukanshi import TSUKANSHI_SOURCES
 
 
+DEFAULT_MAX_BYTES = 5 * 1024 * 1024
+
+
 @dataclass(frozen=True)
 class RegisteredSource:
     source_id: str
@@ -55,6 +58,7 @@ class RegisteredSource:
     kind: str
     snapshot_dir: str
     capture_only: bool = False
+    max_bytes: int = DEFAULT_MAX_BYTES
 
 
 def build_registry() -> dict[str, RegisteredSource]:
@@ -68,6 +72,7 @@ def build_registry() -> dict[str, RegisteredSource]:
         *,
         allowed_domain: str | None = None,
         capture_only: bool = False,
+        max_bytes: int | None = None,
     ) -> None:
         if source_id in registry:
             if registry[source_id].canonical_url != canonical_url:
@@ -86,6 +91,7 @@ def build_registry() -> dict[str, RegisteredSource]:
             kind=kind,
             snapshot_dir=snapshot_dir,
             capture_only=capture_only,
+            max_bytes=max_bytes or DEFAULT_MAX_BYTES,
         )
 
     for source_id, source in FUNDAMENTAL_IT_SOURCES.items():
@@ -115,7 +121,7 @@ def build_registry() -> dict[str, RegisteredSource]:
     for source_id, source in INFORMATION_SECURITY_SPECIALIST_SOURCES.items():
         add(source_id, "information-security-specialist", source["canonical_url"], "information-security-specialist", allowed_domain=source["allowed_domain"])
     for source_id, source in ELECTRICIAN_SECOND_SOURCES.items():
-        add(source_id, "electrician-second", source["canonical_url"], "electrician-second", allowed_domain=source["allowed_domain"])
+        add(source_id, "electrician-second", source["canonical_url"], "electrician-second", allowed_domain=source["allowed_domain"], max_bytes=source.get("max_bytes"))
     for source_id, source in HEALTH_SUPERVISOR_FIRST_SOURCES.items():
         add(source_id, "health-supervisor-first", source["canonical_url"], "health-supervisor-first", allowed_domain=source["allowed_domain"])
     for source_id, source in KIKENBUTSU_OTSU4_SOURCES.items():
