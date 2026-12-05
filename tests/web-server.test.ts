@@ -275,12 +275,18 @@ describe('web server upstream failure handling', () => {
       expect(first.headers.get('cache-control')).toBe(
         'public, max-age=0, s-maxage=60, stale-while-revalidate=300',
       );
+      const csp = first.headers.get('content-security-policy');
+      expect(csp).toContain("style-src 'self' 'sha256-");
       await first.text();
       const second = await web.get('/shikaku/it-passport/', {
         headers: { 'if-none-match': etag! },
       });
       expect(second.status).toBe(304);
       expect(second.headers.get('content-type')).toBeNull();
+      // RFC 9111 §4.3.4: the 304 header fields replace the stored ones, so the
+      // document's hash CSP must be repeated. Without it the browser adopted
+      // Caddy's hash-less default and blocked the inline <style> on refresh.
+      expect(second.headers.get('content-security-policy')).toBe(csp);
       expect(await second.text()).toBe('');
     } finally {
       await web.close();
@@ -546,6 +552,7 @@ describe('web server upstream failure handling', () => {
     try {
       const first = await web.get('/shikaku/it-passport/');
       const etag = first.headers.get('etag')!;
+      const csp = first.headers.get('content-security-policy');
       await first.text();
       const readsAfterFirst = upstreamRequests;
 
@@ -553,6 +560,9 @@ describe('web server upstream failure handling', () => {
         headers: { 'if-none-match': etag },
       });
       expect(revalidated.status).toBe(304);
+      // The cached-document path must also repeat the hash CSP, otherwise a
+      // refresh swaps in Caddy's hash-less default and the page loses its CSS.
+      expect(revalidated.headers.get('content-security-policy')).toBe(csp);
       expect(await revalidated.text()).toBe('');
       expect(upstreamRequests).toBe(readsAfterFirst);
     } finally {
