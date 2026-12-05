@@ -983,7 +983,7 @@ export function renderV2ShikakuDirectory(
 (function(){
   var root=document.querySelector('[data-shikaku]');
   if(!root) return;
-  var rows=Array.prototype.slice.call(root.querySelectorAll('[data-qual-row]'));
+  var rows=Array.prototype.slice.call(root.querySelectorAll('.v2-qual-row'));
   var body=root.querySelector('[data-qual-body]');
   var q=root.querySelector('[data-qual-q]');
   var field=root.querySelector('[data-qual-field]');
