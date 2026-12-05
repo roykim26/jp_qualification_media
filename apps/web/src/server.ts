@@ -30,6 +30,7 @@ import {
   renderV2AboutPage,
   renderV2EditorialPage,
   renderV2GuideIndex,
+  renderV2ShikakuDirectory,
   renderV2UpdatesPage,
 } from './render-v2.js';
 import {
@@ -1064,7 +1065,13 @@ export async function handleRequest(
         req,
         res,
         200,
-        renderQualificationDirectory(directoryItems, query),
+        v2PageEnabled('shikaku')
+          ? renderV2ShikakuDirectory(
+              directoryItems,
+              query,
+              `${siteOrigin()}/shikaku/`,
+            )
+          : renderQualificationDirectory(directoryItems, query),
       );
     }
     if (pathname === '/schedule' || pathname === '/schedule/') {
