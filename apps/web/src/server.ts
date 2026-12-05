@@ -739,7 +739,10 @@ async function proxyIcs(apiPath: string, res: ServerResponse) {
     return;
   }
   if (!response.ok) {
-    const notFound = response.status === 404;
+    // 414 is Fastify refusing a router param past maxParamLength. For an ICS
+    // path that means the event id cannot exist, so answer 404 rather than
+    // borrowing the transient-outage 503.
+    const notFound = response.status === 404 || response.status === 414;
     res.writeHead(notFound ? 404 : 503, {
       'content-type': 'text/html; charset=utf-8',
       ...(notFound ? {} : { 'retry-after': '60' }),

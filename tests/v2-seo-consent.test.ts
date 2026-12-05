@@ -72,11 +72,15 @@ describe('V2 cookie consent + GA gate (T03 / T23)', () => {
     expect(html).toContain(
       "writeConsent('granted');hideBanner();loadAnalytics();",
     );
-    expect(html).toContain("writeConsent('denied');hideBanner();");
+    expect(html).toContain(
+      "writeConsent('denied');hideBanner();disableAnalytics();",
+    );
     expect(html).toContain(
       "if(consent==='granted'){hideBanner();loadAnalytics();}",
     );
-    expect(html).toContain("else if(consent==='denied'){hideBanner();}");
+    expect(html).toContain(
+      "else if(consent==='denied'){hideBanner();disableAnalytics();}",
+    );
     expect(html).toContain('https://www.googletagmanager.com/gtag/js?id=');
     expect(html).toContain('data-cookie-settings');
     expect(html).toContain('Cookie設定');
@@ -86,10 +90,10 @@ describe('V2 cookie consent + GA gate (T03 / T23)', () => {
     process.env.GA_MEASUREMENT_ID = 'G-TEST12345';
     const html = renderV2SchedulePage([]);
     expect(html).toMatch(
-      /if\(decline\) decline\.addEventListener\('click',function\(\)\{writeConsent\('denied'\);hideBanner\(\);\}\);/,
+      /if\(decline\) decline\.addEventListener\('click',function\(\)\{writeConsent\('denied'\);hideBanner\(\);disableAnalytics\(\);\}\);/,
     );
     expect(html).toMatch(
-      /if\(dismiss\) dismiss\.addEventListener\('click',function\(\)\{writeConsent\('denied'\);hideBanner\(\);\}\);/,
+      /if\(dismiss\) dismiss\.addEventListener\('click',function\(\)\{writeConsent\('denied'\);hideBanner\(\);disableAnalytics\(\);\}\);/,
     );
     expect(html).toContain("var KEY='sqc-analytics-consent'");
   });
@@ -110,6 +114,34 @@ describe('V2 cookie consent + GA gate (T03 / T23)', () => {
     expect(html).toContain("track('filter_apply'");
     expect(html).toContain("track('outbound_click'");
     expect(html).toContain('data-ga-search');
+  });
+
+  it('marks the homepage hero search form like the header search form', () => {
+    process.env.GA_MEASUREMENT_ID = 'G-TEST12345';
+    const html = renderV2HomePage([], [], {}, []);
+    expect(html).toContain(
+      '<form class="v2-home-search" action="/shikaku/" role="search" data-ga-search>',
+    );
+    expect(html).toContain('<input name="q" type="search"');
+  });
+
+  it('revokes a previous grant by unloading gtag before consenting again', () => {
+    process.env.GA_MEASUREMENT_ID = 'G-TEST12345';
+    const html = renderV2SchedulePage([]);
+    // The kill switch Google documents, plus removal of the injected loader.
+    expect(html).toContain("window['ga-disable-'+GA_ID]=true");
+    expect(html).toContain('script[src*="gtag/js"]');
+    // The queue is emptied and later track() calls have no gtag to push to.
+    expect(html).toContain('window.dataLayer=[]');
+    expect(html).toContain('window.gtag=undefined');
+    // First-party GA cookies are expired on the root and host domains.
+    expect(html).toContain("name.indexOf('_ga_')!==0");
+    expect(html).toContain("name.indexOf('_gid_')!==0");
+    expect(html).toContain('path=/');
+    // A page loaded with a stored denial also tears down leftovers.
+    expect(html).toContain(
+      "else if(consent==='denied'){hideBanner();disableAnalytics();}",
+    );
   });
 });
 

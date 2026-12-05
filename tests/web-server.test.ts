@@ -28,7 +28,7 @@ import { launchQualifications } from '../packages/schema/src/qualifications.js';
  *   - sitemap while the upstream fails     -> 503 + application/xml, no urlset
  */
 
-type StubMode = 'ok' | 'empty' | 'server-error' | 'hang';
+type StubMode = 'ok' | 'empty' | 'server-error' | 'hang' | 'uri-too-long';
 
 const itPassport = launchQualifications.find(
   (qualification) => qualification.slug === 'it-passport',
@@ -118,6 +118,12 @@ beforeAll(async () => {
     if (stubMode === 'server-error') {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: 'upstream exploded' }));
+      return;
+    }
+    if (stubMode === 'uri-too-long') {
+      // Fastify's router answers 414 when a path param exceeds maxParamLength.
+      res.writeHead(414, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ error: 'URI Too Long' }));
       return;
     }
     if (req.url?.startsWith('/api/v1/qualifications/')) {
@@ -434,6 +440,21 @@ describe('web server upstream failure handling', () => {
       expect(response.status).toBe(503);
       expect(response.headers.get('retry-after')).toBe('60');
       expect(response.headers.get('content-type')).toContain('text/html');
+    } finally {
+      stubMode = 'ok';
+      await web.close();
+    }
+  });
+
+  it('turns an upstream 414 (param past maxParamLength) into 404, not 503', async () => {
+    stubMode = 'uri-too-long';
+    const web = await startWeb(stubBaseUrl);
+    try {
+      const response = await web.get(
+        `/ics/information-security-specialist/2026/${'a'.repeat(161)}.ics`,
+      );
+      expect(response.status).toBe(404);
+      expect(response.headers.get('retry-after')).toBeNull();
     } finally {
       stubMode = 'ok';
       await web.close();

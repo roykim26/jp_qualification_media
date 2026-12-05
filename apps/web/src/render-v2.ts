@@ -1420,7 +1420,7 @@ export function renderV2HomePage(
       <p class="v2-eyebrow">公式情報を資格別に整理</p>
       <h1>資格試験の日程・受験料を、<br>合格率まで。</h1>
       <p class="v2-lead">試験日、申込条件、試験内容を、確認済みの公式情報にもとづいて掲載します。推測で空欄を埋めません。</p>
-      <form class="v2-home-search" action="/shikaku/" role="search"><label class="field"><span class="v2-sr">資格名から探す</span><span aria-hidden="true">⌕</span><input name="q" type="search" placeholder="例：宅建、ITパスポート、簿記"></label><button class="v2-btn" type="submit">検索する</button></form>
+      <form class="v2-home-search" action="/shikaku/" role="search" data-ga-search><label class="field"><span class="v2-sr">資格名から探す</span><span aria-hidden="true">⌕</span><input name="q" type="search" placeholder="例：宅建、ITパスポート、簿記"></label><button class="v2-btn" type="submit">検索する</button></form>
       <div class="v2-popular"><span>主な資格</span><a href="/shikaku/?q=takken">宅建</a><a href="/shikaku/?q=it-passport">ITパスポート</a><a href="/shikaku/?q=bookkeeping">日商簿記</a><a href="/shikaku/?q=gyoseishoshi">行政書士</a></div>
     </div>
     <aside class="v2-board" aria-label="直近の締切と試験"><div class="v2-board-head"><h2>直近の締切・試験</h2><span>${today.slice(0, 4)}年${Number(today.slice(5, 7))}月・公式情報にもとづく</span></div>${boardRows || '<div class="v2-board-row"><div class="v2-board-date">—</div><div><div class="v2-board-name">直近の公式日程はありません</div><div class="v2-board-meta">公式発表があり次第更新します</div></div><div></div></div>'}<a class="v2-board-foot" href="/schedule/">試験日程をすべて見る →</a></aside>

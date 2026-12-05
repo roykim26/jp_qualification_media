@@ -28,7 +28,14 @@ import { readPublicUpdates } from './public-updates.js';
 import { buildPublicQualificationView } from './public-view.js';
 import { checkDatabaseReadiness } from './database-ready.js';
 
-export const app = Fastify({ logger: false });
+// Event ids are `slug:year:factKey:<scope dimensions>` and real ids reach 113
+// characters (information-security-specialist), which is past Fastify's default
+// 100-character router limit. That default rejected the route with a 414 that the
+// web proxy surfaced as a 503 instead of the intended 404.
+export const app = Fastify({
+  logger: false,
+  routerOptions: { maxParamLength: 160 },
+});
 export const takkenPipeline = new TakkenPipeline();
 
 /**
