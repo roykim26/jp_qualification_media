@@ -1958,7 +1958,7 @@ ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
 
 // ---------------------------------------------------------------- detail
 const detailCss = `
-.v2-detail-head{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;border-bottom:1px solid var(--v2-rule);padding-bottom:26px}
+.v2-detail-head{display:block;border-bottom:1px solid var(--v2-rule);padding-bottom:26px}
 .v2-detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .v2-detail-tags span{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:3px 9px;font-size:11px;color:var(--v2-muted)}
 .v2-detail-head h1{font-family:var(--v2-serif);font-size:clamp(28px,3vw,38px);line-height:1.35;letter-spacing:.02em;margin:0 0 8px;color:var(--v2-ink)}
@@ -1992,6 +1992,7 @@ const detailCss = `
 .v2-fact-ics{margin-left:6px;font-size:10.5px;color:var(--v2-indigo)}
 .v2-detail-aside{display:flex;flex-direction:column;gap:16px}
 .v2-detail-aside section{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:14px}
+.v2-detail-aside .v2-summary{border:1px solid var(--v2-ink);padding:0}
 .v2-detail-aside h2{font-family:var(--v2-serif);font-size:15px;margin:0 0 8px}
 .v2-detail-aside p{font-size:11.5px;line-height:1.8;color:var(--v2-muted);margin:0}
 .v2-detail-aside ul{list-style:none;margin:0;padding:0}
@@ -2003,7 +2004,7 @@ const detailCss = `
 .v2-year-nav a{border:1px solid var(--v2-rule);padding:5px 10px;font-size:12px;color:var(--v2-text);text-decoration:none;background:var(--v2-surface)}
 .v2-year-nav a[aria-current="page"]{border-color:var(--v2-ink);color:var(--v2-ink);font-weight:600}
 .v2-detail-empty{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:34px 20px;text-align:center;color:var(--v2-muted);font-size:13px}
-@media (max-width:1023px){.v2-detail-head,.v2-detail-body{grid-template-columns:1fr;gap:20px}.v2-summary{max-width:520px}.v2-summary dd{font-size:14px}}
+@media (max-width:1023px){.v2-detail-body{grid-template-columns:1fr;gap:20px}.v2-summary{max-width:520px}.v2-summary dd{font-size:14px}}
 @media (max-width:767px){.v2-detail-head{padding-bottom:20px}.v2-tabs{gap:14px}.v2-tabs a{font-size:12px}.v2-detail-head h1{font-size:26px}.v2-tabs{gap:20px;margin-bottom:20px}.v2-fact-table th{width:96px;font-size:11px}.v2-fact-table td.val b{font-size:14px}.v2-detail-aside{order:2}}
 `;
 
@@ -2479,15 +2480,15 @@ export function renderV2QualificationPage(
   ${alias ? `<p class="v2-detail-alias">${escapeHtml(alias)}</p>` : ''}
   <p class="v2-detail-lead">公式情報をもとに、試験日・申込締切・受験料・合格率を整理しています。試験が筆記・実技など複数ある場合は、区分ごとに分けて表示します。未確認の項目は推測せず、そのまま表示します。</p>
   <div class="v2-detail-actions">${officialUrl ? `<a class="v2-btn v2-btn--primary" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">公式サイトで確認 ↗</a>` : ''}<a class="v2-btn" href="/compare/?qualifications=${encodeURIComponent(slug)}">比較に追加</a></div>
-</div>
-<aside class="v2-summary"><h2>要点サマリー</h2><dl>
+</div></div>
+<nav class="v2-tabs" aria-label="ページ内">${tabs}</nav>
+<div class="v2-detail-body"><div>${body}</div><aside class="v2-detail-aside">
+  <section class="v2-summary"><h2>要点サマリー</h2><dl>
   ${examItems}
   <div><dt>申込締切</dt><dd>${escapeHtml(deadlineLabel)}</dd></div>
   <div><dt>受験料</dt><dd>${escapeHtml(feeLabel)}</dd></div>
   <div><dt>合格率</dt><dd>${escapeHtml(passLabel)}</dd></div>
-</dl><p>${verified ? `${escapeHtml(verified)} 時点の公式情報` : '公式情報を確認中です'}</p></aside></div>
-<nav class="v2-tabs" aria-label="ページ内">${tabs}</nav>
-<div class="v2-detail-body"><div>${body}</div><aside class="v2-detail-aside">
+</dl><p>${verified ? `${escapeHtml(verified)} 時点の公式情報` : '公式情報を確認中です'}</p></section>
   <section><h2>この資格について</h2><p>${escapeHtml(statusLabel)}。掲載内容は公式発表を出典として整理しています。最新情報は実施機関の公式サイトをご確認ください。</p></section>
   <section><h2>公式情報</h2><p>${officialUrl ? '出典URLは各項目の「公式」リンクから確認できます。' : '公式ソースは現在確認中です。'}</p></section>
   <section><h2>関連ページ</h2><ul>${relatedLinks}</ul></section>
