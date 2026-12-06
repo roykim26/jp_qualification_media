@@ -2174,7 +2174,11 @@ function summaryEventValue(event: PublicCalendarEvent): string {
 }
 
 function summaryNote(year: number, ended: boolean, extra: number): string {
-  return [`${year}年度`, ended ? '終了' : '', extra > 0 ? `ほか${extra}日程` : '']
+  return [
+    `${year}年度`,
+    ended ? '終了' : '',
+    extra > 0 ? `ほか${extra}日程` : '',
+  ]
     .filter(Boolean)
     .join('・');
 }
@@ -2248,11 +2252,7 @@ function buildExamSummary(
     items.push({
       label: `試験日（${stage}）`,
       value,
-      note: summaryNote(
-        latestYear,
-        ended,
-        Math.max(stageEvents.length - 1, 0),
-      ),
+      note: summaryNote(latestYear, ended, Math.max(stageEvents.length - 1, 0)),
       icsHref: chosen
         ? `/ics/${encodeURIComponent(slug)}/${chosen.examYear}/${encodeURIComponent(chosen.id)}.ics`
         : null,
