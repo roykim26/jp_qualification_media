@@ -1958,7 +1958,7 @@ ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
 
 // ---------------------------------------------------------------- detail
 const detailCss = `
-.v2-detail-head{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;border-bottom:1px solid var(--v2-rule);padding-bottom:26px}
+.v2-detail-head{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;border-bottom:1px solid var(--v2-rule);padding-bottom:26px}
 .v2-detail-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .v2-detail-tags span{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:3px 9px;font-size:11px;color:var(--v2-muted)}
 .v2-detail-head h1{font-family:var(--v2-serif);font-size:clamp(28px,3vw,38px);line-height:1.35;letter-spacing:.02em;margin:0 0 8px;color:var(--v2-ink)}
@@ -1967,18 +1967,17 @@ const detailCss = `
 .v2-detail-actions{display:flex;flex-wrap:wrap;gap:8px}
 .v2-summary{border:1px solid var(--v2-ink);background:var(--v2-surface);align-self:start}
 .v2-summary h2{font-family:var(--v2-serif);font-size:13px;margin:0;padding:9px 12px;border-bottom:1px solid var(--v2-rule);background:var(--v2-thead);color:var(--v2-muted);letter-spacing:.08em}
-.v2-summary dl{display:grid;grid-template-columns:1fr 1fr;margin:0}
-.v2-summary div{padding:10px 12px;border-bottom:1px solid var(--v2-rule);border-right:1px solid var(--v2-rule)}
-.v2-summary div:nth-child(2n){border-right:0}
+.v2-summary dl{display:grid;grid-template-columns:1fr;margin:0}
+.v2-summary div{padding:10px 12px;border-bottom:1px solid var(--v2-rule)}
 .v2-summary dt{font-size:10.5px;color:var(--v2-muted);margin:0 0 2px}
-.v2-summary dd{font-family:var(--v2-serif);font-size:16px;line-height:1.45;margin:0;color:var(--v2-ink);overflow-wrap:anywhere}
+.v2-summary dd{font-family:var(--v2-serif);font-size:14px;line-height:1.6;margin:0;color:var(--v2-ink);word-break:normal;line-break:strict;overflow-wrap:anywhere}
 .v2-summary-note{display:block;font-family:var(--v2-sans);font-size:10px;line-height:1.5;color:var(--v2-muted);margin-top:2px}
 .v2-summary-ics{font-family:var(--v2-sans);font-size:10.5px;margin-left:4px}
 .v2-summary p{font-size:11px;line-height:1.7;color:var(--v2-muted);margin:0;padding:10px 12px}
 .v2-tabs{display:flex;gap:26px;overflow-x:auto;border-bottom:1px solid var(--v2-rule);margin:0 0 26px}
 .v2-tabs a{flex:none;padding:12px 0;border-bottom:2px solid transparent;color:var(--v2-muted);text-decoration:none;font-size:13px;white-space:nowrap}
 .v2-tabs a[aria-current="page"]{color:var(--v2-ink);border-color:var(--v2-ink);font-weight:600}
-.v2-detail-body{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:32px;align-items:start}
+.v2-detail-body{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
 .v2-fact-group{margin:0 0 28px}
 .v2-fact-group h2{font-family:var(--v2-serif);font-size:21px;margin:0 0 4px;color:var(--v2-ink)}
 .v2-fact-group .desc{font-size:12px;line-height:1.8;color:var(--v2-muted);margin:0 0 10px}
@@ -2004,8 +2003,8 @@ const detailCss = `
 .v2-year-nav a{border:1px solid var(--v2-rule);padding:5px 10px;font-size:12px;color:var(--v2-text);text-decoration:none;background:var(--v2-surface)}
 .v2-year-nav a[aria-current="page"]{border-color:var(--v2-ink);color:var(--v2-ink);font-weight:600}
 .v2-detail-empty{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:34px 20px;text-align:center;color:var(--v2-muted);font-size:13px}
-@media (max-width:1023px){.v2-detail-head,.v2-detail-body{grid-template-columns:1fr;gap:20px}.v2-summary{max-width:520px}.v2-summary dd{font-size:15px}}
-@media (max-width:767px){.v2-detail-head{padding-bottom:20px}.v2-tabs{gap:14px}.v2-tabs a{font-size:12px}.v2-detail-head h1{font-size:26px}.v2-tabs{gap:20px;margin-bottom:20px}.v2-fact-table th{width:96px;font-size:11px}.v2-fact-table td.val b{font-size:14px}.v2-detail-aside{order:2}.v2-summary dl{grid-template-columns:1fr 1fr}}
+@media (max-width:1023px){.v2-detail-head,.v2-detail-body{grid-template-columns:1fr;gap:20px}.v2-summary{max-width:520px}.v2-summary dd{font-size:14px}}
+@media (max-width:767px){.v2-detail-head{padding-bottom:20px}.v2-tabs{gap:14px}.v2-tabs a{font-size:12px}.v2-detail-head h1{font-size:26px}.v2-tabs{gap:20px;margin-bottom:20px}.v2-fact-table th{width:96px;font-size:11px}.v2-fact-table td.val b{font-size:14px}.v2-detail-aside{order:2}}
 `;
 
 const DETAIL_STATUS: Record<PublicQualificationView['status'], string> = {
@@ -2123,9 +2122,71 @@ type ExamSummaryItem = {
   icsHref: string | null;
 };
 
+/** Chronological, de-duplicated exam events for the given facts and year. */
+function summaryExamEvents(
+  facts: readonly PublicFact[],
+  events: readonly PublicCalendarEvent[],
+  year: number,
+): PublicCalendarEvent[] {
+  const seen = new Set<string>();
+  return events
+    .filter(
+      (event) =>
+        Boolean(event.dateValue) &&
+        event.examYear === year &&
+        facts.some((fact) => factMatchesEvent(fact, event)),
+    )
+    .sort(
+      (left, right) =>
+        left.dateValue!.localeCompare(right.dateValue!) ||
+        (left.endValue ?? left.dateValue!).localeCompare(
+          right.endValue ?? right.dateValue!,
+        ),
+    )
+    .filter((event) => {
+      const key = `${event.dateValue}|${event.endValue ?? ''}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+/** The next upcoming date, or the last one when every date has passed. */
+function pickSummaryEvent(
+  events: readonly PublicCalendarEvent[],
+  today: string,
+): PublicCalendarEvent | undefined {
+  return (
+    events.find((event) => event.dateValue! >= today) ??
+    events[events.length - 1]
+  );
+}
+
+/** One date or period; the complete list stays in the body table. */
+function summaryEventValue(event: PublicCalendarEvent): string {
+  const start = event.startValue ?? event.dateValue;
+  if (!start) return event.displayValue;
+  if (event.endValue) {
+    return `${formatDateOnlyJa(start)}〜${formatDateOnlyJa(event.endValue)}`;
+  }
+  if ((event.occurrenceCount ?? 1) > 1) return formatDateOnlyJa(start);
+  return event.displayValue;
+}
+
+function summaryNote(year: number, ended: boolean, extra: number): string {
+  return [
+    `${year}年度`,
+    ended ? '終了' : '',
+    extra > 0 ? `ほか${extra}日程` : '',
+  ]
+    .filter(Boolean)
+    .join('・');
+}
+
 /**
  * One summary entry per stored exam stage. Different stages (筆記 / 実技 /
- * 第1次 / 第2次 …) are never merged into a single unlabeled 試験日.
+ * 第1次 / 第2次 …) are never merged into a single unlabeled 試験日. Each entry
+ * shows the next date plus a count; the full schedule stays in the body table.
  */
 function buildExamSummary(
   facts: PublicFact[],
@@ -2152,14 +2213,23 @@ function buildExamSummary(
       // "試験日" line. Show each fact as its own row for data backfill.
       const seen = new Set<string>();
       for (const fact of yearFacts) {
-        const value = formatExamTemporalValue(fact) ?? factValue(fact);
+        const factEvents = summaryExamEvents([fact], events, fact.examYear);
+        const chosen = pickSummaryEvent(factEvents, today);
+        const value = chosen
+          ? summaryEventValue(chosen)
+          : (formatExamTemporalValue(fact) ?? factValue(fact));
         if (seen.has(value)) continue;
         seen.add(value);
-        const icsEvent = events.find((event) => factMatchesEvent(fact, event));
+        const icsEvent =
+          chosen ?? events.find((event) => factMatchesEvent(fact, event));
         items.push({
           label: '試験日',
           value,
-          note: `${fact.examYear}年度${factScheduleEnded(fact, today) ? '・終了' : ''}`,
+          note: summaryNote(
+            fact.examYear,
+            factScheduleEnded(fact, today),
+            Math.max(factEvents.length - 1, 0),
+          ),
           icsHref: icsEvent
             ? `/ics/${encodeURIComponent(slug)}/${icsEvent.examYear}/${encodeURIComponent(icsEvent.id)}.ics`
             : null,
@@ -2167,27 +2237,24 @@ function buildExamSummary(
       }
       continue;
     }
-    const values = [
-      ...new Set(
-        yearFacts.map(
-          (fact) => formatExamTemporalValue(fact) ?? factValue(fact),
-        ),
-      ),
-    ];
+    const stageEvents = summaryExamEvents(yearFacts, events, latestYear);
+    const chosen = pickSummaryEvent(stageEvents, today);
     const ended = yearFacts.every((fact) => factScheduleEnded(fact, today));
-    const icsEvent = events
-      .filter((event) =>
-        yearFacts.some((fact) => factMatchesEvent(fact, event)),
-      )
-      .sort((left, right) =>
-        (left.dateValue ?? '').localeCompare(right.dateValue ?? ''),
-      )[0];
+    const value = chosen
+      ? summaryEventValue(chosen)
+      : [
+          ...new Set(
+            yearFacts.map(
+              (fact) => formatExamTemporalValue(fact) ?? factValue(fact),
+            ),
+          ),
+        ].join('／');
     items.push({
       label: `試験日（${stage}）`,
-      value: values.join('／'),
-      note: `${latestYear}年度${ended ? '・終了' : ''}`,
-      icsHref: icsEvent
-        ? `/ics/${encodeURIComponent(slug)}/${icsEvent.examYear}/${encodeURIComponent(icsEvent.id)}.ics`
+      value,
+      note: summaryNote(latestYear, ended, Math.max(stageEvents.length - 1, 0)),
+      icsHref: chosen
+        ? `/ics/${encodeURIComponent(slug)}/${chosen.examYear}/${encodeURIComponent(chosen.id)}.ics`
         : null,
     });
   }

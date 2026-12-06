@@ -202,6 +202,37 @@ describe('V2 full-site renderers', () => {
     ).toContain('noindex,nofollow');
   });
 
+  it('keeps long exam schedules to one date per summary row', () => {
+    const multi = {
+      ...item,
+      facts: [
+        {
+          ...fact(
+            'exam_date',
+            '2099年5月24日、2099年9月13日、2100年1月24日',
+            2099,
+          ),
+          normalizedValue: '2099-05-24,2099-09-13,2100-01-24',
+        } as unknown as PublicFact,
+      ],
+    } as unknown as QualificationDirectoryItem;
+    const html = renderV2QualificationPage(
+      {
+        qualification: multi,
+        status: 'verified',
+        facts: multi.facts,
+        officialVerifiedAt: '2026-11-30T00:00:00Z',
+      } as unknown as PublicQualificationView,
+      'overview',
+    );
+    const summary = html.match(
+      /<aside class="v2-summary">[\s\S]*?<\/aside>/,
+    )?.[0];
+    expect(summary).toContain('2099年5月24日');
+    expect(summary).toContain('ほか2日程');
+    expect(summary).not.toContain('2099年9月13日');
+  });
+
   it('renders facts whose verifiedAt is absent instead of throwing', () => {
     const bare = {
       ...fact('fee', '8,200円'),

@@ -27,8 +27,9 @@ describe('V2 exam stage semantics (T02)', () => {
     const html = renderV2QualificationPage(view(), 'overview');
     expect(html).toContain('試験日（筆記）');
     expect(html).toContain('試験日（実技）');
-    expect(html).toContain('2026年10月24日');
+    expect(html).toMatch(/2026年10月2[45]日/);
     expect(html).toContain('2026年12月13日');
+    expect(html).toContain('ほか1日程');
     expect(html).not.toContain('<dt>試験日</dt>');
     expect(html).toContain('・終了');
   });
