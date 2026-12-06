@@ -89,11 +89,11 @@ const ICONS: Record<IconName, string> = {
 const ILLUSTS: Record<IllustName, { viewBox: string; body: string }> = {
   hero: {
     viewBox: '0 0 420 176',
-    body: '<path class="s dash" d="M14 156h392"/><rect class="b" x="20" y="50" width="92" height="98" rx="2"/><rect class="w" x="30" y="40" width="92" height="98" rx="2"/><path class="s" d="M44 60h64M44 76h64M44 92h64M44 108h40"/><path class="s" d="M132 90h24M150 84l6 6-6 6"/><rect class="w" x="166" y="26" width="132" height="126" rx="2"/><rect class="a" x="166" y="26" width="132" height="30"/><path class="s" d="M166 56h132M192 16v20M272 16v20"/><rect class="d2" x="182" y="70" width="26" height="22" rx="1"/><path class="on-dark" d="M190 76l10 10M200 76l-10 10"/><rect class="c2" x="218" y="70" width="26" height="22" rx="1"/><path class="on-dark" d="M226 81l4.5 4.5 8-9"/><path class="s" d="M254 70h26v22h-26zM182 106h26v22h-26zM218 106h26v22h-26zM254 106h26v22h-26z"/><path class="s" d="M306 90h24M324 84l6 6-6 6"/><circle class="c2" cx="368" cy="90" r="34"/><path class="on-dark" style="stroke-width:2.4" d="m352 91 11 11 21-24"/>',
+    body: '<path class="s dash" d="M14 156h392"/><rect class="b" x="20" y="50" width="92" height="98" rx="2"/><rect class="w" x="30" y="40" width="92" height="98" rx="2"/><path class="s" d="M44 60h64M44 76h64M44 92h64M44 108h40"/><path class="s" d="M132 90h24M150 84l6 6-6 6"/><rect class="w" x="166" y="26" width="132" height="126" rx="2"/><rect class="a" x="166" y="26" width="132" height="30"/><path class="s" d="M166 56h132M192 16v20M272 16v20"/><rect class="d2" x="182" y="70" width="26" height="22" rx="1"/><path class="on-dark" d="M190 76l10 10M200 76l-10 10"/><rect class="c2" x="218" y="70" width="26" height="22" rx="1"/><path class="on-dark" d="M226 81l4.5 4.5 8-9"/><path class="s" d="M254 70h26v22h-26zM182 106h26v22h-26zM218 106h26v22h-26zM254 106h26v22h-26z"/><path class="s" d="M306 90h24M324 84l6 6-6 6"/><circle class="c2" cx="368" cy="90" r="34"/><path class="on-dark" d="m352 91 11 11 21-24"/>',
   },
   banner: {
     viewBox: '0 0 96 96',
-    body: '<rect class="b" x="12" y="30" width="50" height="58" rx="2"/><rect class="w" x="26" y="16" width="50" height="58" rx="2"/><path class="s" d="M36 32h30M36 44h30M36 56h18"/><circle class="c2" cx="68" cy="70" r="17"/><path class="on-dark" style="stroke-width:2.4" d="m60 70.5 6 6 11-13"/>',
+    body: '<rect class="b" x="12" y="30" width="50" height="58" rx="2"/><rect class="w" x="26" y="16" width="50" height="58" rx="2"/><path class="s" d="M36 32h30M36 44h30M36 56h18"/><circle class="c2" cx="68" cy="70" r="17"/><path class="on-dark" d="m60 70.5 6 6 11-13"/>',
   },
   flow1: {
     viewBox: '0 0 64 64',
