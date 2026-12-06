@@ -2169,8 +2169,7 @@ function summaryEventValue(event: PublicCalendarEvent): string {
   if (event.endValue) {
     return `${formatDateOnlyJa(start)}〜${formatDateOnlyJa(event.endValue)}`;
   }
-  if ((event.occurrenceCount ?? 1) > 1) return formatDateOnlyJa(start);
-  return event.displayValue;
+  return formatDateOnlyJa(start);
 }
 
 function summaryNote(year: number, ended: boolean, extra: number): string {

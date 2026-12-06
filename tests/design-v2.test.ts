@@ -233,6 +233,32 @@ describe('V2 full-site renderers', () => {
     expect(summary).not.toContain('2099年9月13日');
   });
 
+  it('formats a single summary date instead of echoing raw ISO text', () => {
+    const iso = {
+      ...item,
+      facts: [
+        {
+          ...fact('exam_date', '2027-09-12', 2027),
+          normalizedValue: '2027-09-12',
+        } as unknown as PublicFact,
+      ],
+    } as unknown as QualificationDirectoryItem;
+    const html = renderV2QualificationPage(
+      {
+        qualification: iso,
+        status: 'verified',
+        facts: iso.facts,
+        officialVerifiedAt: '2026-11-30T00:00:00Z',
+      } as unknown as PublicQualificationView,
+      'overview',
+    );
+    const summary = html.match(
+      /<aside class="v2-summary">[\s\S]*?<\/aside>/,
+    )?.[0];
+    expect(summary).toContain('2027年9月12日');
+    expect(summary).not.toContain('2027-09-12');
+  });
+
   it('renders facts whose verifiedAt is absent instead of throwing', () => {
     const bare = {
       ...fact('fee', '8,200円'),
