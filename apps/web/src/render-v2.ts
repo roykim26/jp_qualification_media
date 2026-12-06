@@ -1,5 +1,5 @@
 ﻿import { escapeHtml } from '../../../packages/ui/src/index.js';
-import { icon } from './assets-v3.js';
+import { icon, illust, type IllustName } from './assets-v3.js';
 import { type EditorialPage } from './editorial.js';
 import { formatFactDisplayValue, formatUpdateDisplayValue } from './format.js';
 import { formatDateOnlyJa, formatSiteDay } from './time.js';
@@ -1098,10 +1098,14 @@ const homeCss = `
 .v2-trust-strip b{color:var(--v2-ink);font-weight:600}
 .v2-trust-strip a{color:var(--v2-text)}
 .v2-field-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.v2-field-tile{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:74px;padding:14px 16px;border:1px solid var(--v2-rule);background:var(--v2-surface);text-decoration:none;color:var(--v2-ink)}
-.v2-field-tile b{display:block;font-size:16px;font-weight:600}
-.v2-field-tile small{display:block;font-size:11.5px;color:var(--v2-muted);margin-top:4px}
-.v2-field-count{font-family:var(--v2-serif);font-size:15px;color:var(--v2-muted);white-space:nowrap}
+.v2-field-tile{display:flex;align-items:center;gap:14px;min-height:88px;padding:14px 16px;border:1px solid var(--v2-rule);background:var(--v2-surface);text-decoration:none;color:var(--v2-ink);position:relative}
+.v2-field-tile__icon{width:56px;height:56px;flex:none;display:grid;place-items:center;border:1px solid var(--v2-rule);background:var(--v2-paper);color:var(--v2-indigo)}
+.v2-field-tile__icon .il{width:48px;height:48px}
+.v2-field-tile__body{flex:1;min-width:0}
+.v2-field-tile b{display:block;font-size:16px;font-weight:600;line-height:1.4}
+.v2-field-tile small{display:block;font-size:11.5px;color:var(--v2-muted);margin-top:2px}
+.v2-field-count{font-family:var(--v2-serif);font-size:15px;color:var(--v2-muted);white-space:nowrap;display:flex;align-items:baseline;gap:2px}
+.v2-field-count em{font-style:normal;font-family:var(--v2-sans);font-size:11px}
 .v2-pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .v2-pick-card{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:16px;display:flex;flex-direction:column;gap:10px}
 .v2-pick-card .tags{display:flex;gap:6px;flex-wrap:wrap}
@@ -1132,12 +1136,12 @@ const homeCss = `
 .v2-trust li{padding-left:24px;position:relative;margin-bottom:6px}
 .v2-trust li .ic{position:absolute;left:0;top:5px;width:16px;height:16px;color:var(--v2-moss)}
 .v2-trust-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12.5px}
-@media (max-width:1023px){.v2-home-hero{grid-template-columns:1fr;gap:28px;padding-top:30px}.v2-board{max-width:720px}}
+@media (max-width:1023px){.v2-home-hero{grid-template-columns:1fr;gap:28px;padding-top:30px}.v2-board{max-width:720px}.v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}.v2-field-tile{flex-direction:column;align-items:flex-start;gap:8px;min-height:0;padding:12px}.v2-field-tile__icon{width:48px;height:48px}.v2-field-tile__icon .il{width:42px;height:42px}.v2-field-tile__body{width:100%}.v2-field-count{position:absolute;right:12px;top:14px;font-size:13px}.v2-field-tile b{font-size:14.5px}}
 @media (max-width:767px){
   .v2-home-hero{padding:20px 0 34px;gap:20px}
   .v2-home-hero h1{font-size:30px;line-height:1.45}
   .v2-home-search{flex-direction:column;gap:8px}.v2-home-search .v2-btn{width:100%}
-  .v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}.v2-field-tile{min-height:64px;padding:10px 12px}
+  .v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}
   .v2-pick-grid{grid-template-columns:1fr;gap:12px}
   .v2-trust{grid-template-columns:1fr;padding:18px}
   .v2-update-row{grid-template-columns:1fr;gap:2px;padding:10px 0}.v2-update-row .date,.v2-update-row .qual{display:inline}
@@ -1356,7 +1360,7 @@ export function renderV2HomePage(
   const fieldTiles = [...fields.entries()]
     .map(
       ([field, count]) =>
-        `<a class="v2-field-tile" href="/shikaku/?field=${encodeURIComponent(field)}"><span><b>${escapeHtml(FIELD_LABELS[field] ?? field)}</b><small>資格一覧を見る</small></span><span class="v2-field-count">${count}資格</span></a>`,
+        `<a class="v2-field-tile" href="/shikaku/?field=${encodeURIComponent(field)}"><span class="v2-field-tile__icon">${illust(field as IllustName)}</span><span class="v2-field-tile__body"><b>${escapeHtml(FIELD_LABELS[field] ?? field)}</b><small>資格一覧を見る</small></span><span class="v2-field-count">${count}<em>資格</em></span></a>`,
     )
     .join('');
 
