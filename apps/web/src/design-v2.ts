@@ -1,4 +1,5 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
+import { icon } from './assets-v3.js';
 import { parseSiteOrigin } from './config.js';
 
 export type V2PageKey =
@@ -76,6 +77,7 @@ export const v2BaseCss = `
   --v2-muted:#5F6B7A;--v2-indigo:#1F3A5F;--v2-indigo-soft:#EAF0F7;
   --v2-vermilion:#B23A2E;--v2-vermilion-soft:#FBEDEA;--v2-moss:#2E6B52;
   --v2-moss-soft:#EAF4EF;--v2-sand:#D9D2C3;--v2-rule:#E4DED2;--v2-thead:#F6F3EC;
+  --v2-rule-light:#EFEAE0;--v2-icon-size:20px;--v2-icon-stroke:1.8;--v2-illust-stroke:1.5;--v2-indigo-line:#B9C8DC;
   --v2-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic UI","Yu Gothic",Meiryo,sans-serif;
   --v2-serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;
 }
@@ -93,6 +95,23 @@ button{font:inherit}
 .v2-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .v2-muted{color:var(--v2-muted)}
 .v2-topline{height:3px;background:var(--v2-indigo)}
+.ic{width:var(--v2-icon-size);height:var(--v2-icon-size);flex:none;display:block;fill:none;stroke:currentColor;stroke-width:var(--v2-icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.ic--sm{width:16px;height:16px}
+.ic--lg{width:24px;height:24px}
+.il{display:block;fill:none;stroke:currentColor;stroke-width:var(--v2-illust-stroke);stroke-linecap:round;stroke-linejoin:round}
+.il .s{fill:none;stroke:currentColor}
+.il .a{fill:var(--v2-indigo-soft);stroke:var(--v2-indigo)}
+.il .b{fill:var(--v2-sand);stroke:var(--v2-sand)}
+.il .c{fill:var(--v2-moss-soft);stroke:var(--v2-moss)}
+.il .d{fill:var(--v2-vermilion-soft);stroke:var(--v2-vermilion)}
+.il .w{fill:#fff;stroke:currentColor}
+.il .k{fill:var(--v2-indigo);stroke:none}
+.il .c2{fill:var(--v2-moss);stroke:var(--v2-moss)}
+.il .d2{fill:var(--v2-vermilion);stroke:var(--v2-vermilion)}
+.il .on-dark{fill:none;stroke:#fff}
+.il .dash{stroke-dasharray:3 4}
+.il .ink{color:var(--v2-indigo)}
+.il--muted{color:var(--v2-indigo-line)}
 .v2-header{background:var(--v2-surface);border-bottom:1px solid var(--v2-sand)}
 .v2-header-inner{height:64px;display:flex;align-items:center;gap:24px}
 .v2-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--v2-ink);flex:none}
@@ -154,7 +173,7 @@ button{font:inherit}
 .v2-cookie-text{margin:0;font-size:12px;line-height:1.7;color:var(--v2-text);flex:1}
 .v2-cookie-actions{display:flex;gap:8px;flex:none}
 .v2-cookie-actions .v2-btn{min-height:40px;font-size:13px}
-.v2-cookie-close{width:40px;height:40px;border:1px solid var(--v2-sand);background:var(--v2-surface);cursor:pointer}
+.v2-cookie-close{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--v2-sand);background:var(--v2-surface);cursor:pointer}
 .v2-bottom-nav{display:none}
 .v2-mobile-menu{position:fixed;inset:0;z-index:80;display:none;background:rgba(22,32,46,.4)}
 .v2-mobile-menu.open{display:block}
@@ -203,8 +222,8 @@ button{font:inherit}
   .v2-footer-group{border-bottom:1px solid var(--v2-rule)}
   .v2-footer-group summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
   .v2-footer-group summary::-webkit-details-marker{display:none}
-  .v2-footer-group summary::after{content:"+";color:var(--v2-muted)}
-  .v2-footer-group details[open] summary::after{content:"−"}
+  .v2-footer-fold{display:inline-flex;align-items:center}
+  .v2-footer-group details[open] .v2-footer-fold .ic{transform:rotate(90deg)}
   .v2-footer-group details:not([open]) > ul{display:none}
   .v2-footer-group ul{padding:0 0 12px}
   .v2-cookie{bottom:64px}
@@ -217,6 +236,7 @@ button{font:inherit}
   .v2-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;font-size:12px;line-height:1.2;text-decoration:none;color:var(--v2-text)}
   .v2-bottom-nav a.is-current{color:var(--v2-indigo);font-weight:600}
   .v2-bottom-nav span{font-size:11px;color:var(--v2-muted)}
+  .v2-bottom-nav .ic{width:18px;height:18px}
   .v2-prose h2{font-size:20px;margin-top:32px}
   .v2-prose p,.v2-prose li{font-size:14px;line-height:1.9}
 }
@@ -275,7 +295,7 @@ function footer(hasAnalytics: boolean): string {
   return `<footer class="v2-footer"><div class="v2-container">
     <div class="v2-footer-grid">${V2_FOOTER.map(
       (group) =>
-        `<div class="v2-footer-group"><h3>${group.title}</h3><details><summary>${group.title}</summary><ul>${group.links
+        `<div class="v2-footer-group"><h3>${group.title}</h3><details><summary>${group.title}<span class="v2-footer-fold" aria-hidden="true">${icon('chevronRight', 'ic--sm')}</span></summary><ul>${group.links
           .map((link) => `<li><a href="${link.href}">${link.label}</a></li>`)
           .join(
             '',
@@ -291,13 +311,13 @@ function cookie(show: boolean): string {
   if (!show) return '';
   return `<div class="v2-cookie" id="v2Cookie" data-cookie-banner role="region" aria-label="Cookieの利用について" hidden><div class="v2-cookie-inner">
     <p class="v2-cookie-text">当サイトでは、利用状況の把握のためにGoogle Analytics 4を利用します。「すべて同意」を選ぶと、Cookie等により閲覧情報がGoogleへ送信されます。送信される情報と利用目的は<a href="/about/privacy/">プライバシーポリシー</a>をご確認ください。「必要なCookieのみ」または閉じるを選ぶと送信しません。</p>
-    <div class="v2-cookie-actions"><button class="v2-btn v2-btn--ghost" type="button" id="v2CookieNecessary" data-cookie-decline>必要なCookieのみ</button><button class="v2-btn" type="button" id="v2CookieAll" data-cookie-accept>すべて同意</button><button class="v2-cookie-close" type="button" id="v2CookieClose" data-cookie-decline aria-label="閉じる">×</button></div>
+    <div class="v2-cookie-actions"><button class="v2-btn v2-btn--ghost" type="button" id="v2CookieNecessary" data-cookie-decline>必要なCookieのみ</button><button class="v2-btn" type="button" id="v2CookieAll" data-cookie-accept>すべて同意</button><button class="v2-cookie-close" type="button" id="v2CookieClose" data-cookie-decline aria-label="閉じる">${icon('closed', 'ic--sm')}</button></div>
   </div></div>`;
 }
 
 function mobileMenu(current: string): string {
   return `<div class="v2-mobile-menu" id="v2Menu" role="dialog" aria-modal="true" aria-label="メニュー" aria-hidden="true"><div class="v2-mobile-panel">
-    <div class="v2-mobile-head"><h2>メニュー</h2><button class="v2-icon-btn" type="button" id="v2MenuClose" aria-label="閉じる">×</button></div>
+    <div class="v2-mobile-head"><h2>メニュー</h2><button class="v2-icon-btn" type="button" id="v2MenuClose" aria-label="閉じる">${icon('closed', 'ic--sm')}</button></div>
     <div class="v2-mobile-group"><b>資格・ツール</b>${V2_NAV.map(
       (item) =>
         `<a href="${item.href}"${item.key === current ? ' aria-current="page"' : ''}>${item.label}</a>`,
@@ -309,10 +329,10 @@ function mobileMenu(current: string): string {
 
 function bottomNav(current: string): string {
   return `<nav class="v2-bottom-nav" aria-label="モバイルナビゲーション">
-    <a href="/shikaku/"${current === 'shikaku' ? ' class="is-current"' : ''}><span aria-hidden="true">⌕</span>探す</a>
-    <a href="/schedule/"${current === 'schedule' ? ' class="is-current"' : ''}><span aria-hidden="true">□</span>日程</a>
-    <a href="/compare/"${current === 'compare' ? ' class="is-current"' : ''}><span aria-hidden="true">||</span>比較</a>
-    <a href="/updates/"${current === 'updates' ? ' class="is-current"' : ''}><span aria-hidden="true">↻</span>更新</a>
+    <a href="/shikaku/"${current === 'shikaku' ? ' class="is-current"' : ''}>${icon('search', 'ic--sm')}探す</a>
+    <a href="/schedule/"${current === 'schedule' ? ' class="is-current"' : ''}>${icon('examDate', 'ic--sm')}日程</a>
+    <a href="/compare/"${current === 'compare' ? ' class="is-current"' : ''}>${icon('passRate', 'ic--sm')}比較</a>
+    <a href="/updates/"${current === 'updates' ? ' class="is-current"' : ''}>${icon('refresh', 'ic--sm')}更新</a>
   </nav>`;
 }
 
@@ -440,7 +460,7 @@ ${structuredData}
   <span class="v2-badge">非公式</span>
   <nav class="v2-nav" aria-label="メインナビゲーション">${nav(options.current)}</nav>
   <form class="v2-search" action="/shikaku/" role="search" data-ga-search><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-q">資格名で検索</label><input id="v2-q" name="q" type="search" placeholder="資格名で検索（例：宅建）"></form>
-  <div class="v2-menu-btn"><a class="v2-icon-btn" href="/shikaku/" aria-label="資格を探す">⌕</a><button class="v2-icon-btn" type="button" id="v2MenuOpen" aria-label="メニュー" aria-expanded="false" aria-controls="v2Menu">≡</button></div>
+  <div class="v2-menu-btn"><a class="v2-icon-btn" href="/shikaku/" aria-label="資格を探す">${icon('search', 'ic--sm')}</a><button class="v2-icon-btn" type="button" id="v2MenuOpen" aria-label="メニュー" aria-expanded="false" aria-controls="v2Menu">${icon('menu', 'ic--sm')}</button></div>
 </div></header>
 <main class="v2-main" id="v2-main">${options.main}</main>
 ${footer(analyticsEnabled)}
