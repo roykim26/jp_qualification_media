@@ -1,5 +1,5 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
-import { icon } from './assets-v3.js';
+import { icon, type IconName } from './assets-v3.js';
 import { parseSiteOrigin } from './config.js';
 
 export type V2PageKey =
@@ -15,12 +15,22 @@ export type V2PageKey =
   | 'comparison-guide'
   | 'guide-detail';
 
-const V2_NAV = [
-  { href: '/shikaku/', label: '資格を探す', key: 'shikaku' },
-  { href: '/schedule/', label: '試験日程', key: 'schedule' },
-  { href: '/compare/', label: '比較する', key: 'compare' },
-  { href: '/pass-rate/', label: 'データ', key: 'pass-rate' },
-  { href: '/updates/', label: '更新情報', key: 'updates' },
+const V2_NAV: readonly {
+  href: string;
+  label: string;
+  key: string;
+  icon: IconName;
+}[] = [
+  { href: '/shikaku/', label: '資格を探す', key: 'shikaku', icon: 'search' },
+  { href: '/schedule/', label: '試験日程', key: 'schedule', icon: 'examDate' },
+  { href: '/compare/', label: '比較する', key: 'compare', icon: 'passRate' },
+  {
+    href: '/pass-rate/',
+    label: 'データ',
+    key: 'pass-rate',
+    icon: 'officialSource',
+  },
+  { href: '/updates/', label: '更新情報', key: 'updates', icon: 'refresh' },
 ] as const;
 
 const V2_FOOTER = [
@@ -119,7 +129,7 @@ button{font:inherit}
 .v2-brand-name{font-family:var(--v2-serif);font-size:19px;font-weight:600;line-height:1;letter-spacing:.02em}
 .v2-badge{font-size:11px;line-height:1.4;color:var(--v2-muted);border:1px solid var(--v2-sand);border-radius:999px;padding:2px 8px}
 .v2-nav{display:flex;gap:4px;margin-left:8px}
-.v2-nav a{height:44px;display:flex;align-items:center;padding:0 12px;text-decoration:none;color:var(--v2-ink);font-weight:600;font-size:14px;border-bottom:2px solid transparent}
+.v2-nav a{height:44px;display:flex;align-items:center;gap:6px;padding:0 12px;text-decoration:none;color:var(--v2-ink);font-weight:600;font-size:14px;border-bottom:2px solid transparent}
 .v2-nav a.is-current{color:var(--v2-indigo);border-bottom-color:var(--v2-indigo)}
 .v2-search{margin-left:auto;display:flex;align-items:center;gap:8px;height:42px;border:1px solid var(--v2-sand);background:var(--v2-surface);padding:0 12px;width:240px}
 .v2-search svg{width:16px;height:16px;color:var(--v2-muted);flex:none}
@@ -259,7 +269,7 @@ button{font:inherit}
 function nav(current: string): string {
   return V2_NAV.map(
     (item) =>
-      `<a href="${item.href}"${item.key === current ? ' class="is-current" aria-current="page"' : ''}>${item.label}</a>`,
+      `<a href="${item.href}"${item.key === current ? ' class="is-current" aria-current="page"' : ''}>${icon(item.icon, 'ic--sm')}${item.label}</a>`,
   ).join('');
 }
 
