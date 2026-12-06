@@ -165,7 +165,7 @@ input::placeholder{color:var(--v2-muted);opacity:1}
 .v2-main{min-height:40vh}
 .v2-breadcrumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--v2-muted);margin-bottom:20px;flex-wrap:wrap}
 .v2-breadcrumb a{color:var(--v2-indigo);text-decoration:none}
-.v2-breadcrumb span{color:var(--v2-sand)}
+.v2-breadcrumb span{color:var(--v2-muted)}
 .v2-eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--v2-muted);margin:0 0 8px}
 .v2-intro{padding:48px 0 36px;border-bottom:1px solid var(--v2-rule)}
 .v2-intro h1{font-family:var(--v2-serif);font-size:44px;line-height:1.35;font-weight:600;letter-spacing:.01em;color:var(--v2-ink);margin:0 0 14px}

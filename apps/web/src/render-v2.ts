@@ -1128,7 +1128,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .v2-banner__stats b{font-family:var(--v2-serif);font-size:20px;color:var(--v2-ink);font-weight:600;font-variant-numeric:tabular-nums;line-height:1}
 .v2-banner__stats span{font-size:12px;color:var(--v2-muted)}
 .v2-banner__actions{display:flex;flex-direction:column;gap:8px;flex:none}
-.v2-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--v2-rule);background:var(--v2-surface);margin-bottom:20px}
+.v2-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--v2-rule);background:var(--v2-surface);margin:0 0 20px;padding:0;list-style:none}
 .v2-flow__step{padding:22px 22px 20px;position:relative;border-right:1px solid var(--v2-rule-light)}
 .v2-flow__step:last-child{border-right:0}
 .v2-flow__num{display:flex;align-items:center;gap:12px;margin-bottom:12px}
@@ -1513,7 +1513,7 @@ export function renderV2HomePage(
 </div></section>
 <section class="v2-section"><div class="v2-container">
   <div class="v2-section-head"><div><p class="v2-eyebrow">05 TRUST</p><h2>データの扱い</h2><p class="v2-section-note">このサイトが「何を根拠に、どこまで」掲載しているかを、先に説明します。</p></div></div>
-  <div class="v2-flow" aria-label="事実掲載までの3ステップ"><div class="v2-flow__step"><div class="v2-flow__num"><b>01</b>${illust('flow1')}</div><h3>公式情報を確認</h3><p>試験実施機関の発表をもとに整理します。出典URLを各ページに残します。</p></div><div class="v2-flow__step"><div class="v2-flow__num"><b>02</b>${illust('flow2')}</div><h3>年度と確認日を明示</h3><p>いつの情報かを事実ごとに表示します。推測値は掲載しません。</p></div><div class="v2-flow__step"><div class="v2-flow__num"><b>03</b>${illust('flow3')}</div><h3>変更を履歴化</h3><p>公式発表による変更と訂正は、更新情報として記録します。</p></div></div>
+  <ol class="v2-flow" aria-label="事実掲載までの3ステップ"><li class="v2-flow__step"><div class="v2-flow__num"><b>01</b>${illust('flow1')}</div><h3>公式情報を確認</h3><p>試験実施機関の発表をもとに整理します。出典URLを各ページに残します。</p></li><li class="v2-flow__step"><div class="v2-flow__num"><b>02</b>${illust('flow2')}</div><h3>年度と確認日を明示</h3><p>いつの情報かを事実ごとに表示します。推測値は掲載しません。</p></li><li class="v2-flow__step"><div class="v2-flow__num"><b>03</b>${illust('flow3')}</div><h3>変更を履歴化</h3><p>公式発表による変更と訂正は、更新情報として記録します。</p></li></ol>
   <div class="v2-trust"><div><h2>非公式・個人運営の参考情報サイト</h2><p>本サイトは個人が運営する非公式の参考情報サイトであり、各試験実施機関の公式サイトではありません。掲載内容は公式発表を出典として整理したものです。</p><p>動的事実は、承認済みで公式スナップショットに紐づく内容のみ表示します。日付、費用、制度情報は試験実施機関の最新発表をご確認ください。</p></div><div><ul><li>${icon('confirmed', 'ic--sm')}公式情報のみを出典とし、確認日と出典URLを各ページに表示</li><li>${icon('confirmed', 'ic--sm')}未公表・未確認の値は推測で埋めず「公式発表待ち／未確認」と明示</li><li>${icon('confirmed', 'ic--sm')}「公式確認済み」は公式発表との照合済みを示し、実施機関による公認・背書を意味しません</li></ul><div class="v2-trust-links"><a href="/about/sources/">情報源について</a><a href="/about/editorial-policy/">編集方針・AI方針</a><a href="/about/operator/">運営者情報</a></div></div></div>
 </div></section>`;
 
@@ -1553,6 +1553,7 @@ function weekdayJa(value: string): string {
 const scheduleCss = `
 .v2-sched-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;border:1px solid var(--v2-rule);background:var(--v2-surface);padding:14px}
 .v2-sched-search{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid #B9C1CC;background:#fff;padding:0 10px;flex:1;min-width:220px}
+.v2-sched-search .ic,.v2-compare-search .ic,.v2-rate-search .ic{width:16px;height:16px;color:var(--v2-muted);flex:none}
 .v2-sched-search input{border:0;outline:0;background:transparent;font:inherit;font-size:14px;width:100%;min-width:0}
 .v2-sched-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:18px 0 0;border-bottom:1px solid var(--v2-rule)}
 .v2-sched-tab{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 10px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--v2-text);font:inherit;font-size:13px;cursor:pointer}
@@ -1572,6 +1573,7 @@ const scheduleCss = `
 .v2-event-days small{display:block;font-size:12px;color:var(--v2-muted)}
 .v2-event.is-deadline .v2-event-date,.v2-event.is-deadline .v2-event-days{color:var(--v2-vermilion)}
 .v2-event-ics{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--v2-rule);color:var(--v2-muted);text-decoration:none}
+.v2-event-ics .ic{width:18px;height:18px}
 .v2-event-ics:hover{background:var(--v2-indigo-soft);color:var(--v2-indigo)}
 .v2-sched-empty{padding:48px 0;text-align:center;color:var(--v2-muted);border-top:1px solid var(--v2-rule)}
 .v2-sched-note{font-size:12px;line-height:1.8;color:var(--v2-muted);margin:18px 0 0}
@@ -1631,14 +1633,14 @@ export function renderV2SchedulePage(
           const dayText =
             days === null ? '' : days === 0 ? '今日' : `あと${days}日`;
           const searchText = `${event.qualification.officialNameJa} ${(event.qualification.aliasesJa ?? [])[0] ?? ''} ${event.label} ${event.displayValue} ${eventStage(event) ?? ''}`;
-          return `<article class="v2-event${event.type === 'application_deadline' ? ' is-deadline' : ''}" data-type="${escapeHtml(event.type)}" data-search="${escapeHtml(searchText)}"><div class="v2-event-date"><b>${(event.dateValue ?? '').slice(5, 7)}.${(event.dateValue ?? '').slice(8, 10)}</b><small>${(event.dateValue ?? '').slice(0, 4)}・${weekdayJa(event.dateValue ?? '')}</small></div><div class="v2-event-main"><span class="v2-kind${event.type === 'application_deadline' ? ' is-deadline' : ''}">${kind}</span><h3><a href="/shikaku/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/">${escapeHtml(event.qualification.officialNameJa)}</a></h3><p>${escapeHtml(event.label)}${event.label && event.label !== kind ? ' / ' : ''}${eventStage(event) ? `${escapeHtml(eventStage(event)!)} / ` : ''}${event.examYear}年度</p></div><div class="v2-event-days">${dayText}<small>${kind}</small></div><a class="v2-event-ics" href="/ics/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/${encodeURIComponent(event.id)}.ics" aria-label="${escapeHtml(event.qualification.officialNameJa)}の予定をカレンダーに追加"><span aria-hidden="true">□</span></a></article>`;
+          return `<article class="v2-event${event.type === 'application_deadline' ? ' is-deadline' : ''}" data-type="${escapeHtml(event.type)}" data-search="${escapeHtml(searchText)}"><div class="v2-event-date"><b>${(event.dateValue ?? '').slice(5, 7)}.${(event.dateValue ?? '').slice(8, 10)}</b><small>${(event.dateValue ?? '').slice(0, 4)}・${weekdayJa(event.dateValue ?? '')}</small></div><div class="v2-event-main"><span class="v2-kind${event.type === 'application_deadline' ? ' is-deadline' : ''}">${kind}</span><h3><a href="/shikaku/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/">${escapeHtml(event.qualification.officialNameJa)}</a></h3><p>${escapeHtml(event.label)}${event.label && event.label !== kind ? ' / ' : ''}${eventStage(event) ? `${escapeHtml(eventStage(event)!)} / ` : ''}${event.examYear}年度</p></div><div class="v2-event-days">${dayText}<small>${kind}</small></div><a class="v2-event-ics" href="/ics/${encodeURIComponent(event.qualification.slug)}/${event.examYear}/${encodeURIComponent(event.id)}.ics" aria-label="${escapeHtml(event.qualification.officialNameJa)}の予定をカレンダーに追加">${icon('examDate', 'ic--sm')}</a></article>`;
         })
         .join('')}</div>`;
     })
     .join('');
 
   const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>試験日程</span></nav><section class="v2-intro"><p class="v2-eyebrow">申込締切・試験日・合格発表</p><h1>試験日程</h1><p class="v2-lead">公式確認済みの申込期間・試験日・合格発表を、月ごとの行で確認できます。表示は${formatDateOnlyJa(today)}時点の公式情報です。</p><div class="v2-meta"><span>${upcoming.length}件の日程</span><span>${formatDateOnlyJa(today)}以降</span><span>公式ソースは各行から確認</span></div></section>
-<section class="v2-section"><div class="v2-sched-toolbar"><label class="v2-sched-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-sched-search placeholder="資格名で検索（例：FP、秘書、保育）" value="${escapeHtml(q)}"></label><span class="v2-sched-count" data-sched-count>${upcoming.length}件を表示</span></div><div class="v2-sched-tabs" role="tablist" aria-label="日程の種類">${tabs
+<section class="v2-section"><div class="v2-sched-toolbar"><label class="v2-sched-search">${icon('search', 'ic--sm')}<span class="v2-sr">資格名で検索</span><input type="search" data-sched-search placeholder="資格名で検索（例：FP、秘書、保育）" value="${escapeHtml(q)}"></label><span class="v2-sched-count" data-sched-count>${upcoming.length}件を表示</span></div><div class="v2-sched-tabs" role="tablist" aria-label="日程の種類">${tabs
     .map(
       ([value, label], index) =>
         `<button class="v2-sched-tab${index === 0 ? ' is-current' : ''}" type="button" role="tab" aria-selected="${index === 0}" data-sched-type="${value}">${label}<span class="v2-sched-count">${typeCounts[value] ?? 0}</span></button>`,
@@ -1705,7 +1707,8 @@ const compareCss = `
 .v2-compare-search input{border:0;outline:0;background:transparent;font:inherit;font-size:14px;width:100%;min-width:0}
 .v2-compare-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .v2-compare-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 9px;background:var(--v2-indigo-soft);color:var(--v2-indigo);font-size:12px}
-.v2-compare-chip button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0}
+.v2-compare-chip button{border:0;background:transparent;color:inherit;cursor:pointer;line-height:1;padding:0;width:32px;height:44px;display:grid;place-items:center;margin-right:-9px}
+.v2-compare-chip button .ic{width:14px;height:14px}
 .v2-compare-list{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;max-height:330px;overflow:auto;margin-top:10px;border-top:1px solid var(--v2-rule)}
 .v2-compare-choice{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--v2-rule-light);cursor:pointer}
 .v2-compare-choice input{margin-top:3px;width:18px;height:18px;accent-color:var(--v2-indigo)}
@@ -1796,7 +1799,7 @@ export function renderV2ComparePage(
   const chips = comparison.qualifications
     .map(
       (item) =>
-        `<span class="v2-compare-chip">${escapeHtml(item.officialNameJa)}<button type="button" data-remove="${escapeHtml(item.slug)}" aria-label="${escapeHtml(item.officialNameJa)}を外す">×</button></span>`,
+        `<span class="v2-compare-chip">${escapeHtml(item.officialNameJa)}<button type="button" data-remove="${escapeHtml(item.slug)}" aria-label="${escapeHtml(item.officialNameJa)}を外す">${icon('closed', 'ic--sm')}</button></span>`,
     )
     .join('');
   const header = comparison.qualifications
@@ -1854,7 +1857,7 @@ export function renderV2ComparePage(
     : '';
 
   const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>資格比較</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式情報で横断比較</p><h1>資格を比較</h1><p class="v2-lead">2〜3件の資格を選ぶと、次回日程・申込締切・受験料・合格率を同じ条件で並べます。未確認の項目は推測せず、そのまま「未確認」と表示します。比較できるのは最大3件です。</p><div class="v2-meta"><span>${allQualifications.length}資格</span><span>最大3件まで比較</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
-<section class="v2-section"><div class="v2-compare-box"><div class="v2-compare-head"><h2>比較する資格を選ぶ</h2><span>チェックした順に表示。3件まで。</span></div><div class="v2-compare-quick"><a href="/compare/?qualifications=takken,gyoseishoshi">宅建 × 行政書士</a><a href="/compare/?qualifications=fundamental-it-engineer,it-passport">基本情報 × ITパスポート</a><a href="/compare/?qualifications=kaigo-fukushishi,hoikushi">介護福祉士 × 保育士</a></div><label class="v2-compare-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-compare-search placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></label><div class="v2-compare-chips" data-compare-chips>${chips}</div><form method="get" action="/compare/" data-compare-form><div class="v2-compare-list" data-compare-list>${choices}</div><div class="v2-compare-tray"><span class="state"><b data-compare-count>${selectedCount}</b>件を選択中　<span data-compare-hint>${selectedCount >= 2 ? '比較できます' : 'あと' + Math.max(0, 2 - selectedCount) + '件'}</span></span><div class="actions"><button class="v2-btn v2-btn--ghost" type="button" data-compare-clear>クリア</button><button class="v2-btn" type="submit" data-compare-submit${selectedCount >= 2 ? '' : ' disabled'}>比較表を見る</button></div></div></form>${shareBlock}</div></section>
+<section class="v2-section"><div class="v2-compare-box"><div class="v2-compare-head"><h2>比較する資格を選ぶ</h2><span>チェックした順に表示。3件まで。</span></div><div class="v2-compare-quick"><a href="/compare/?qualifications=takken,gyoseishoshi">宅建 × 行政書士</a><a href="/compare/?qualifications=fundamental-it-engineer,it-passport">基本情報 × ITパスポート</a><a href="/compare/?qualifications=kaigo-fukushishi,hoikushi">介護福祉士 × 保育士</a></div><label class="v2-compare-search">${icon('search', 'ic--sm')}<span class="v2-sr">資格名で検索</span><input type="search" data-compare-search placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></label><div class="v2-compare-chips" data-compare-chips>${chips}</div><form method="get" action="/compare/" data-compare-form><div class="v2-compare-list" data-compare-list>${choices}</div><div class="v2-compare-tray"><span class="state"><b data-compare-count>${selectedCount}</b>件を選択中　<span data-compare-hint>${selectedCount >= 2 ? '比較できます' : 'あと' + Math.max(0, 2 - selectedCount) + '件'}</span></span><div class="actions"><button class="v2-btn v2-btn--ghost" type="button" data-compare-clear>クリア</button><button class="v2-btn" type="submit" data-compare-submit${selectedCount >= 2 ? '' : ' disabled'}>比較表を見る</button></div></div></form>${shareBlock}</div></section>
 <section class="v2-section"><div class="v2-section-head"><div><p class="v2-eyebrow">COMPARE</p><h2>比較表</h2></div><span class="v2-sched-count">${selectedCount}件</span></div>${table}</div></section></div>`;
 
   const js = `
@@ -1984,7 +1987,7 @@ export function renderV2PassRatePage(entries: PassRateRow[]): string {
     .join('');
   const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>合格率データ</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式発表の統計のみ</p><h1>合格率データ</h1><p class="v2-lead">資格ごとに、公式発表された合格率・受験者数・合格者数を年度別に確認できます。未発表・未取得の値は「未確認」と表示し、推測値は掲載しません。</p><div class="v2-meta"><span>${groups.size}資格</span><span>${entries.length}件の統計</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
 ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
-<section class="v2-section"><div class="v2-rate-toolbar"><label class="v2-rate-search"><span aria-hidden="true">⌕</span><span class="v2-sr">資格名で検索</span><input type="search" data-rate-search placeholder="例：宅建、秘書、日商簿記"></label><label class="v2-rate-select">年度<select data-rate-year><option value="all">すべての年度</option>${years.map((year) => `<option value="${year}">${year}</option>`).join('')}</select></label></div><p class="v2-rate-count" data-rate-count>${groups.size}資格・${entries.length}件を表示</p>${blocks || '<p class="v2-rate-empty">公開できる合格率データはまだありません。</p>'}<p class="v2-rate-note">「合格率」は公式発表の受験者数・合格者数にもとづきます。実施回・級・方式により対象が異なるため、単純比較はご注意ください。最新情報は各資格の公式発表をご確認ください。</p></div></section></div>`;
+<section class="v2-section"><div class="v2-rate-toolbar"><label class="v2-rate-search">${icon('search', 'ic--sm')}<span class="v2-sr">資格名で検索</span><input type="search" data-rate-search placeholder="例：宅建、秘書、日商簿記"></label><label class="v2-rate-select">年度<select data-rate-year><option value="all">すべての年度</option>${years.map((year) => `<option value="${year}">${year}</option>`).join('')}</select></label></div><p class="v2-rate-count" data-rate-count>${groups.size}資格・${entries.length}件を表示</p>${blocks || '<p class="v2-rate-empty">公開できる合格率データはまだありません。</p>'}<p class="v2-rate-note">「合格率」は公式発表の受験者数・合格者数にもとづきます。実施回・級・方式により対象が異なるため、単純比較はご注意ください。最新情報は各資格の公式発表をご確認ください。</p></div></section></div>`;
   const js = `
 (function(){
   var groups=Array.prototype.slice.call(document.querySelectorAll('.v2-rate-group'));
