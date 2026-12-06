@@ -19,6 +19,7 @@ import type {
 } from '../apps/web/src/render.js';
 import type { PublicFact } from '../packages/schema/src/index.js';
 import type { PublicUpdateEvent } from '../packages/schema/src/updates.js';
+import { hoikushi, hoikushiFacts } from './fixtures/v2-facts.js';
 
 const original = process.env.UI_V2_PAGE;
 
@@ -200,6 +201,46 @@ describe('V2 full-site renderers', () => {
     expect(
       renderV2QualificationPage(view, 'overview', undefined, { noindex: true }),
     ).toContain('noindex,nofollow');
+  });
+
+  it('answers the hoikushi schedule, application and fee before the tabs', () => {
+    const html = renderV2QualificationPage(
+      {
+        qualification: hoikushi,
+        status: 'verified',
+        facts: hoikushiFacts(),
+        officialVerifiedAt: '2026-11-30T00:00:00.000Z',
+      } as unknown as PublicQualificationView,
+      'overview',
+    );
+    expect(html).toContain(
+      '<title>保育士試験の日程・申し込み・受験料【2026年度】｜シカクチェック</title>',
+    );
+    expect(html).toContain('筆記2026年10月24日・2026年10月25日');
+    expect(html).toContain('12,700円');
+    const answer = html.match(
+      /<section class="v2-answer"[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(answer).toContain('保育士試験の日程・申し込み・受験料');
+    expect(answer).toContain('2026年12月13日');
+    expect(answer).toContain('受付終了');
+    expect(answer).toContain('25.0%');
+    expect(html.indexOf('class="v2-answer"')).toBeLessThan(
+      html.indexOf('<nav class="v2-tabs"'),
+    );
+  });
+
+  it('keeps the overview answer block off the annual subpage', () => {
+    const html = renderV2QualificationPage(
+      {
+        qualification: hoikushi,
+        status: 'verified',
+        facts: hoikushiFacts(),
+        officialVerifiedAt: '2026-11-30T00:00:00.000Z',
+      } as unknown as PublicQualificationView,
+      'annual',
+    );
+    expect(html).not.toContain('class="v2-answer"');
   });
 
   it('keeps long exam schedules to one date per summary row', () => {

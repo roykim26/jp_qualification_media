@@ -1965,6 +1965,15 @@ const detailCss = `
 .v2-detail-alias{font-size:13px;color:var(--v2-muted);margin:0 0 12px}
 .v2-detail-lead{font-size:14px;line-height:1.9;color:var(--v2-text);margin:0 0 16px;max-width:58ch}
 .v2-detail-actions{display:flex;flex-wrap:wrap;gap:8px}
+.v2-answer{border:1px solid var(--v2-ink);background:var(--v2-surface);margin:18px 0 0;padding:16px 18px}
+.v2-answer h2{font-family:var(--v2-serif);font-size:17px;line-height:1.5;margin:0 0 8px;color:var(--v2-ink)}
+.v2-answer dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;margin:0}
+.v2-answer div{padding:8px 0;border-top:1px solid var(--v2-rule)}
+.v2-answer dt{font-size:11px;color:var(--v2-muted);margin:0 0 2px}
+.v2-answer dd{font-family:var(--v2-serif);font-size:15px;line-height:1.65;margin:0;color:var(--v2-ink);overflow-wrap:anywhere}
+.v2-answer-note{display:block;font-family:var(--v2-sans);font-size:10.5px;line-height:1.6;color:var(--v2-muted);margin-top:2px}
+.v2-answer p{font-size:11.5px;line-height:1.8;color:var(--v2-muted);margin:10px 0 0}
+.v2-answer a{color:var(--v2-indigo)}
 .v2-summary{border:1px solid var(--v2-ink);background:var(--v2-surface);align-self:start}
 .v2-summary h2{font-family:var(--v2-serif);font-size:13px;margin:0;padding:9px 12px;border-bottom:1px solid var(--v2-rule);background:var(--v2-thead);color:var(--v2-muted);letter-spacing:.08em}
 .v2-summary dl{display:grid;grid-template-columns:1fr;margin:0}
@@ -2005,7 +2014,7 @@ const detailCss = `
 .v2-year-nav a[aria-current="page"]{border-color:var(--v2-ink);color:var(--v2-ink);font-weight:600}
 .v2-detail-empty{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:34px 20px;text-align:center;color:var(--v2-muted);font-size:13px}
 @media (max-width:1023px){.v2-detail-body{grid-template-columns:1fr;gap:20px}.v2-detail-rail{display:contents}.v2-summary{order:0;max-width:520px}.v2-detail-main{order:1}.v2-detail-aside{order:2}.v2-summary dd{font-size:14px}}
-@media (max-width:767px){.v2-detail-head{padding-bottom:20px}.v2-tabs{gap:14px}.v2-tabs a{font-size:12px}.v2-detail-head h1{font-size:26px}.v2-tabs{gap:20px;margin-bottom:20px}.v2-fact-table th{width:96px;font-size:11px}.v2-fact-table td.val b{font-size:14px}.v2-detail-aside{order:2}}
+@media (max-width:767px){.v2-detail-head{padding-bottom:20px}.v2-tabs{gap:14px}.v2-tabs a{font-size:12px}.v2-detail-head h1{font-size:26px}.v2-tabs{gap:20px;margin-bottom:20px}.v2-answer{padding:14px;margin-top:14px}.v2-answer dl{grid-template-columns:1fr;gap:0}.v2-fact-table th{width:96px;font-size:11px}.v2-fact-table td.val b{font-size:14px}.v2-detail-aside{order:2}}
 `;
 
 const DETAIL_STATUS: Record<PublicQualificationView['status'], string> = {
@@ -2291,6 +2300,149 @@ function renderFactTable(
     .join('')}</tbody></table>`;
 }
 
+type HoikushiOverviewSummary = {
+  written: string | null;
+  writtenEnded: boolean;
+  practical: string | null;
+  practicalEnded: boolean;
+  application: string | null;
+  applicationEnded: boolean;
+  feeMain: string | null;
+  feeNote: string | null;
+  passRate: string | null;
+};
+
+/**
+ * First-screen answer data for 保育士. Every value comes from an approved
+ * public fact; a missing fact stays missing and is labelled instead of being
+ * filled with a guessed date, fee or pass rate.
+ */
+function hoikushiOverviewSummary(
+  facts: readonly PublicFact[],
+  today: string,
+): HoikushiOverviewSummary {
+  const written = latestFact(
+    facts,
+    (fact) =>
+      fact.factKey === 'exam_schedule' && fact.examComponent === 'written',
+  );
+  const practical = latestFact(
+    facts,
+    (fact) =>
+      fact.factKey === 'exam_date' && fact.examComponent === 'practical',
+  );
+  const open = latestFact(facts, (fact) => fact.factKey === 'application_open');
+  const deadline = latestFact(
+    facts,
+    (fact) => fact.factKey === 'application_deadline',
+  );
+  const fee = latestFact(facts, (fact) => fact.factKey === 'fee');
+  const pass = latestFact(facts, (fact) =>
+    fact.factKey.startsWith('pass_rate'),
+  );
+
+  const openText = open ? factValue(open) : null;
+  const deadlineText = deadline ? factValue(deadline) : null;
+  const feeText = fee ? factValue(fee) : null;
+  const feeParts = feeText?.split('（');
+  const passText = pass ? factValue(pass) : null;
+
+  return {
+    written: written
+      ? (formatExamTemporalValue(written) ?? factValue(written))
+      : null,
+    writtenEnded: written ? factScheduleEnded(written, today) : false,
+    practical: practical
+      ? (formatExamTemporalValue(practical) ?? factValue(practical))
+      : null,
+    practicalEnded: practical ? factScheduleEnded(practical, today) : false,
+    application:
+      openText && deadlineText
+        ? `${openText}〜${deadlineText}`
+        : (openText ?? deadlineText),
+    applicationEnded: deadline ? factScheduleEnded(deadline, today) : false,
+    feeMain: feeParts?.[0] ?? feeText,
+    feeNote:
+      feeParts && feeParts.length > 1
+        ? feeParts
+            .slice(1)
+            .join('（')
+            .replace(/）\s*$/, '')
+        : null,
+    passRate: passText
+      ? (passText.match(/\d+(?:\.\d+)?%/)?.[0] ?? passText)
+      : null,
+  };
+}
+
+function hoikushiPageCopy(
+  summary: HoikushiOverviewSummary,
+  activeYear: number,
+): { title: string; description: string } {
+  const title = `保育士試験の日程・申し込み・受験料【${activeYear}年度】｜シカクチェック`;
+  const details = [
+    summary.written ? `筆記${summary.written.replaceAll('、', '・')}` : '',
+    summary.practical ? `実技${summary.practical}` : '',
+    summary.feeMain ? `受験料${summary.feeMain}` : '',
+  ]
+    .filter(Boolean)
+    .join('、');
+  const application = summary.application
+    ? summary.applicationEnded
+      ? '申込受付は終了'
+      : '申込受付中'
+    : '申込情報は公式情報を確認中';
+  const description = `${activeYear}年度の保育士試験の日程・申し込み・受験料を公式情報から整理。${details ? `${details}。` : ''}${application}。未確認の項目は推測せず表示します。`;
+  return { title, description };
+}
+
+function renderHoikushiOverviewAnswer(
+  summary: HoikushiOverviewSummary,
+  activeYear: number,
+  verified: string | null,
+  slug: string,
+): string {
+  const row = (label: string, value: string, note: string | null): string =>
+    `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}${
+      note ? `<span class="v2-answer-note">${escapeHtml(note)}</span>` : ''
+    }</dd></div>`;
+  const yearNote = (ended: boolean): string =>
+    `${activeYear}年度${ended ? '・終了' : ''}`;
+  const rows = [
+    row(
+      '試験日程（筆記）',
+      summary.written ?? '未確認',
+      summary.written ? yearNote(summary.writtenEnded) : '公式情報を収集中',
+    ),
+    row(
+      '実技試験日',
+      summary.practical ?? '未確認',
+      summary.practical ? yearNote(summary.practicalEnded) : '公式情報を収集中',
+    ),
+    row(
+      '申し込み',
+      summary.application ?? '未確認',
+      summary.application
+        ? `${activeYear}年度${summary.applicationEnded ? '・受付終了' : ''}`
+        : '公式情報を収集中',
+    ),
+    row(
+      '受験料',
+      summary.feeMain ?? '未確認',
+      summary.feeNote ?? (summary.feeMain ? null : '公式情報を収集中'),
+    ),
+    row(
+      '合格率',
+      summary.passRate ?? '未確認',
+      summary.passRate ? `${activeYear}年度` : '公式情報を収集中',
+    ),
+  ].join('');
+  const hrefSlug = encodeURIComponent(slug);
+  return `<section class="v2-answer" aria-labelledby="v2-answer-title"><h2 id="v2-answer-title">保育士試験の日程・申し込み・受験料</h2><dl>${rows}</dl><p>${
+    verified ? `${escapeHtml(verified)} 時点の公式情報` : '公式情報を確認中です'
+  }。詳しい日程は<a href="/shikaku/${hrefSlug}/${activeYear}/">${activeYear}年度の日程</a>、申込方法・受験資格は<a href="/shikaku/${hrefSlug}/application/">申込み・条件</a>をご覧ください。</p></section>`;
+}
+
 export function renderV2QualificationPage(
   view: PublicQualificationView,
   section: QualificationSection,
@@ -2453,6 +2605,17 @@ export function renderV2QualificationPage(
     ? formatDateOnlyJa(officialVerifiedAt.slice(0, 10))
     : null;
 
+  const hoikushiSummary =
+    qualification.slug === 'hoikushi' && section === 'overview'
+      ? hoikushiOverviewSummary(facts, today)
+      : null;
+  const hoikushiCopy = hoikushiSummary
+    ? hoikushiPageCopy(hoikushiSummary, activeYear)
+    : null;
+  const answerBlock = hoikushiSummary
+    ? renderHoikushiOverviewAnswer(hoikushiSummary, activeYear, verified, slug)
+    : '';
+
   const annualYearLinkable =
     isAnnualYearIndexable(view, activeYear) &&
     qualificationSectionHasContent(view, 'annual', activeYear);
@@ -2481,6 +2644,7 @@ export function renderV2QualificationPage(
   <p class="v2-detail-lead">公式情報をもとに、試験日・申込締切・受験料・合格率を整理しています。試験が筆記・実技など複数ある場合は、区分ごとに分けて表示します。未確認の項目は推測せず、そのまま表示します。</p>
   <div class="v2-detail-actions">${officialUrl ? `<a class="v2-btn v2-btn--primary" href="${escapeHtml(officialUrl)}" target="_blank" rel="noopener noreferrer">公式サイトで確認 ↗</a>` : ''}<a class="v2-btn" href="/compare/?qualifications=${encodeURIComponent(slug)}">比較に追加</a></div>
 </div></div>
+${answerBlock}
 <nav class="v2-tabs" aria-label="ページ内">${tabs}</nav>
 <div class="v2-detail-body"><div class="v2-detail-main">${body}</div><div class="v2-detail-rail">
   <section class="v2-summary"><h2>要点サマリー</h2><dl>
@@ -2504,8 +2668,12 @@ export function renderV2QualificationPage(
         : `/shikaku/${encodeURIComponent(slug)}/${section}/`;
 
   return renderV2Document({
-    title: `${qualification.officialNameJa}｜シカクチェック（非公式）`,
-    description: `${qualification.officialNameJa}の試験日・申込締切・受験料・合格率を公式情報から整理。未確認の項目は推測せず表示します。`,
+    title:
+      hoikushiCopy?.title ??
+      `${qualification.officialNameJa}｜シカクチェック（非公式）`,
+    description:
+      hoikushiCopy?.description ??
+      `${qualification.officialNameJa}の試験日・申込締切・受験料・合格率を公式情報から整理。未確認の項目は推測せず表示します。`,
     canonical: path,
     current: 'shikaku',
     main,
