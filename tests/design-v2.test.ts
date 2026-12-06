@@ -226,7 +226,7 @@ describe('V2 full-site renderers', () => {
       'overview',
     );
     const summary = html.match(
-      /<aside class="v2-summary">[\s\S]*?<\/aside>/,
+      /<section class="v2-summary">[\s\S]*?<\/section>/,
     )?.[0];
     expect(summary).toContain('2099年5月24日');
     expect(summary).toContain('ほか2日程');
@@ -253,7 +253,7 @@ describe('V2 full-site renderers', () => {
       'overview',
     );
     const summary = html.match(
-      /<aside class="v2-summary">[\s\S]*?<\/aside>/,
+      /<section class="v2-summary">[\s\S]*?<\/section>/,
     )?.[0];
     expect(summary).toContain('2027年9月12日');
     expect(summary).not.toContain('2027-09-12');
