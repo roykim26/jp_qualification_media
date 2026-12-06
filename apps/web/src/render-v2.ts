@@ -1048,6 +1048,7 @@ export function renderV2ShikakuDirectory(
 }
 
 const homeCss = `
+body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .09 0 0 0 0 .12 0 0 0 0 .18 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
 .v2-tag{display:inline-flex;align-items:center;gap:5px;min-height:24px;padding:1px 7px;border:1px solid var(--v2-rule);background:var(--v2-surface);font-size:10.5px;color:var(--v2-text);line-height:1.4}
 .v2-tag--plain{background:transparent;color:var(--v2-muted)}
 .v2-tag .ic{color:var(--v2-indigo)}
@@ -1060,12 +1061,17 @@ const homeCss = `
 .v2-table{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.7}
 .v2-table th{background:var(--v2-thead);text-align:left;font-size:11px;font-weight:600;color:var(--v2-muted);padding:9px 10px;border-bottom:1px solid var(--v2-rule);white-space:nowrap}
 .v2-table td{padding:11px 10px;border-bottom:1px solid var(--v2-rule-light);vertical-align:middle}
+.v2-table td.date{position:relative}
+.v2-table td.date::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;background:var(--v2-indigo)}
+.v2-table tr.is-deadline td.date::before{background:var(--v2-vermilion)}
 .v2-table td.date{font-family:var(--v2-serif);font-size:15px;color:var(--v2-ink);white-space:nowrap}
 .v2-table td.date small{display:block;font-family:var(--v2-sans);font-size:10.5px;color:var(--v2-muted);margin-top:1px}
 .v2-table td b{display:block;font-size:13.5px;font-weight:600;color:var(--v2-ink)}
 .v2-table td small{display:block;font-size:11px;color:var(--v2-muted);margin-top:1px}
 .v2-table .num{text-align:right;white-space:nowrap}
-.v2-home-hero{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:44px;align-items:start;padding:44px 0 56px}
+.v2-home-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:44px;align-items:start;padding:44px 0 56px}
+.v2-home-hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(to right,rgba(31,58,95,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,58,95,.045) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%)}
+.v2-home-hero>*{position:relative;z-index:1}
 .v2-home-hero h1{font-family:var(--v2-serif);font-size:clamp(32px,3.6vw,46px);line-height:1.4;letter-spacing:.01em;color:var(--v2-ink);margin:14px 0 18px;font-weight:600}
 .v2-home-hero .v2-lead{font-size:15.5px;line-height:2;color:var(--v2-text);max-width:610px;margin:0}
 .v2-home-hero .v2-eyebrow{display:flex;align-items:center;gap:8px}
@@ -1145,12 +1151,16 @@ const homeCss = `
 .v2-pick-card h3 a{color:var(--v2-ink);text-decoration:none}
 .v2-pick-card .alias{font-size:11.5px;color:var(--v2-muted);line-height:1.5;margin-top:-4px}
 .v2-mini-facts{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--v2-rule);margin-top:2px}
-.v2-mini-facts div{padding:10px 0 8px;border-bottom:1px solid var(--v2-rule-light)}
-.v2-mini-facts div:nth-child(odd){padding-right:10px}
-.v2-mini-facts div:nth-child(even){padding-left:10px;border-left:1px solid var(--v2-rule-light)}
+.v2-mini-facts>div{padding:10px 0 8px;border-bottom:1px solid var(--v2-rule-light)}
+.v2-mini-facts>div:nth-child(odd){padding-right:10px}
+.v2-mini-facts>div:nth-child(even){padding-left:10px;border-left:1px solid var(--v2-rule-light)}
 .v2-mini-facts span{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--v2-muted)}
 .v2-mini-facts b{display:block;font-family:var(--v2-serif);font-size:16px;color:var(--v2-ink);line-height:1.45;margin-top:2px;font-weight:600}
 .v2-mini-facts small{display:block;font-size:10.5px;color:var(--v2-muted);margin-top:1px}
+.pass-bar{height:5px;margin-top:6px;background:var(--v2-rule-light);position:relative;overflow:hidden}
+.pass-bar svg{display:block;width:100%;height:5px}
+.pass-bar__fill{fill:var(--v2-indigo)}
+.pass-bar.is-empty{background-image:repeating-linear-gradient(45deg,var(--v2-rule) 0 3px,transparent 3px 6px)}
 .v2-pick-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:2px}
 .v2-pick-foot .status{font-size:11px;color:var(--v2-muted)}
 .v2-pick-foot .status.open{color:var(--v2-moss)}
@@ -1206,6 +1216,7 @@ type HomeCard = {
   feeNote: string;
   pass: string;
   passNote: string;
+  passRate: number | null;
   status: string;
   statusClass: string;
 };
@@ -1351,6 +1362,7 @@ function buildHomeCard(
     fee: fee?.display ?? '未確認',
     feeNote: `${jstToday().slice(0, 4)}年度`,
     pass: passMatch ? passMatch[0] : '未確認',
+    passRate: passMatch ? Number.parseFloat(passMatch[0]) : null,
     passNote:
       passMatch && pass ? `${pass.examYear}年度・公式発表` : '公式統計は未取得',
     status,
@@ -1446,14 +1458,14 @@ export function renderV2HomePage(
       const qualification = directoryItems.find(
         (item) => item.slug === event.qualification.slug,
       );
-      return `<tr><td class="date">${homeMd(event.dateValue)}<small>${homeWeekday(event.dateValue)}・${event.examYear}</small></td><td><span class="v2-kind${isDeadline ? ' is-deadline' : ''}">${icon(isDeadline ? 'deadline' : 'examDate', 'ic--sm')}${escapeHtml(event.label)}</span></td><td><a href="/shikaku/${escapeHtml(event.qualification.slug)}/${event.examYear}/"><b>${escapeHtml(event.qualification.officialNameJa)}</b><small>${escapeHtml(qualification?.aliasesJa?.[0] ?? event.label)}</small></a></td><td class="num">${days === null ? '' : days === 0 ? '今日' : `あと${days}日`}</td></tr>`;
+      return `<tr${isDeadline ? ' class="is-deadline"' : ''}><td class="date">${homeMd(event.dateValue)}<small>${homeWeekday(event.dateValue)}・${event.examYear}</small></td><td><span class="v2-kind${isDeadline ? ' is-deadline' : ''}">${icon(isDeadline ? 'deadline' : 'examDate', 'ic--sm')}${escapeHtml(event.label)}</span></td><td><a href="/shikaku/${escapeHtml(event.qualification.slug)}/${event.examYear}/"><b>${escapeHtml(event.qualification.officialNameJa)}</b><small>${escapeHtml(qualification?.aliasesJa?.[0] ?? event.label)}</small></a></td><td class="num">${days === null ? '' : days === 0 ? '今日' : `あと${days}日`}</td></tr>`;
     })
     .join('');
 
   const cardHtml = cards
     .map(
       (card) =>
-        `<article class="v2-pick-card"><div class="tags"><span class="v2-tag">${icon(card.fieldKey as IconName, 'ic--sm')}${escapeHtml(card.field)}</span><span class="v2-tag v2-tag--plain">${escapeHtml(card.category)}</span></div><h3><a href="/shikaku/${escapeHtml(card.slug)}/">${escapeHtml(card.name)}</a></h3>${card.alias ? `<p class="alias">${escapeHtml(card.alias)}</p>` : ''}<div class="v2-mini-facts"><div><span>${icon('examDate', 'ic--sm')}試験日</span><b>${card.exam}</b><small>${escapeHtml(card.examNote)}</small></div><div><span>${icon('deadline', 'ic--sm')}申込締切</span><b>${card.deadline}</b><small>${escapeHtml(card.deadlineNote)}</small></div><div><span>${icon('fee', 'ic--sm')}受験料</span><b>${escapeHtml(card.fee)}</b><small>${escapeHtml(card.feeNote)}</small></div><div><span>${icon('passRate', 'ic--sm')}合格率</span><b>${escapeHtml(card.pass)}</b><small>${escapeHtml(card.passNote)}</small></div></div><div class="v2-pick-foot"><span class="status ${card.statusClass}">${escapeHtml(card.status)}</span><a href="/shikaku/${escapeHtml(card.slug)}/">詳細を見る${icon('arrowRight', 'ic--sm')}</a></div></article>`,
+        `<article class="v2-pick-card"><div class="tags"><span class="v2-tag">${icon(card.fieldKey as IconName, 'ic--sm')}${escapeHtml(card.field)}</span><span class="v2-tag v2-tag--plain">${escapeHtml(card.category)}</span></div><h3><a href="/shikaku/${escapeHtml(card.slug)}/">${escapeHtml(card.name)}</a></h3>${card.alias ? `<p class="alias">${escapeHtml(card.alias)}</p>` : ''}<div class="v2-mini-facts"><div><span>${icon('examDate', 'ic--sm')}試験日</span><b>${card.exam}</b><small>${escapeHtml(card.examNote)}</small></div><div><span>${icon('deadline', 'ic--sm')}申込締切</span><b>${card.deadline}</b><small>${escapeHtml(card.deadlineNote)}</small></div><div><span>${icon('fee', 'ic--sm')}受験料</span><b>${escapeHtml(card.fee)}</b><small>${escapeHtml(card.feeNote)}</small></div><div><span>${icon('passRate', 'ic--sm')}合格率</span><b>${escapeHtml(card.pass)}</b><small>${escapeHtml(card.passNote)}</small>${card.passRate === null ? '<div class="pass-bar is-empty" aria-hidden="true"></div>' : `<div class="pass-bar" aria-hidden="true"><svg viewBox="0 0 100 5" preserveAspectRatio="none"><rect class="pass-bar__fill" width="${card.passRate}" height="5"/></svg></div>`}</div></div><div class="v2-pick-foot"><span class="status ${card.statusClass}">${escapeHtml(card.status)}</span><a href="/shikaku/${escapeHtml(card.slug)}/">詳細を見る${icon('arrowRight', 'ic--sm')}</a></div></article>`,
     )
     .join('');
 
