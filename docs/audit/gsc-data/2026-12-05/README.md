@@ -70,6 +70,13 @@ docs/audit/gsc-data/2026-12-05/
 | Device  | `gsc_device.csv`     | `gsc_device_prev28.csv`  |
 | 收录    | `gsc_index.csv`      | —                        |
 
+可选溯源文件（不参与内容分析，只用于在报告里记录实际日期范围和各维度合计）：
+
+| 内容   | 文件名            |
+| ------ | ----------------- |
+| 过滤器 | `gsc_filters.csv` |
+| 图表   | `gsc_chart.csv`   |
+
 最少可用集合：`gsc_queries.csv` + `gsc_pages.csv` + `gsc_index.csv`。缺少任意文件时脚本仍会运行，并在报告里写明缺哪个。
 
 ## 5. 收录（Indexing）报告
@@ -98,9 +105,11 @@ docs/audit/gsc-data/2026-12-05/
 | -------- | ------------------------------ | ------------------------------- | ------------------------------- |
 | 维度     | 查询 / 页面 / 国家/地区 / 设备 | クエリ / ページ / 国 / デバイス | Query / Page / Country / Device |
 | 点击     | 点击次数                       | クリック数                      | Clicks                          |
-| 展示     | 展示次数                       | 表示回数                        | Impressions                     |
+| 展示     | 展示 / 展示次数                | 表示回数                        | Impressions                     |
 | CTR      | 点击率                         | CTR / クリック率                | CTR                             |
-| 平均排名 | 平均排名                       | 平均掲載順位                    | Average position                |
+| 平均排名 | 排名 / 平均排名                | 平均掲載順位                    | Average position                |
+
+脚本也识别 GSC 中文实际导出表头：`热门查询`、`排名靠前的网页`、`展示`、`排名`。
 
 可以缺省的列：
 

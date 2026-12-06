@@ -58,6 +58,13 @@ PREV_FILES = {
     "device": "gsc_device_prev28.csv",
 }
 
+# Optional provenance files from the same GSC export. Used only to record the
+# actual date range and cross-check totals; the analysis still runs without them.
+OPTIONAL_FILES = {
+    "filters": ("gsc_filters.csv", "过滤器.csv", "Filters.csv"),
+    "chart": ("gsc_chart.csv", "图表.csv", "Chart.csv"),
+}
+
 # The 22 launched qualifications, mirrored from
 # packages/schema/src/qualification-manifest.ts.
 QUALIFICATIONS: list[tuple[str, str, list[str]]] = [
@@ -132,6 +139,7 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
         "queries",
         "top queries",
         "top query",
+        "ranking queries",
         "クエリ",
         "上位のクエリ",
         "検索キーワード",
@@ -140,6 +148,7 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
         "热门查询",
         "热门查询字词",
         "热门查询内容",
+        "排名靠前的查询",
         "搜尋查詢",
     ),
     "page": (
@@ -147,6 +156,7 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
         "pages",
         "top pages",
         "top page",
+        "ranking pages",
         "ページ",
         "上位のページ",
         "网页",
@@ -157,6 +167,10 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
         "網址",
         "网页url",
         "页面url",
+        "排名靠前的网页",
+        "排名靠前的页面",
+        "热门网页",
+        "热门页面",
         "url",
         "urls",
     ),
@@ -197,6 +211,7 @@ COLUMN_ALIASES: dict[str, tuple[str, ...]] = {
         "impression",
         "表示回数",
         "展示次数",
+        "展示",
         "曝光次数",
         "顯示次數",
         "曝光",
@@ -348,6 +363,32 @@ def normalize_query(value: str) -> str:
     return re.sub(r"[\s\u3000]+", "", text)
 
 
+_ASCII_ALIAS = re.compile(r"^[a-z0-9]+$")
+
+
+def partial_match(part: str, key: str) -> bool:
+    """Match a substring, but do not match short Latin aliases inside Latin words.
+
+    Without this guard, the alias ``SC`` matches ``jitescbt`` in a pasted URL and
+    the alias ``FP`` matches ``cfp``, which would attach unrelated rows to a
+    qualification. Japanese aliases (e.g. 宅建) keep the documented substring
+    behavior.
+    """
+    if not part:
+        return False
+    start = 0
+    while True:
+        index = key.find(part, start)
+        if index < 0:
+            return False
+        if index == 0:
+            return True
+        previous = key[index - 1]
+        if not (previous.isascii() and previous.isalnum()):
+            return True
+        start = index + 1
+
+
 def fmt_int(value: float | None) -> str:
     if value is None:
         return "—"
@@ -476,7 +517,10 @@ def match_query(query: str, page: str = "") -> tuple[str | None, str]:
     if exact:
         return exact
     for part, part_slug in PARTIAL_MATCHES:
-        if part and part in key:
+        if _ASCII_ALIAS.fullmatch(part):
+            if partial_match(part, key):
+                return part_slug, "partial"
+        elif part in key:
             return part_slug, "partial"
     return None, "unmatched"
 
@@ -511,6 +555,161 @@ def has_dimension(entry: dict[str, Any], column: str) -> bool:
     return bool(entry["rows"]) and column in entry["columns"]
 
 
+def read_raw_csv(path: Path) -> list[dict[str, str]]:
+    """Read a CSV without column renaming (for chart/filter provenance files)."""
+    raw = path.read_bytes()
+    text = None
+    for encoding in ("utf-8-sig", "utf-8", "cp932"):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    if text is None:
+        raise ValueError("无法按 UTF-8 / CP932 解码")
+    reader = csv.DictReader(io.StringIO(text))
+    rows: list[dict[str, str]] = []
+    for raw_row in reader:
+        row = {
+            str(key).strip(): (value or "").strip()
+            for key, value in raw_row.items()
+            if key is not None
+        }
+        if any(row.values()):
+            rows.append(row)
+    return rows
+
+
+def find_optional(data_dir: Path, names: tuple[str, ...]) -> Path | None:
+    for name in names:
+        path = data_dir / name
+        if path.exists():
+            return path
+    return None
+
+
+def display_path(path: Path) -> str:
+    """Render a path relative to the working directory, never as a local drive path."""
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def date_range_section(data_dir: Path, loaded: dict[str, dict[str, Any]]) -> str:
+    """Report the export filters / actual chart dates when provenance files exist."""
+    filters_path = find_optional(data_dir, OPTIONAL_FILES["filters"])
+    chart_path = find_optional(data_dir, OPTIONAL_FILES["chart"])
+    lines: list[str] = []
+
+    if filters_path:
+        try:
+            rows = read_raw_csv(filters_path)
+            pairs: dict[str, str] = {}
+            for row in rows:
+                values = list(row.values())
+                if len(values) >= 2:
+                    pairs[values[0]] = values[1]
+            lines.append(f"- 过滤器文件：`{filters_path.name}`")
+            for key, value in pairs.items():
+                lines.append(f"  - {key}：{value}")
+        except Exception as exc:  # noqa: BLE001 - report, never crash the run
+            lines.append(f"- 过滤器文件读取失败：{exc}")
+
+    if chart_path:
+        try:
+            rows = read_raw_csv(chart_path)
+            if rows:
+                keys = list(rows[0].keys())
+                date_key = next(
+                    (
+                        key
+                        for key in keys
+                        if "日期" in key or key.lower() in ("date", "day")
+                    ),
+                    None,
+                )
+                click_key = next(
+                    (
+                        key
+                        for key in keys
+                        if key.lower() in ("clicks", "click")
+                        or "点击" in key
+                        or "クリック" in key
+                    ),
+                    None,
+                )
+                impression_key = next(
+                    (
+                        key
+                        for key in keys
+                        if key.lower() in ("impressions", "impression")
+                        or "展示" in key
+                        or "表示回数" in key
+                    ),
+                    None,
+                )
+                dates = [
+                    row.get(date_key, "")
+                    for row in rows
+                    if date_key and row.get(date_key)
+                ]
+                chart_totals = Totals()
+                active_days = 0
+                for row in rows:
+                    chart_totals.add(
+                        {
+                            "clicks": row.get(click_key, "") if click_key else "",
+                            "impressions": row.get(impression_key, "")
+                            if impression_key
+                            else "",
+                        }
+                    )
+                    if impression_key and (num(row.get(impression_key)) or 0) > 0:
+                        active_days += 1
+                lines.append(f"- 图表文件：`{chart_path.name}`")
+                if dates:
+                    lines.append(
+                        f"  - 实际日期：{min(dates)} 至 {max(dates)}"
+                        f"（{len(dates)} 天，其中有展示 {active_days} 天）"
+                    )
+                lines.append(
+                    f"  - 图表合计：点击 {fmt_int(chart_totals.clicks)}，"
+                    f"展示 {fmt_int(chart_totals.impressions)}，CTR {fmt_pct(chart_totals.ctr)}"
+                )
+        except Exception as exc:  # noqa: BLE001 - report, never crash the run
+            lines.append(f"- 图表文件读取失败：{exc}")
+
+    if not lines:
+        return "未提供 `gsc_filters.csv` / `gsc_chart.csv`，无法从导出文件确认实际日期范围。"
+
+    totals: dict[str, Totals] = {}
+    for key in ("queries", "pages", "country", "device"):
+        entry = loaded[key]
+        if entry["rows"]:
+            bucket = Totals()
+            for row in entry["rows"]:
+                bucket.add(row)
+            totals[key] = bucket
+    if totals:
+        lines.append("- 各维度合计（直接由 CSV 行汇总）：")
+        for key, bucket in totals.items():
+            lines.append(
+                f"  - {FILES[key]}：点击 {fmt_int(bucket.clicks)}，"
+                f"展示 {fmt_int(bucket.impressions)}，CTR {fmt_pct(bucket.ctr)}"
+            )
+        if (
+            "queries" in totals
+            and "pages" in totals
+            and totals["queries"].impressions < totals["pages"].impressions
+        ):
+            lines.append(
+                "  - 查询合计小于页面合计属于 GSC 查询匿名化，不是漏导；"
+                "各维度合计不要求完全相等。"
+            )
+    return "\n".join(lines)
+
+
 # ---------------------------------------------------------------- report pieces
 
 
@@ -520,11 +719,11 @@ def status_section(loaded: dict[str, dict[str, Any]]) -> tuple[str, list[str]]:
     for key, name in FILES.items():
         entry = loaded[key]
         if not entry["exists"]:
-            rows.append([name, "缺失", "0", "—", "未找到文件"])
+            rows.append([name, "缺失", "0", "—", "—", "—", "未找到文件"])
             warnings.append(f"{name} 缺失")
             continue
         if entry["error"]:
-            rows.append([name, "读取失败", "0", "—", entry["error"]])
+            rows.append([name, "读取失败", "0", "—", "—", "—", entry["error"]])
             warnings.append(f"{name} 读取失败：{entry['error']}")
             continue
         columns = entry["columns"]
@@ -532,16 +731,33 @@ def status_section(loaded: dict[str, dict[str, Any]]) -> tuple[str, list[str]]:
         note = "缺少列：" + "、".join(missing) if missing else "OK"
         if missing:
             warnings.append(f"{name} 缺少列：{', '.join(missing)}")
+        if key in ("queries", "pages", "country", "device"):
+            totals = Totals()
+            for row in entry["rows"]:
+                totals.add(row)
+            click_text = fmt_int(totals.clicks)
+            impression_text = fmt_int(totals.impressions)
+        else:
+            click_text = "—"
+            impression_text = "—"
         rows.append(
             [
                 name,
                 "已读取",
                 f"{len(entry['rows']):,}",
+                click_text,
+                impression_text,
                 ", ".join(sorted(columns)) or "未识别",
                 note,
             ]
         )
-    return md_table(["文件", "状态", "行数", "识别到的列", "备注"], rows), warnings
+    return (
+        md_table(
+            ["文件", "状态", "行数", "点击合计", "展示合计", "识别到的列", "备注"],
+            rows,
+        ),
+        warnings,
+    )
 
 
 def top_queries_section(
@@ -936,24 +1152,34 @@ def window_section(loaded: dict[str, dict[str, Any]], prev: dict[str, dict[str, 
 def build_suggestions(ctx: dict[str, Any]) -> list[str]:
     suggestions: list[str] = []
 
-    if ctx["index_missing"]:
-        suggestions.append(
-            "缺少 `gsc_index.csv`（或缺少状态/原因列）：本次无法判断收录问题。先按 README 导出 Indexing → Pages（未编入索引），再决定是否扩张内容。"
-        )
-    elif not ctx["index_rows"]:
-        suggestions.append(
-            "`gsc_index.csv` 没有数据行：本次无法判断收录风险，请重新导出“未编入索引”表。"
-        )
-    elif ctx["index_reasons"]:
+    if not ctx["index_missing"] and ctx["index_rows"] and ctx["index_reasons"]:
         top_reasons = "、".join(
             f"{reason}（{count}）" for reason, count in ctx["index_reasons"][:3]
         )
         suggestions.append(
             f"先修收录：`gsc_index.csv` 共 {ctx['index_rows']:,} 行，原因 Top3 为 {top_reasons}；优先处理 `/shikaku/`、`/guide/`、`/compare/` 下的 URL，再谈新增页面。"
         )
-    else:
+    elif not ctx["index_missing"] and ctx["index_rows"]:
         suggestions.append(
             "`gsc_index.csv` 已读取，但无法按状态/原因分类；按 README 的列名重新导出后再给收录建议。"
+        )
+
+    if ctx["zero_click_pages"]:
+        picks = ctx["zero_click_pages"][:3]
+        text = "、".join(
+            f"`{page}`（展示 {fmt_int(totals.impressions)}，排名 {fmt_pos(totals.position)}）"
+            for page, totals in picks
+        )
+        suggestions.append(
+            f"页面优先级：{text}有展示但 0 点击。先改这些页面的标题/描述与首屏答案块，展示最高的页面优先；复跑同口径确认点击变化。"
+        )
+    elif not ctx["pages_present"]:
+        suggestions.append(
+            "缺少 `gsc_pages.csv` 或缺少 page 列：本次无法按页面给优先级，先补齐页面维度导出。"
+        )
+    else:
+        suggestions.append(
+            "没有“有展示、0 点击”的页面；本次不按页面维度做标题改写。"
         )
 
     if ctx["opportunities"]:
@@ -976,42 +1202,44 @@ def build_suggestions(ctx: dict[str, Any]) -> list[str]:
             "缺少 `gsc_queries.csv` 或缺少 query 列：无法生成机会词与资格映射，先补齐查询导出。"
         )
 
-    if ctx["low_ctr"]:
+    if ctx["low_ctr_pages"]:
+        picks = ctx["low_ctr_pages"][:3]
+        text = "、".join(
+            f"`{page}`（展示 {fmt_int(totals.impressions)}，CTR {fmt_pct(totals.ctr)}，排名 {fmt_pos(totals.position)}）"
+            for page, totals in picks
+        )
+        suggestions.append(
+            f"高展示但 CTR 低（页面维度，展示≥30、CTR<2%）：{text}。先补强页面内容与内链提升排名；排名进入前 20 后再改标题/描述。"
+        )
+    elif ctx["low_ctr"]:
         picks = ctx["low_ctr"][:3]
         text = "、".join(
             f"`{query}`（展示 {fmt_int(totals.impressions)}，CTR {fmt_pct(totals.ctr)}，排名 {fmt_pos(totals.position)}）"
             for query, totals in picks
         )
         suggestions.append(
-            f"高展示低 CTR（展示≥30、排名≤20、CTR<1.5%）：{text}。优先改写 title/meta description，保留已验证的答案块，不做大改版。"
-        )
-    else:
-        suggestions.append(
-            "未发现展示≥30、排名≤20 且 CTR<1.5% 的查询；本次不做纯标题改写，避免没有数据支撑的改动。"
+            f"高展示低 CTR（查询维度，展示≥30、排名≤20、CTR<1.5%）：{text}。优先改写 title/meta description，保留已验证的答案块。"
         )
 
-    if ctx["gaps"]:
-        picks = ctx["gaps"][:3]
-        text = "、".join(
-            f"`{slug}`（展示 {fmt_int(totals.impressions)}，平均排名 {fmt_pos(totals.position)}）"
-            for slug, totals in picks
-        )
+    if ctx["zero_match_slugs"]:
+        names = "、".join(ctx["zero_match_slugs"])
         suggestions.append(
-            f"资格内容缺口（展示≥100 且平均排名>20）：{text}。先补该资格的核心问答与年度页，再评估是否加比较页。"
-        )
-    else:
-        suggestions.append(
-            "22 个资格中没有“展示≥100 且平均排名>20”的明显缺口；维持现有结构，不新增薄页。"
+            f"本次查询维度有 {len(ctx['zero_match_slugs'])} 个资格 0 匹配（{names}）。在没有查询需求证据前不为这些资格新增内容；先把内容预算放在有展示的 {len(SLUGS) - len(ctx['zero_match_slugs'])} 个资格。"
         )
 
-    if ctx["prev_present"]:
-        suggestions.append(
-            "已对比前后 28 天：只对“展示增长但点击不变”的查询做标题/首屏调整，其余维持不动；每两周复跑本脚本验证。"
-        )
-    else:
-        suggestions.append(
-            "缺少前 28 天文件（`*_prev28.csv`）：本次只做单窗口判断，不给趋势结论；补导出后再比较。"
-        )
+    if len(suggestions) < 3:
+        if not ctx["low_ctr"] and not ctx["low_ctr_pages"]:
+            suggestions.append(
+                "在有点击的查询/页面中，未发现展示≥30 且 CTR<2% 的项；0 点击项已归入上一条机会词，本次不做纯标题改写。"
+            )
+        if not ctx["prev_present"]:
+            suggestions.append(
+                "缺少前 28 天文件（`*_prev28.csv`）：本次只做单窗口判断，不给趋势结论；补导出后再比较。"
+            )
+        if len(suggestions) < 3:
+            suggestions.append(
+                "缺少查询或页面数据：先按 README 补齐导出，再按同一脚本排序。"
+            )
 
     return suggestions[:5]
 
@@ -1028,6 +1256,7 @@ def build_report(
     generated_at = datetime.now(ZoneInfo("Asia/Shanghai")).strftime(
         "%Y-%m-%d %H:%M:%S %Z"
     )
+    data_dir_text = display_path(data_dir)
     status_table, warnings = status_section(loaded)
     top_queries, query_buckets = top_queries_section(loaded["queries"], top_n)
     opportunities_text, opportunities = opportunities_section(
@@ -1038,16 +1267,34 @@ def build_report(
     )
     index_text, index_reasons, index_missing = index_section(loaded["index"])
 
-    gaps = []
-    for slug, stat in stats.items():
-        totals = stat["totals"]
-        if (
-            totals.impressions >= 100
-            and totals.position is not None
-            and totals.position > 20
-        ):
-            gaps.append((slug, totals))
-    gaps.sort(key=lambda item: -item[1].impressions)
+    pages_present = has_dimension(loaded["pages"], "page")
+    page_buckets = (
+        aggregate(loaded["pages"]["rows"], "page") if pages_present else {}
+    )
+    zero_click_pages = sorted(
+        [
+            (page, totals)
+            for page, totals in page_buckets.items()
+            if totals.impressions > 0 and totals.clicks == 0
+        ],
+        key=lambda item: -item[1].impressions,
+    )
+    low_ctr_pages = sorted(
+        [
+            (page, totals)
+            for page, totals in page_buckets.items()
+            if totals.impressions >= 30
+            and totals.clicks > 0
+            and totals.ctr is not None
+            and totals.ctr < 0.02
+        ],
+        key=lambda item: -item[1].impressions,
+    )
+    zero_match_slugs = [
+        slug
+        for slug, _official, _aliases in QUALIFICATIONS
+        if stats[slug]["rows"] == 0
+    ]
 
     low_ctr = []
     for query, totals in query_buckets.items():
@@ -1070,7 +1317,10 @@ def build_report(
             "opportunities": opportunities,
             "queries_present": has_dimension(loaded["queries"], "query"),
             "low_ctr": low_ctr,
-            "gaps": gaps,
+            "low_ctr_pages": low_ctr_pages,
+            "zero_click_pages": zero_click_pages,
+            "pages_present": pages_present,
+            "zero_match_slugs": zero_match_slugs,
             "prev_present": bool(prev["queries"]["exists"] and prev["queries"]["rows"]),
         }
     )
@@ -1081,7 +1331,7 @@ def build_report(
 
     return f"""# GSC 数据分析（{REPORT_DATE}）
 
-> 由 `scripts/gsc-analyze.py` 于 {generated_at} 自动生成。数据源：`{data_dir}`。
+> 由 `scripts/gsc-analyze.py` 于 {generated_at} 自动生成。数据源：`{data_dir_text}`。
 > 所有数值均由 CSV 聚合得出；缺失文件不补数。本报告不修改 `GSC_CONTENT_PRIORITY_2026-12-05.md` 的 provisional 结论。
 
 ## 0. 数据文件状态
@@ -1091,6 +1341,10 @@ def build_report(
 缺失或异常项：
 
 {warning_text}
+
+### 0.1 日期范围与口径
+
+{date_range_section(data_dir, loaded)}
 
 ## 1. Top 查询（按展示次数）
 
@@ -1130,10 +1384,12 @@ def build_report(
 
 ## 10. 数据质量与限制
 
-- 本报告只覆盖 `{data_dir}` 中实际存在的文件；缺失项已在第 0 节标注。
+- 本报告只覆盖 `{data_dir_text}` 中实际存在的文件；缺失项已在第 0 节标注。
 - CTR 用“点击 ÷ 展示”重算；平均排名按展示次数加权。
 - `unmatched` 查询不会被强行归入某个资格。
 - 单窗口数据不构成趋势结论；需要前后 28 天文件才能比较。
+- 样本量限制：本次若总展示低、且多数查询展示 ≤30，Top 排序和“机会词”只能算初步判断。
+- 缺少 `gsc_index.csv` 时无法判断未收录页面对展示的影响，也不能把“未收录”当作内容问题处理。
 - 报告每次运行覆盖生成；provisional 结论仍需人工审核后再替换。
 """
 
