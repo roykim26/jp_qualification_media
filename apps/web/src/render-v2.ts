@@ -1082,6 +1082,8 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .v2-home-search{display:flex;gap:10px;margin-top:26px;max-width:640px}
 .v2-home-search .field{flex:1;display:flex;align-items:center;gap:10px;min-height:50px;border:1px solid #B9C1CC;background:#fff;padding:0 12px}
 .v2-home-search .field .ic{color:var(--v2-muted)}
+.v2-home-search .field:hover{border-color:var(--v2-indigo-line)}
+.v2-home-search .field:focus-within{border-color:var(--v2-indigo)}
 .v2-home-search input{flex:1;border:0;outline:0;font:inherit;font-size:15px;color:var(--v2-ink);background:transparent;min-width:0}
 .v2-home-search .v2-btn{min-height:50px}
 .v2-popular{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
