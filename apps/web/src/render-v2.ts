@@ -1,6 +1,6 @@
 ﻿import { escapeHtml } from '../../../packages/ui/src/index.js';
 import { icon, illust, type IconName, type IllustName } from './assets-v3.js';
-import { type EditorialPage } from './editorial.js';
+import { editorialGuidePage, type EditorialPage } from './editorial.js';
 import { formatFactDisplayValue, formatUpdateDisplayValue } from './format.js';
 import { formatDateOnlyJa, formatSiteDay } from './time.js';
 import { launchQualifications } from '../../../packages/schema/src/qualifications.js';
@@ -1069,14 +1069,14 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .v2-table td b{display:block;font-size:13.5px;font-weight:600;color:var(--v2-ink)}
 .v2-table td small{display:block;font-size:12px;color:var(--v2-muted);margin-top:1px}
 .v2-table .num{text-align:right;white-space:nowrap}
-.v2-home-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:44px;align-items:start;padding:44px 0 56px}
+.v2-home-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);column-gap:44px;row-gap:22px;align-items:start;padding:44px 0 56px}
 .v2-home-hero::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(to right,rgba(31,58,95,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(31,58,95,.045) 1px,transparent 1px);background-size:40px 40px;-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%)}
 .v2-home-hero>*{position:relative;z-index:1}
 .v2-home-hero h1{font-family:var(--v2-serif);font-size:clamp(32px,3.6vw,46px);line-height:1.4;letter-spacing:.01em;color:var(--v2-ink);margin:14px 0 18px;font-weight:600}
 .v2-home-hero .v2-lead{font-size:15.5px;line-height:2;color:var(--v2-text);max-width:610px;margin:0}
 .v2-home-hero .v2-eyebrow{display:flex;align-items:center;gap:8px}
 .v2-home-hero .v2-eyebrow .ic{color:var(--v2-indigo)}
-.hero-side{display:flex;flex-direction:column;gap:16px;position:relative;z-index:1}
+.hero-side{display:flex;flex-direction:column;gap:16px;position:relative;z-index:1;grid-column:2;grid-row:1 / span 2}
 .hero-illust{width:100%;height:176px;color:var(--v2-indigo)}
 .hero-illust .il{width:100%;height:100%}
 .v2-home-search{display:flex;gap:10px;margin-top:26px;max-width:640px}
@@ -1090,6 +1090,16 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .v2-popular span{font-size:12.5px;color:var(--v2-muted)}
 .v2-popular a{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:0 12px;border:1px solid var(--v2-sand);background:var(--v2-surface);font-size:13px;color:var(--v2-text);text-decoration:none}
 .v2-popular a .ic{color:var(--v2-muted)}
+.v2-hero-guides{grid-column:1;grid-row:2;max-width:640px}
+.v2-hero-guides__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.v2-hero-guides__head h2{font-family:var(--v2-serif);font-size:14px;line-height:1.4;margin:0;color:var(--v2-ink);font-weight:600}
+.v2-hero-guides__list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;margin:0;padding:0}
+.v2-hero-guide{display:flex;flex-direction:column;gap:4px;min-height:76px;padding:10px 12px;border:1px solid var(--v2-rule);background:var(--v2-surface);text-decoration:none;color:inherit}
+.v2-hero-guide:hover{border-color:var(--v2-indigo-line)}
+.v2-hero-guide b{display:flex;align-items:flex-start;gap:6px;font-size:13px;line-height:1.5;font-weight:600;color:var(--v2-ink)}
+.v2-hero-guide b .ic{color:var(--v2-indigo);margin-top:2px}
+.v2-hero-guide b span{min-width:0;text-wrap:balance;word-break:auto-phrase}
+.v2-hero-guide small{font-size:11.5px;line-height:1.4;color:var(--v2-muted)}
 .v2-board{border:1px solid var(--v2-rule);background:var(--v2-surface)}
 .v2-board-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-bottom:2px solid var(--v2-indigo)}
 .v2-board-head h2{font-family:var(--v2-serif);font-size:17px;margin:0;color:var(--v2-ink);display:flex;align-items:center;gap:8px}
@@ -1182,7 +1192,7 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
 .v2-trust li{padding-left:24px;position:relative;margin-bottom:6px}
 .v2-trust li .ic{position:absolute;left:0;top:5px;width:16px;height:16px;color:var(--v2-moss)}
 .v2-trust-links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:12.5px}
-@media (max-width:959px){.v2-home-hero{grid-template-columns:1fr;gap:28px;padding-top:30px}.v2-board{max-width:720px}.hero-side{gap:12px}.hero-illust{height:150px}.v2-banner{grid-template-columns:auto minmax(0,1fr);gap:20px}.v2-banner__actions{grid-column:1 / -1;flex-direction:row}.v2-flow{grid-template-columns:1fr}.v2-flow__step{border-right:0;border-bottom:1px solid var(--v2-rule-light)}.v2-flow__step:last-child{border-bottom:0}.v2-flow__step:not(:last-child)::after{right:auto;left:26px;top:auto;bottom:-7px;transform:rotate(135deg)}.v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}.v2-field-tile{flex-direction:column;align-items:flex-start;gap:8px;min-height:0;padding:12px}.v2-field-tile__icon{width:48px;height:48px}.v2-field-tile__icon .il{width:42px;height:42px}.v2-field-tile__body{width:100%}.v2-field-count{position:absolute;right:12px;top:14px;font-size:13px}.v2-field-tile b{font-size:14.5px}}
+@media (max-width:959px){.v2-home-hero{grid-template-columns:1fr;gap:28px;padding-top:30px}.hero-side,.v2-hero-guides{grid-column:1;grid-row:auto}.v2-hero-guides{max-width:720px}.v2-board{max-width:720px}.hero-side{gap:12px}.hero-illust{height:150px}.v2-banner{grid-template-columns:auto minmax(0,1fr);gap:20px}.v2-banner__actions{grid-column:1 / -1;flex-direction:row}.v2-flow{grid-template-columns:1fr}.v2-flow__step{border-right:0;border-bottom:1px solid var(--v2-rule-light)}.v2-flow__step:last-child{border-bottom:0}.v2-flow__step:not(:last-child)::after{right:auto;left:26px;top:auto;bottom:-7px;transform:rotate(135deg)}.v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}.v2-field-tile{flex-direction:column;align-items:flex-start;gap:8px;min-height:0;padding:12px}.v2-field-tile__icon{width:48px;height:48px}.v2-field-tile__icon .il{width:42px;height:42px}.v2-field-tile__body{width:100%}.v2-field-count{position:absolute;right:12px;top:14px;font-size:13px}.v2-field-tile b{font-size:14.5px}}
 @media (min-width:960px) and (max-width:1159px){.v2-board-head{flex-direction:column;align-items:flex-start;gap:4px}}
 @media (max-width:767px){
   .v2-home-hero{padding:20px 0 34px;gap:20px}
@@ -1194,6 +1204,8 @@ body{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/20
   .v2-flow__num .il{width:48px;height:48px}
   .v2-home-hero h1{font-size:30px;line-height:1.45}
   .v2-home-search{flex-direction:column;gap:8px}.v2-home-search .v2-btn{width:100%}
+  .v2-hero-guides__list{grid-template-columns:1fr;gap:8px}
+  .v2-hero-guide{min-height:44px}
   .v2-field-grid{grid-template-columns:1fr 1fr;gap:8px}
   .v2-pick-grid{grid-template-columns:1fr;gap:12px}
   .v2-trust{grid-template-columns:1fr;padding:18px}
@@ -1373,6 +1385,12 @@ function buildHomeCard(
   };
 }
 
+const HERO_GUIDES: readonly { slug: string; icon: IconName }[] = [
+  { slug: 'official-information-check', icon: 'officialSource' },
+  { slug: 'annual-schedule-planning', icon: 'examDate' },
+  { slug: 'application-checklist', icon: 'deadline' },
+];
+
 export function renderV2HomePage(
   calendarEvents: readonly PublicCalendarEvent[],
   updates: readonly PublicUpdateEvent[],
@@ -1479,6 +1497,12 @@ export function renderV2HomePage(
     )
     .join('');
 
+  const heroGuideHtml = HERO_GUIDES.map(({ slug, icon: guideIcon }) => {
+    const page = editorialGuidePage(slug);
+    if (!page) return '';
+    return `<li><a class="v2-hero-guide" href="/guide/${hrefAttr(slug)}/"><b>${icon(guideIcon, 'ic--sm')}<span>${escapeHtml(page.title)}</span></b><small>読了目安 ${guideMinutes(page)}分</small></a></li>`;
+  }).join('');
+
   const main = `
 <div class="v2-container">
   <section class="v2-home-hero">
@@ -1490,6 +1514,7 @@ export function renderV2HomePage(
       <div class="v2-popular"><span>主な資格</span><a href="/shikaku/?q=takken">宅建${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=it-passport">ITパスポート${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=bookkeeping">日商簿記${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=gyoseishoshi">行政書士${icon('chevronRight', 'ic--sm')}</a></div>
     </div>
     <div class="hero-side"><aside class="v2-board" aria-label="直近の締切と試験"><div class="v2-board-head"><h2>${icon('examDate')}直近の締切・試験</h2><span>${today.slice(0, 4)}年${Number(today.slice(5, 7))}月・公式情報にもとづく</span></div>${boardRows || '<div class="v2-board-row"><div class="v2-board-date">—</div><div><div class="v2-board-name">直近の公式日程はありません</div><div class="v2-board-meta">公式発表があり次第更新します</div></div><div></div></div>'}<a class="v2-board-foot" href="/schedule/"><span>試験日程をすべて見る</span>${icon('arrowRight', 'ic--sm')}</a></aside><div class="hero-illust">${illust('hero')}</div></div>
+    <div class="v2-hero-guides"><div class="v2-hero-guides__head"><h2>受験準備ガイド</h2><a class="v2-link" href="/guide/">すべて見る${icon('arrowRight', 'ic--sm')}</a></div><ul class="v2-hero-guides__list">${heroGuideHtml}</ul></div>
   </section>
 </div>
 <div class="v2-trust-strip"><div class="v2-container"><span class="ts">${icon('confirmed', 'ic--sm')}<b>公式情報のみを出典として掲載</b></span><span class="ts">${icon('pending', 'ic--sm is-indigo')}最終データ更新 <b>${escapeHtml(formatSiteDay(updates[0]?.verifiedAt ?? new Date().toISOString()))}</b></span><span class="ts">${icon('unofficial', 'ic--sm is-muted')}非公式・個人運営</span><a href="/about/operator/">運営情報</a></div></div>
