@@ -24,6 +24,7 @@ import {
 } from '../../../packages/ui/src/index.js';
 import {
   comparisonGuidesForQualification,
+  editorialComparisonPage,
   editorialComparisonSlugs,
   unofficialNotice,
   verifiedBadgeClarification,
@@ -2739,18 +2740,11 @@ export function renderComparePage(
           title: '比較する資格を2〜3件選択してください',
           body: '資格を2〜3件選ぶと、申込締切、試験日程、試験方式、費用、受験資格、合格基準などを横並びで確認できます。',
         });
-  const guideLabels: Record<string, string> = {
-    'takken-vs-gyoseishoshi': '宅建と行政書士の違い',
-    'it-passport-vs-fundamental-it-engineer':
-      'ITパスポートと基本情報技術者の違い',
-    'bookkeeping-vs-fp': '日商簿記とFP技能検定の違い',
-    'takken-vs-kanri-gyomu-shuninsha': '宅建と管理業務主任者の違い',
-  };
   const guides = editorialComparisonSlugs
-    .map(
-      (slug) =>
-        `<a href="/compare/${escapeHtml(slug)}/">${escapeHtml(guideLabels[slug])}</a>`,
-    )
+    .map((slug) => {
+      const title = editorialComparisonPage(slug)?.title ?? slug;
+      return `<a href="/compare/${escapeHtml(slug)}/">${escapeHtml(title)}</a>`;
+    })
     .join('');
   const body = `<div class="container"><header class="page-heading"><p class="eyebrow">承認済み公式事実を横断比較</p><h1>資格比較</h1><p>複数の資格を同じ項目で比較できます。表示する値は公式確認済みの事実に限定し、未確認の項目は空欄として扱います。</p></header>${form}<section class="page-section" aria-labelledby="compare-heading"><div class="section-heading"><div><p class="eyebrow"><span data-compare-count>${selectedCount}</span>件選択中</p><h2 id="compare-heading">比較表</h2></div></div>${chips}${table}</section><section class="page-section editorial-related" aria-labelledby="comparison-guides-heading"><h2 id="comparison-guides-heading">比較ガイド</h2><div>${guides}</div></section></div>`;
   return renderPublicDocument({
