@@ -15,6 +15,13 @@ export type PublicUpdateEvent = {
   sourceUrl?: string;
   createdAt: string;
   verifiedAt: string;
+  /** Why the change was made, from `change_events.reason`. */
+  reason?: string | null;
+  /**
+   * R4: a 訂正 is recorded by reusing `reason` (no new enum/migration), so the
+   * entry page and feed can badge it without rewriting history.
+   */
+  isCorrection?: boolean;
 };
 
 const updateEventLabels: Record<string, string> = {

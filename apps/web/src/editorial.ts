@@ -11,6 +11,11 @@ export const unofficialNotice =
 export const verifiedBadgeClarification =
   '※「公式確認済み」は公式発表と照合・確認済みであることを示し、実施機関による公認・背書を意味しません。';
 
+import {
+  PASS_RATE_CITATION_NOTE,
+  PASS_RATE_READING_NOTES,
+} from './pass-rate-notes.js';
+
 export type EditorialSection = {
   heading: string;
   paragraphs: readonly string[];
@@ -316,6 +321,74 @@ const guidePages: Record<string, EditorialPage> = {
       { href: '/shikaku/', label: '資格を探す' },
       { href: '/schedule/', label: '試験日程を見る' },
       { href: '/updates/', label: '更新情報を見る' },
+    ],
+  },
+  'pass-rate-methodology': {
+    title: '合格率の読み方（集計方法）',
+    description:
+      '合格率の分母、複数回実施の扱い、資格間で単純比較できない理由を、公式統計の口径に沿って説明します。引用時の書き方もまとめています。',
+    eyebrow: 'データの見方',
+    audience: '合格率データを引用・比較する人',
+    sections: [
+      {
+        heading: 'データはどこから来たか',
+        paragraphs: [
+          '本サイトの合格率・申込者数・受験者数・合格者数は、各試験実施機関や官公庁が公開する公式ページの値だけを掲載しています。数値を本サイトで計算し直したり、未公表の値を推測で補ったりすることはありません。',
+          '出典URL・参照日・最後確認日は、資格ごとの出典台帳で確認できます。年度・回ごとの数値は、合格率の年度別データとCSVで同じ内容を取得できます。',
+        ],
+        links: [
+          { href: '/about/sources/', label: '出典台帳（22資格）' },
+          { href: '/pass-rate/history/', label: '合格率の年度別データ' },
+          { href: '/data/pass-rate.csv', label: '合格率データ（CSV）' },
+        ],
+      },
+      {
+        heading: '分母はどう決まるか',
+        paragraphs: [PASS_RATE_READING_NOTES[0]],
+        items: [
+          '申込者数を分母にする統計と、受験者数を分母にする統計が混在します。',
+          '同じ資格でも、年度や実施回によって分母の定義が変わることがあります。',
+          '分母が違う数値を並べるときは、比較できない旨を明記してください。',
+        ],
+      },
+      {
+        heading: '同じ年に複数回ある場合',
+        paragraphs: [PASS_RATE_READING_NOTES[1]],
+        items: [
+          '回ごとの数値と、年間合計の数値は別のものです。',
+          '本サイトでは回・期間を分けて表示し、まとめ値を推測で作りません。',
+        ],
+      },
+      {
+        heading: 'よくある誤読',
+        paragraphs: [PASS_RATE_READING_NOTES[2]],
+        items: [
+          '合格率だけで資格の難しさを順位付けすることはできません。',
+          '過去の合格率は、個人の合格可能性を示すものではありません。',
+          '出典の確認日が異なる数値を、同じ時点の比較として扱わないでください。',
+        ],
+      },
+      {
+        heading: '引用するときの書き方',
+        paragraphs: [
+          PASS_RATE_CITATION_NOTE,
+          '引用元として本サイトの該当ページURLを示し、対象年度と確認日を添えてください。本サイトは非公式の参考情報サイトであり、実施機関による公認・監修を受けたものではありません。',
+        ],
+        items: [
+          '例：シカクチェック「合格率の年度別データ」（2026年度・確認日2026年11月30日）',
+          '数値の分母と実施回を、出典ページの表記どおりに添える',
+          '訂正があった場合は、更新情報の該当エントリを参照する',
+        ],
+        links: [
+          { href: '/updates/', label: '更新情報（訂正履歴）' },
+          { href: '/about/sources/', label: '出典台帳で出典を確認する' },
+        ],
+      },
+    ],
+    related: [
+      { href: '/pass-rate/', label: '合格率データを見る' },
+      { href: '/pass-rate/history/', label: '年度別データを見る' },
+      { href: '/about/sources/', label: '出典台帳を見る' },
     ],
   },
   'how-to-read-pass-rates': {

@@ -105,8 +105,15 @@ function serializeEvent(event: PublicCalendarEvent): string[] {
   const timingLines = eventTimingLines(event);
   if (!timingLines.length) return [];
   const dimensions = dimensionSummary(event);
-  const summary = `${event.qualification.officialNameJa} ${event.label}${dimensions ? ` (${dimensions})` : ''}`;
-  const description = [event.displayValue, event.sourceUrl]
+  // R1 contract: 【申込締切】資格名称, so a subscriber sees the event kind
+  // first in every calendar client.
+  const summary = `【${event.label}】${event.qualification.officialNameJa}${dimensions ? ` (${dimensions})` : ''}`;
+  const confirmedDate = event.verifiedAt ? event.verifiedAt.slice(0, 10) : '';
+  const description = [
+    event.displayValue,
+    confirmedDate ? `確認日: ${confirmedDate}` : '',
+    event.sourceUrl ? `出典: ${event.sourceUrl}` : '',
+  ]
     .filter(Boolean)
     .join('\n');
   return [

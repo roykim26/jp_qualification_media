@@ -75,7 +75,7 @@ export async function readApprovedFacts(
       c.value_type, fr.normalized_value, fr.display_value, fr.status,
       c.risk_level, c.source_id, c.source_snapshot_id, c.synthetic,
       fr.verified_at, src.canonical_url AS source_url, src.allowed_domain,
-      src.active AS source_active,
+      src.active AS source_active, inst.name_ja AS institution_name,
       s.source_id AS snapshot_source_id, s.synthetic AS snapshot_synthetic,
       s.content_hash, s.object_key,
       latest_review.decision AS latest_review_decision,
@@ -89,6 +89,7 @@ export async function readApprovedFacts(
       JOIN qualifications q ON q.id = f.qualification_id
     JOIN snapshots s ON s.id = c.source_snapshot_id
     JOIN sources src ON src.id = c.source_id
+    JOIN institutions inst ON inst.id = src.institution_id
     LEFT JOIN LATERAL (
       SELECT decision, created_at FROM reviews r
       WHERE r.candidate_fact_id=c.id
@@ -128,6 +129,7 @@ export async function readApprovedFacts(
     synthetic: row.synthetic,
     verifiedAt: new Date(row.verified_at).toISOString(),
     ...projectPublicFactProvenance(row),
+    institutionName: row.institution_name ?? undefined,
     sourceActive: Boolean(row.source_active),
     capturedAt: new Date(row.snapshot_retrieved_at).toISOString(),
     ...(row.first_published_at

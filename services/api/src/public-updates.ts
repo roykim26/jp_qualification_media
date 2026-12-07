@@ -53,6 +53,7 @@ type PublicUpdateRow = {
   new_value: string;
   reviewed_at: Date | null;
   source_url: string | null;
+  reason: string | null;
 };
 
 async function readUpdateRows(
@@ -60,9 +61,18 @@ async function readUpdateRows(
   qualificationSlug: string | undefined,
   limit: number,
   offset: number,
+  eventId?: string,
 ): Promise<PublicUpdateRow[]> {
   const values: (string | number)[] = [];
-  if (qualificationSlug) values.push(qualificationSlug);
+  const conditions: string[] = [];
+  if (qualificationSlug) {
+    values.push(qualificationSlug);
+    conditions.push(`q.slug = $${values.length}`);
+  }
+  if (eventId) {
+    values.push(eventId);
+    conditions.push(`e.id = $${values.length}`);
+  }
   values.push(limit, offset);
   const limitPlaceholder = `$${values.length - 1}`;
   const offsetPlaceholder = `$${values.length}`;
@@ -74,7 +84,8 @@ async function readUpdateRows(
       previous.display_value AS previous_value,
       newer.display_value AS new_value,
       latest_review.created_at AS reviewed_at,
-      src.canonical_url AS source_url
+      src.canonical_url AS source_url,
+      e.reason
     FROM change_events e
     JOIN facts f ON f.id = e.fact_id
     JOIN qualifications q ON q.id = f.qualification_id
@@ -89,7 +100,7 @@ async function readUpdateRows(
     ) latest_review ON true
     WHERE newer.status = 'approved'
       AND (previous.id IS NULL OR previous.display_value IS DISTINCT FROM newer.display_value)
-      ${qualificationSlug ? 'AND q.slug = $1' : ''}
+      ${conditions.length ? `AND ${conditions.join(' AND ')}` : ''}
     ORDER BY e.created_at DESC, q.slug, f.fact_key, e.id
     LIMIT ${limitPlaceholder} OFFSET ${offsetPlaceholder}
   `,
@@ -121,6 +132,8 @@ function toPublicUpdate(row: PublicUpdateRow): PublicUpdateEvent {
     // Same provenance-gated confirmation timestamp as detail/schedule; the
     // raw revision verified_at carries placeholder dates.
     verifiedAt: row.reviewed_at ? new Date(row.reviewed_at).toISOString() : '',
+    reason: row.reason,
+    isCorrection: Boolean(row.reason && row.reason.includes('訂正')),
   };
 }
 
@@ -159,4 +172,24 @@ export async function readPublicUpdates(
     events: visible.slice(offset, offset + limit),
     hasMore: visible.length > offset + limit,
   };
+}
+
+/**
+ * R4: one addressable update entry. A no-op revision is not a public entry, so
+ * it answers 404 exactly like a missing id.
+ */
+export async function readPublicUpdateById(
+  databaseUrl: string | undefined,
+  eventId: string,
+): Promise<PublicUpdateEvent | undefined> {
+  const configuredUrl = resolveDatabaseUrl(databaseUrl, process.env.NODE_ENV);
+  if (!configuredUrl) return undefined;
+  const rows = await readUpdateRows(configuredUrl, undefined, 1, 0, eventId);
+  const event = rows.length ? toPublicUpdate(rows[0]) : undefined;
+  if (
+    !event ||
+    isNoOpUpdate(event.factKey, event.previousValue, event.newValue)
+  )
+    return undefined;
+  return event;
 }

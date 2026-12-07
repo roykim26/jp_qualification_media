@@ -105,6 +105,30 @@ function historyFact(
 let stubExtraFacts: ReturnType<typeof historyFact>[] = [];
 let stubIcsStatus = 0;
 
+const stubUpdateEvent = {
+  id: 'evt-1',
+  eventType: 'application_deadline',
+  eventLabel: '締切の変更',
+  qualification: {
+    slug: 'it-passport',
+    officialNameJa: 'ITパスポート',
+    aliasesJa: [],
+    field: 'it',
+    category: 'national',
+  },
+  factKey: 'application_deadline',
+  factLabel: '申込締切',
+  examYear: 2026,
+  previousValue: '2026-04-30',
+  newValue: '2026-05-01',
+  affectedPages: ['/shikaku/it-passport/2026/'],
+  sourceUrl: 'https://www.ipa.go.jp/shikaku/index.html',
+  createdAt: '2026-11-30T00:00:00.000Z',
+  verifiedAt: '2026-11-30T00:00:00.000Z',
+  reason: '公式発表の訂正',
+  isCorrection: true,
+};
+
 function stubView(slug: string) {
   const qualification =
     launchQualifications.find((entry) => entry.slug === slug) ?? itPassport;
@@ -141,9 +165,53 @@ beforeAll(async () => {
       res.end(JSON.stringify({ data: { qualifications: [], rows: [] } }));
       return;
     }
+    if (url.startsWith('/api/v1/sources')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          data: [
+            {
+              qualificationSlug: 'it-passport',
+              qualificationName: 'ITパスポート',
+              field: 'it',
+              category: 'national',
+              institutionName: '独立行政法人情報処理推進機構',
+              officialUrl: 'https://www.ipa.go.jp/shikaku/index.html',
+              referenceDate: '2026-11-30T00:00:00.000Z',
+              lastConfirmedAt: '2026-11-30T00:00:00.000Z',
+            },
+          ],
+        }),
+      );
+      return;
+    }
+    const updateIdMatch = url.match(/^\/api\/v1\/updates\/([^/?]+)/);
+    if (updateIdMatch) {
+      if (decodeURIComponent(updateIdMatch[1]) === stubUpdateEvent.id) {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ data: stubUpdateEvent }));
+      } else {
+        res.writeHead(404, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: 'not found' }));
+      }
+      return;
+    }
     if (url.startsWith('/api/v1/updates')) {
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ data: [], pagination: { hasMore: false } }));
+      res.end(
+        JSON.stringify({
+          data: [stubUpdateEvent],
+          pagination: { hasMore: false },
+        }),
+      );
+      return;
+    }
+    if (url.startsWith('/api/v1/data/apply-deadline.csv')) {
+      res.writeHead(200, {
+        'content-type': 'text/csv; charset=utf-8',
+        'content-disposition': 'attachment; filename="apply-deadline.csv"',
+      });
+      res.end('\uFEFFqualification_slug\r\n');
       return;
     }
     // The ICS proxy is the one route that forwards a body verbatim.
@@ -844,6 +912,141 @@ describe('editorial routes', () => {
   });
 });
 
+describe('pass-rate methodology page (R5)', () => {
+  it('uses the same reading notes as the history page', async () => {
+    const { PASS_RATE_READING_NOTES } =
+      await import('../apps/web/src/pass-rate-notes.js');
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const guide = await web.get('/guide/pass-rate-methodology/');
+      expect(guide.status).toBe(200);
+      const history = await web.get('/pass-rate/history/');
+      const guideHtml = await guide.text();
+      const historyHtml = await history.text();
+      for (const note of PASS_RATE_READING_NOTES) {
+        expect(guideHtml).toContain(note);
+        expect(historyHtml).toContain(note);
+      }
+      expect(guideHtml).toContain('/about/sources/');
+      expect(guideHtml).toContain('/pass-rate/history/');
+    } finally {
+      await web.close();
+    }
+  });
+});
+
+describe('update entries and feed (R4)', () => {
+  it('serves a stable entry page with the correction mark and current page link', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/updates/evt-1/');
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      expect(html).toContain('訂正');
+      expect(html).toContain('現在の掲載値を確認する');
+      expect(html).toContain('/shikaku/it-passport/2026/');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('serves an RSS feed whose GUID is the stable event id', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/updates/feed.xml');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('rss+xml');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      const xml = await response.text();
+      expect(xml).toContain('<rss version="2.0">');
+      expect(xml).toContain('<guid isPermaLink="false">evt-1</guid>');
+      expect(xml).toContain('https://example.test/updates/evt-1/');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('lists entry pages in the sitemap and links the feed from /updates/', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const sitemap = await web.get('/sitemap.xml');
+      expect(await sitemap.text()).toContain(
+        '<loc>https://example.test/updates/evt-1/</loc>',
+      );
+      const page = await web.get('/updates/');
+      expect(await page.text()).toContain('/updates/feed.xml');
+    } finally {
+      await web.close();
+    }
+  });
+});
+
+describe('pass-rate history assets (R2)', () => {
+  it('serves the full-year history page and lists it in the sitemap', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const page = await web.get('/pass-rate/history/');
+      expect(page.status).toBe(200);
+      expect(await page.text()).toContain('合格率の年度別データ');
+      const sitemap = await web.get('/sitemap.xml');
+      expect(await sitemap.text()).toContain('/pass-rate/history/');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('serves the pass-rate CSV from the same rows with a cacheable response', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/data/pass-rate.csv');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/csv');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      const bytes = Buffer.from(await response.arrayBuffer());
+      expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
+    } finally {
+      await web.close();
+    }
+  });
+});
+
+describe('source ledger (R3)', () => {
+  it('renders the 22-row source table on the existing /about/sources/ URL', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/about/sources/');
+      expect(response.status).toBe(200);
+      const html = await response.text();
+      expect(html).toContain('公式URL');
+      expect(html).toContain('最後確認日');
+      expect(html).toContain('独立行政法人情報処理推進機構');
+      expect(html).toContain('/about/sources/sources.json');
+      expect(html).toContain('href="https://example.test/about/sources/"');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('serves the machine-readable ledger with a cacheable response', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/about/sources/sources.json');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain(
+        'application/json',
+      );
+      expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      const body = await response.json();
+      expect(body.data[0]).toMatchObject({
+        qualification_slug: 'it-passport',
+        institution_name: '独立行政法人情報処理推進機構',
+      });
+    } finally {
+      await web.close();
+    }
+  });
+});
+
 describe('ICS proxy', () => {
   it('forwards a successful calendar download with its content type', async () => {
     const web = await startWeb({ siteOrigin: 'https://example.test' });
@@ -868,6 +1071,35 @@ describe('ICS proxy', () => {
       const response = await web.get('/ics/month/2026-11.ics');
       expect(response.status).toBe(200);
       expect(await response.text()).toContain('BEGIN:VCALENDAR');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('serves the fixed all-site calendar feed with a cacheable response', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/calendar/shikaku.ics');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('method=PUBLISH');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      expect(await response.text()).toContain('BEGIN:VCALENDAR');
+    } finally {
+      await web.close();
+    }
+  });
+
+  it('serves the fixed apply-deadline CSV with a cacheable response', async () => {
+    const web = await startWeb({ siteOrigin: 'https://example.test' });
+    try {
+      const response = await web.get('/data/apply-deadline.csv');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toContain('text/csv');
+      expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      // `fetch().text()` drops a leading BOM, so assert the raw bytes: the
+      // proxy must forward the upstream BOM byte-for-byte.
+      const bytes = Buffer.from(await response.arrayBuffer());
+      expect(bytes.subarray(0, 3)).toEqual(Buffer.from([0xef, 0xbb, 0xbf]));
     } finally {
       await web.close();
     }

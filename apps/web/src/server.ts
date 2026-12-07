@@ -15,6 +15,7 @@ import {
   renderNotFoundPage,
   parsePassRateIndexQuery,
   buildPassRateRows,
+  buildPassRateHistoryRows,
   renderPassRateIndex,
   renderQualificationDirectory,
   renderQualificationSectionPage,
@@ -56,11 +57,17 @@ import {
   searchQualifications,
 } from '../../../packages/schema/src/qualifications.js';
 import { sitemapQualificationEntries, type SitemapEntry } from './sitemap.js';
+import { buildSourcesJson, renderSourcesPage } from './sources-page.js';
+import { renderPassRateHistoryPage } from './pass-rate-history-page.js';
+import { buildUpdatesRss } from './updates-feed.js';
+import { renderUpdateEntryPage } from './update-entry-page.js';
+import { buildPassRateCsv } from '../../../packages/schema/src/pass-rate-assets.js';
 import { loadWebConfig, parseSiteOrigin, type WebConfig } from './config.js';
 import type { PublicFact } from '../../../packages/schema/src/index.js';
 import type { PublicCalendarEvent } from '../../../packages/schema/src/calendar.js';
 import type { PublicQualificationComparison } from '../../../packages/schema/src/compare.js';
 import type { PublicUpdateEvent } from '../../../packages/schema/src/updates.js';
+import type { PublicSourceRow } from '../../../packages/schema/src/sources.js';
 
 const launchSlugSet = new Set<string>(launchSlugs);
 
@@ -697,6 +704,32 @@ async function readComparison(query: URLSearchParams) {
   );
 }
 
+function isSourcesEnvelope(value: unknown): boolean {
+  if (!isRecord(value) || !Array.isArray(value.data)) return false;
+  return value.data.every(
+    (row) =>
+      isRecord(row) &&
+      typeof row.qualificationSlug === 'string' &&
+      typeof row.qualificationName === 'string' &&
+      typeof row.field === 'string' &&
+      typeof row.category === 'string' &&
+      (row.institutionName === null ||
+        typeof row.institutionName === 'string') &&
+      (row.officialUrl === null || typeof row.officialUrl === 'string') &&
+      (row.referenceDate === null || typeof row.referenceDate === 'string') &&
+      (row.lastConfirmedAt === null || typeof row.lastConfirmedAt === 'string'),
+  );
+}
+
+async function readSources() {
+  const response = await fetchUpstream(`${apiBaseUrl}/api/v1/sources`);
+  return readJson<{ data: PublicSourceRow[] }>(
+    response,
+    'sources',
+    isSourcesEnvelope,
+  );
+}
+
 async function readUpdates(query: URLSearchParams, page: number) {
   const params = new URLSearchParams();
   const qualification = query.get('qualification');
@@ -710,6 +743,62 @@ async function readUpdates(query: URLSearchParams, page: number) {
     data: PublicUpdateEvent[];
     pagination?: { hasMore?: boolean };
   }>(response, 'updates', isUpdatesEnvelope);
+}
+
+function isUpdateEnvelope(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isRecord(value.data) &&
+    typeof value.data.id === 'string' &&
+    typeof value.data.eventLabel === 'string' &&
+    typeof value.data.factKey === 'string' &&
+    isRecord(value.data.qualification) &&
+    typeof value.data.newValue === 'string'
+  );
+}
+
+/** R4: the feed takes the newest 50 visible updates, not a page of 20. */
+async function readUpdatesFeed() {
+  const response = await fetchUpstream(
+    `${apiBaseUrl}/api/v1/updates?limit=50&offset=0`,
+  );
+  return readJson<{ data: PublicUpdateEvent[] }>(
+    response,
+    'updates/feed',
+    isUpdatesEnvelope,
+  );
+}
+
+async function readUpdate(id: string) {
+  const response = await fetchUpstream(
+    `${apiBaseUrl}/api/v1/updates/${encodeURIComponent(id)}`,
+  );
+  return readJson<{ data: PublicUpdateEvent }>(
+    response,
+    `updates/${id}`,
+    isUpdateEnvelope,
+  );
+}
+
+/**
+ * R4: every visible update has a stable entry URL, so the sitemap lists them.
+ * Paginated because the API caps a page at 100; the cap keeps one sitemap
+ * request from walking an unbounded history.
+ */
+async function readAllUpdateIds(): Promise<string[]> {
+  const ids: string[] = [];
+  for (let page = 0; page < 10; page += 1) {
+    const response = await fetchUpstream(
+      `${apiBaseUrl}/api/v1/updates?limit=100&offset=${page * 100}`,
+    );
+    const payload = await readJson<{
+      data: PublicUpdateEvent[];
+      pagination?: { hasMore?: boolean };
+    }>(response, 'updates/sitemap', isUpdatesEnvelope);
+    ids.push(...payload.data.map((event) => event.id));
+    if (!payload.pagination?.hasMore || payload.data.length === 0) break;
+  }
+  return ids;
 }
 
 function parseUpdatesPage(value: string | null): number {
@@ -754,6 +843,10 @@ async function proxyIcs(apiPath: string, res: ServerResponse) {
   res.writeHead(response.status, {
     'content-type':
       response.headers.get('content-type') ?? 'text/calendar; charset=utf-8',
+    // R1: public data assets are cacheable for 15 minutes, so an upstream
+    // update becomes visible within a predictable window without hammering
+    // the API on every calendar refresh.
+    'cache-control': 'public, max-age=900',
     ...(response.headers.get('content-disposition')
       ? {
           'content-disposition': response.headers.get('content-disposition')!,
@@ -899,8 +992,19 @@ const NON_DOCUMENT_PATHS = new Set([
   '/sitemap.xml',
   '/version',
   '/v2',
+  // R3/R4: JSON and RSS are not HTML documents, so they must not join the
+  // render gate that serialises document renders.
+  '/about/sources/sources.json',
+  '/updates/feed.xml',
 ]);
-const NON_DOCUMENT_PREFIXES = ['/assets/', '/images/', '/ics/', '/v2/'];
+const NON_DOCUMENT_PREFIXES = [
+  '/assets/',
+  '/images/',
+  '/ics/',
+  '/calendar/',
+  '/data/',
+  '/v2/',
+];
 
 function isDocumentPath(pathname: string): boolean {
   if (NON_DOCUMENT_PATHS.has(pathname)) return false;
@@ -1127,6 +1231,7 @@ export async function handleRequest(
         '/schedule/',
         '/compare/',
         '/pass-rate/',
+        '/pass-rate/history/',
         '/updates/',
         '/guide/',
         ...editorialComparisonSlugs.map((slug) => `/compare/${slug}/`),
@@ -1137,13 +1242,17 @@ export async function handleRequest(
         qualification: (typeof launchQualifications)[number];
         view: Awaited<ReturnType<typeof readQualification>>;
       }[];
+      let updateIds: string[];
       try {
-        views = await Promise.all(
-          launchQualifications.map(async (qualification) => ({
-            qualification,
-            view: await readQualification(qualification.slug),
-          })),
-        );
+        [views, updateIds] = await Promise.all([
+          Promise.all(
+            launchQualifications.map(async (qualification) => ({
+              qualification,
+              view: await readQualification(qualification.slug),
+            })),
+          ),
+          readAllUpdateIds(),
+        ]);
       } catch (error) {
         // Answer in the format the caller asked for (Task B): 503 keeps the
         // outage semantics and Retry-After, but the body is XML without a
@@ -1170,8 +1279,19 @@ export async function handleRequest(
         renderSitemap(origin, [
           ...stablePaths.map((path) => ({ path })),
           ...qualificationEntries,
+          ...updateIds.map((id) => ({
+            path: `/updates/${encodeURIComponent(id)}/`,
+          })),
         ]),
       );
+    }
+    // R1: fixed public asset URLs. They proxy the API so the page, ICS and
+    // CSV remain one dataset, and stay stable as an external contract.
+    if (pathname === '/calendar/shikaku.ics') {
+      return proxyIcs('/api/v1/ics/all', res);
+    }
+    if (pathname === '/data/apply-deadline.csv') {
+      return proxyIcs('/api/v1/data/apply-deadline.csv', res);
     }
     if (monthIcsMatch) {
       return proxyIcs(
@@ -1326,6 +1446,60 @@ export async function handleRequest(
             }),
       );
     }
+    // R2: the full-year history page and its CSV share one row builder, so the
+    // page and the download can never disagree.
+    if (
+      pathname === '/pass-rate/history' ||
+      pathname === '/pass-rate/history/' ||
+      pathname === '/data/pass-rate.csv'
+    ) {
+      const entries = await Promise.all(
+        launchQualifications.map(async (qualification) => ({
+          qualification,
+          view: await readQualification(qualification.slug),
+        })),
+      );
+      const rows = buildPassRateHistoryRows(entries);
+      if (pathname === '/data/pass-rate.csv') {
+        res.writeHead(200, {
+          'content-type': 'text/csv; charset=utf-8',
+          'content-disposition': 'attachment; filename="pass-rate.csv"',
+          'cache-control': 'public, max-age=900',
+        });
+        return res.end(buildPassRateCsv(rows));
+      }
+      return sendHtml(
+        req,
+        res,
+        200,
+        renderPassRateHistoryPage(rows, {
+          v2: v2PageEnabled('pass-rate'),
+          canonical: `${siteOrigin()}/pass-rate/history/`,
+        }),
+      );
+    }
+    // R3: the source ledger keeps its existing URL but now carries the 22-row
+    // table and a machine-readable companion.
+    if (pathname === '/about/sources/sources.json') {
+      const sources = await readSources();
+      res.writeHead(200, {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'public, max-age=900',
+      });
+      return res.end(buildSourcesJson(sources.data));
+    }
+    if (pathname === '/about/sources' || pathname === '/about/sources/') {
+      const sources = await readSources();
+      return sendHtml(
+        req,
+        res,
+        200,
+        renderSourcesPage(sources.data, {
+          v2: v2PageEnabled('about'),
+          canonical: `${siteOrigin()}/about/sources/`,
+        }),
+      );
+    }
     const aboutMatch = pathname.match(/^\/about\/([^/]+)\/?$/);
     if (aboutMatch) {
       const page = editorialAboutPage(aboutMatch[1]);
@@ -1403,6 +1577,28 @@ export async function handleRequest(
               hasMore: Boolean(updates.pagination?.hasMore),
               qualification,
             }),
+      );
+    }
+    if (pathname === '/updates/feed.xml') {
+      const updates = await readUpdatesFeed();
+      res.writeHead(200, {
+        'content-type': 'application/rss+xml; charset=utf-8',
+        'cache-control': 'public, max-age=900',
+      });
+      return res.end(buildUpdatesRss(updates.data, siteOrigin()));
+    }
+    const updateEntryMatch = pathname.match(/^\/updates\/([^/]+)\/?$/);
+    if (updateEntryMatch) {
+      const id = decodeURIComponent(updateEntryMatch[1]);
+      const update = await readUpdate(id);
+      return sendHtml(
+        req,
+        res,
+        200,
+        renderUpdateEntryPage(update.data, {
+          v2: v2PageEnabled('updates'),
+          canonical: `${siteOrigin()}/updates/${encodeURIComponent(id)}/`,
+        }),
       );
     }
     if (routeMatch) {
