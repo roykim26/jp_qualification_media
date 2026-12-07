@@ -1656,6 +1656,9 @@ const scheduleCss = `
   .v2-sched-search{min-width:0;flex-basis:100%}
   .v2-event{grid-template-columns:54px minmax(0,1fr) 64px;gap:8px;padding:10px 0;position:relative}
   .v2-event-main{grid-column:2;grid-row:1/3}
+  .v2-event-main h3 a{display:block}
+  .v2-event-main h3 a::after{content:"";position:absolute;inset:0}
+  .v2-event-ics{position:relative;z-index:1}
   .v2-event-date{grid-column:1;grid-row:1}
   .v2-event-days{grid-column:3;grid-row:1;font-size:12px}
   .v2-event-ics{grid-column:3;grid-row:2;justify-self:end;width:44px;height:44px}
