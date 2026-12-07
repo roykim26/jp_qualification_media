@@ -229,6 +229,13 @@ input::placeholder{color:var(--v2-muted);opacity:1}
   .v2-nav,.v2-search{display:none}
   .v2-menu-btn{display:flex}
 }
+@media (min-width:960px) and (max-width:1159px){
+  .v2-nav{display:flex}
+  .v2-nav a{padding:0 10px;font-size:13px}
+  .v2-search{display:none}
+  .v2-menu-btn{display:flex}
+  .v2-menu-btn #v2MenuOpen{display:none}
+}
 @media (max-width:1023px){
   .v2-intro h1{font-size:36px}
 }
@@ -538,7 +545,7 @@ function v2Script(measurementId: string): string {
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   });
-  window.addEventListener('resize',function(){if(window.innerWidth>1159&&menu&&menu.classList.contains('open')) closeMenu();});
+  window.addEventListener('resize',function(){if(window.innerWidth>959&&menu&&menu.classList.contains('open')) closeMenu();});
   function syncFooter(){
     var wide=window.matchMedia('(min-width:901px)').matches;
     var list=document.querySelectorAll('.v2-footer-group details');
