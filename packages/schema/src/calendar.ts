@@ -34,6 +34,7 @@ export type PublicCalendarEvent = {
   factKey: string;
   verifiedAt: string;
   sourceUrl?: string;
+  institutionName?: string;
   sequence: number;
   /** How many occurrences the source fact produced, so detail pages can say ほかN日程. */
   occurrenceCount?: number;
@@ -422,6 +423,7 @@ export function buildPublicCalendarEvents(
         // revision verified_at carries placeholder dates and must not surface.
         verifiedAt: fact.officialVerifiedAt ?? '',
         sourceUrl: fact.sourceUrl,
+        institutionName: fact.institutionName,
         sequence: fact.sequence ?? 0,
         occurrenceCount: occurrences.length,
       };

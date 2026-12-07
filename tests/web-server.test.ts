@@ -145,6 +145,11 @@ beforeAll(async () => {
       }
       return;
     }
+    if (req.url?.startsWith('/api/v1/sources')) {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify({ data: [] }));
+      return;
+    }
     if (req.url?.startsWith('/api/v1/updates')) {
       res.writeHead(200, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ data: [], pagination: { hasMore: false } }));

@@ -9,6 +9,7 @@ import {
   type FeeFact,
 } from '../../../packages/schema/src/fee.js';
 import type { PublicUpdateEvent } from '../../../packages/schema/src/updates.js';
+import type { PassRateHistoryRow } from '../../../packages/schema/src/pass-rate-assets.js';
 import type {
   PublicFact,
   Qualification,
@@ -2613,7 +2614,8 @@ export function renderSchedulePage(
     activeRange === '90' && !requestedRange
       ? `<p class="schedule-window">直近90日の公式日程を表示しています。それ以前・以降は<a href="/schedule/?range=all">すべての日程</a>から確認できます。</p>`
       : '';
-  const body = `<div class="container"><header class="page-heading"><p class="eyebrow">承認済み公式事実から集約</p><h1>試験日程</h1><p>申込開始、申込締切、試験日、合格発表を資格横断で確認できます。公式確認済みの事実だけを表示し、未確認日程は補完しません。</p></header>${filters}${filterChips}${windowNote}${annualIcs}<section class="page-section" aria-labelledby="schedule-heading"><div class="section-heading"><div><p class="eyebrow">重要日程</p><h2 id="schedule-heading">日程一覧</h2></div><p class="meta" aria-live="polite">${countLabel}</p></div>${orderedEvents.length ? groupedEvents : emptyState}</section></div>`;
+  const assetLinks = `<div class="schedule-download"><a href="/calendar/shikaku.ics" type="text/calendar">資格試験日程をカレンダーで購読（ICS）</a><a href="/data/apply-deadline.csv" type="text/csv">申込締切一覧をCSVでダウンロード</a><p class="meta">このページと同じ公式確認済みデータから生成しています。未確認の日付はファイル内で「未確認」と表示し、推測値は入れません。</p></div>`;
+  const body = `<div class="container"><header class="page-heading"><p class="eyebrow">承認済み公式事実から集約</p><h1>試験日程</h1><p>申込開始、申込締切、試験日、合格発表を資格横断で確認できます。公式確認済みの事実だけを表示し、未確認日程は補完しません。</p></header>${assetLinks}${filters}${filterChips}${windowNote}${annualIcs}<section class="page-section" aria-labelledby="schedule-heading"><div class="section-heading"><div><p class="eyebrow">重要日程</p><h2 id="schedule-heading">日程一覧</h2></div><p class="meta" aria-live="polite">${countLabel}</p></div>${orderedEvents.length ? groupedEvents : emptyState}</section></div>`;
   return renderPublicDocument({
     title:
       '資格試験の日程一覧｜申込開始・締切・試験日・合格発表｜シカクチェック',
@@ -2998,6 +3000,69 @@ export function buildPassRateRows(
   return rows;
 }
 
+/**
+ * R2: flatten every history row (all years and sessions, not just the newest)
+ * into the row shape shared by `/pass-rate/history/` and the CSV. Values keep
+ * the official cell text; provenance comes from the fact that produced the
+ * pass rate, and the methodology text from the same dimension group.
+ */
+export function buildPassRateHistoryRows(
+  entries: readonly {
+    qualification: Qualification;
+    view: PublicQualificationView;
+  }[],
+): PassRateHistoryRow[] {
+  const rows: PassRateHistoryRow[] = [];
+  for (const { qualification, view } of entries) {
+    const methodologyByGroup = new Map<string, PublicFact[]>();
+    for (const fact of view.facts) {
+      if (fact.factKey !== 'statistics_methodology') continue;
+      const key = historyGroupKey(fact);
+      methodologyByGroup.set(key, [
+        ...(methodologyByGroup.get(key) ?? []),
+        fact,
+      ]);
+    }
+    for (const [groupKey, groupRows] of buildHistoryGroups(view.facts)) {
+      const dimension = historyGroupDimensionLabel(groupKey);
+      const methodologyFact = [
+        ...(methodologyByGroup.get(groupKey) ?? []),
+      ].sort((left, right) => right.examYear - left.examYear)[0];
+      for (const row of [...groupRows.values()].sort(compareHistoryRows)) {
+        const sourceFact =
+          row.cells.get('pass_rate')?.[0] ??
+          historyNumericKeys.flatMap((key) => row.cells.get(key) ?? [])[0];
+        const confirmedAt = sourceFact
+          ? (sourceFact.officialVerifiedAt ?? sourceFact.verifiedAt)
+          : null;
+        rows.push({
+          qualificationSlug: qualification.slug,
+          qualificationName: qualification.officialNameJa,
+          dimension,
+          examYear: row.year,
+          examSession: row.session,
+          applicants: historyCellValue(row, 'applicants'),
+          examinees: historyCellValue(row, 'examinees'),
+          passed: historyCellValue(row, 'passed'),
+          passRate: historyCellValue(row, 'pass_rate'),
+          methodology: methodologyFact?.displayValue ?? null,
+          sourceUrl: sourceFact?.sourceUrl ?? null,
+          confirmedDate: confirmedAt ? confirmedAt.slice(0, 10) : null,
+        });
+      }
+    }
+  }
+  return rows.sort(
+    (left, right) =>
+      left.qualificationName.localeCompare(right.qualificationName, 'ja-JP') ||
+      left.dimension.localeCompare(right.dimension, 'ja-JP') ||
+      right.examYear - left.examYear ||
+      right.examSession.localeCompare(left.examSession, undefined, {
+        numeric: true,
+      }),
+  );
+}
+
 export function renderPassRateIndex(
   entries: readonly {
     qualification: Qualification;
@@ -3161,7 +3226,7 @@ export function renderUpdatesPage(
           `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${row.before ? escapeHtml(row.before) : '<span class="update-changes__empty">未登録</span>'}</td><td>${escapeHtml(row.after)}</td></tr>`,
       )
       .join('');
-    return `<article class="update-card"><div class="update-card__header"><div><p class="eyebrow">${escapeHtml(first.eventLabel)}</p><h2><a href="${escapeHtml(targetHref)}">${escapeHtml(title)}</a></h2></div><time datetime="${escapeHtml(formatSiteDateAttribute(first.createdAt))}">${escapeHtml(timeLabels.sitePublished)}: ${escapeHtml(formatSiteDay(first.createdAt))}</time></div><table class="update-changes"><caption class="visually-hidden">${escapeHtml(title)}の変更前後</caption><thead><tr><th scope="col">項目</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead><tbody>${rowsHtml}</tbody></table><div class="tag-row">${affectedPages}</div><p class="meta">${first.examYear}年度 / ${first.verifiedAt ? `${escapeHtml(timeLabels.officialVerified)}: ${escapeHtml(formatSiteDateTime(first.verifiedAt))}` : '確認記録未移行'} / ${source}</p></article>`;
+    return `<article class="update-card"><div class="update-card__header"><div><p class="eyebrow">${escapeHtml(first.eventLabel)}</p><h2><a href="${escapeHtml(targetHref)}">${escapeHtml(title)}</a></h2></div><time datetime="${escapeHtml(formatSiteDateAttribute(first.createdAt))}">${escapeHtml(timeLabels.sitePublished)}: ${escapeHtml(formatSiteDay(first.createdAt))}</time></div><table class="update-changes"><caption class="visually-hidden">${escapeHtml(title)}の変更前後</caption><thead><tr><th scope="col">項目</th><th scope="col">変更前</th><th scope="col">変更後</th></tr></thead><tbody>${rowsHtml}</tbody></table><div class="tag-row">${affectedPages}</div><p class="meta">${first.examYear}年度 / ${first.verifiedAt ? `${escapeHtml(timeLabels.officialVerified)}: ${escapeHtml(formatSiteDateTime(first.verifiedAt))}` : '確認記録未移行'} / ${source} / <a href="/updates/${encodeURIComponent(first.id)}/">この更新の詳細</a></p></article>`;
   };
   const groups: { label: string; items: PublicUpdateEvent[] }[] = [];
   const indexByLabel = new Map<string, number>();
@@ -3232,7 +3297,7 @@ export function renderUpdatesPage(
             variant: 'secondary',
           }),
         });
-  const body = `<div class="container"><header class="page-heading"><p class="eyebrow">公式事実の変更・訂正</p><h1>更新情報</h1><p>承認済みの公式事実に変更や訂正があった場合に、変更前後の値、対象資格、影響ページ、公式ソースを記録します。単なるページ確認やデザイン変更は掲載しません。</p></header><section class="page-section" aria-labelledby="updates-heading"><div class="section-heading"><div><p class="eyebrow">変更ログ</p><h2 id="updates-heading">公式情報の変更・訂正</h2></div><p class="meta">このページ ${events.length}件</p></div>${events.length ? `<div class="updates-groups">${groupsHtml}</div>${pagination}` : emptyState}</section></div>`;
+  const body = `<div class="container"><header class="page-heading"><p class="eyebrow">公式事実の変更・訂正</p><h1>更新情報</h1><p>承認済みの公式事実に変更や訂正があった場合に、変更前後の値、対象資格、影響ページ、公式ソースを記録します。単なるページ確認やデザイン変更は掲載しません。</p><p class="meta"><a href="/updates/feed.xml">RSSフィードで購読する</a></p></header><section class="page-section" aria-labelledby="updates-heading"><div class="section-heading"><div><p class="eyebrow">変更ログ</p><h2 id="updates-heading">公式情報の変更・訂正</h2></div><p class="meta">このページ ${events.length}件</p></div>${events.length ? `<div class="updates-groups">${groupsHtml}</div>${pagination}` : emptyState}</section></div>`;
   return renderPublicDocument({
     title:
       page > 1

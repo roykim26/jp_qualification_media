@@ -401,6 +401,55 @@ describe('public qualification read path', () => {
     expect(empty.json()).toEqual({ error: 'calendar not available' });
   });
 
+  it('answers 404 for the all-site ICS feed when no approved dates exist', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/ics/all',
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'calendar not available' });
+  });
+
+  it('serves the apply-deadline CSV with a BOM and fixed header', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/data/apply-deadline.csv',
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.headers['content-type']).toContain('text/csv');
+    expect(response.headers['content-disposition']).toContain(
+      'filename="apply-deadline.csv"',
+    );
+    expect(response.body.startsWith('\uFEFFqualification_slug,')).toBe(true);
+  });
+
+  it('answers 404 for an unknown update entry id', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/updates/evt-1',
+    });
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ error: 'not found' });
+  });
+
+  it('lists all 22 qualifications in the source ledger even without a database', async () => {
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/v1/sources',
+    });
+    expect(response.statusCode).toBe(200);
+    const body = response.json();
+    expect(body.data).toHaveLength(22);
+    expect(body.data[0]).toMatchObject({
+      qualificationSlug: 'takken',
+      qualificationName: '宅地建物取引士',
+      institutionName: null,
+      officialUrl: null,
+      referenceDate: null,
+      lastConfirmedAt: null,
+    });
+  });
+
   it('builds a qualification comparison from the newest approved facts', () => {
     const comparison = buildQualificationComparison(
       launchQualifications,

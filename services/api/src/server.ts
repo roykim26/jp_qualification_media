@@ -9,6 +9,10 @@ import {
 } from '../../../packages/schema/src/calendar.js';
 import { buildCalendarIcs } from '../../../packages/schema/src/ics.js';
 import {
+  buildApplyDeadlineCsv,
+  buildApplyDeadlineRows,
+} from '../../../packages/schema/src/data-assets.js';
+import {
   buildQualificationComparison,
   normalizeCompareSlugs,
 } from '../../../packages/schema/src/compare.js';
@@ -24,7 +28,8 @@ import {
   readPendingFactCoverage,
   readSummaryFacts,
 } from './public-facts.js';
-import { readPublicUpdates } from './public-updates.js';
+import { readPublicUpdates, readPublicUpdateById } from './public-updates.js';
+import { readPublicSources } from './public-sources.js';
 import { buildPublicQualificationView } from './public-view.js';
 import { checkDatabaseReadiness } from './database-ready.js';
 
@@ -238,6 +243,29 @@ app.get<{
     .header('content-disposition', `attachment; filename="${filename}"`)
     .send(body);
 });
+app.get('/api/v1/ics/all', async (_request, reply) => {
+  const facts = await readApprovedFacts(config.apiDatabaseUrl);
+  const events = buildPublicCalendarEvents(launchQualifications, facts);
+  const body = buildCalendarIcs(events, 'シカクチェック 資格試験日程');
+  if (!body) return reply.code(404).send({ error: 'calendar not available' });
+  return reply
+    .header('content-type', 'text/calendar; charset=utf-8')
+    .header('content-disposition', 'attachment; filename="shikaku.ics"')
+    .send(body);
+});
+/**
+ * R1: the apply-deadline CSV is generated from the same calendar events the
+ * schedule page and ICS feed use, so the three outputs cannot disagree.
+ */
+app.get('/api/v1/data/apply-deadline.csv', async (_request, reply) => {
+  const facts = await readApprovedFacts(config.apiDatabaseUrl);
+  const events = buildPublicCalendarEvents(launchQualifications, facts);
+  const csv = buildApplyDeadlineCsv(buildApplyDeadlineRows(events));
+  return reply
+    .header('content-type', 'text/csv; charset=utf-8')
+    .header('content-disposition', 'attachment; filename="apply-deadline.csv"')
+    .send(csv);
+});
 app.get<{ Querystring: { qualifications?: string; q?: string } }>(
   '/api/v1/compare',
   async (request) => {
@@ -275,6 +303,9 @@ app.get<{ Querystring: { qualifications?: string; q?: string } }>(
     };
   },
 );
+app.get('/api/v1/sources', async () => ({
+  data: await readPublicSources(config.apiDatabaseUrl),
+}));
 app.get<{
   Querystring: { qualification?: string; limit?: string; offset?: string };
 }>('/api/v1/updates', async (request) => {
@@ -291,6 +322,17 @@ app.get<{
     pagination: { limit, offset, hasMore: updates.hasMore },
   };
 });
+app.get<{ Params: { id: string } }>(
+  '/api/v1/updates/:id',
+  async (request, reply) => {
+    const event = await readPublicUpdateById(
+      config.apiDatabaseUrl,
+      request.params.id,
+    );
+    if (!event) return reply.code(404).send({ error: 'not found' });
+    return { data: event };
+  },
+);
 app.get('/api/v1/qualifications/takken', async () => {
   const qualification = launchQualifications.find(
     (item) => item.slug === 'takken',

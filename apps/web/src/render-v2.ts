@@ -513,7 +513,7 @@ type V2UpdateGroup = {
   title: string;
   date: string;
   changes: number;
-  rows: { label: string; before: string | null; after: string }[];
+  rows: { id: string; label: string; before: string | null; after: string }[];
 };
 
 function updateTab(eventType: string): string {
@@ -554,6 +554,7 @@ function groupUpdates(events: PublicUpdateEvent[]): V2UpdateGroup[] {
       event.createdAt.slice(0, 10),
     ].join('|');
     const row = {
+      id: event.id,
       label: event.factLabel || event.factKey,
       before: event.previousValue
         ? formatUpdateDisplayValue(event.factKey, event.previousValue)
@@ -604,7 +605,7 @@ export function renderV2UpdatesPage(
       const rows = group.rows
         .map(
           (row) =>
-            `<tr><th scope="row">${escapeHtml(row.label)}</th><td>${row.before ? escapeHtml(row.before) : '<span class="v2-muted">未登録</span>'}</td><td>${escapeHtml(row.after)}</td></tr>`,
+            `<tr><th scope="row"><a href="/updates/${escapeHtml(encodeURIComponent(row.id))}/">${escapeHtml(row.label)}</a></th><td>${row.before ? escapeHtml(row.before) : '<span class="v2-muted">未登録</span>'}</td><td>${escapeHtml(row.after)}</td></tr>`,
         )
         .join('');
       const first = group.rows[0];
@@ -623,7 +624,7 @@ export function renderV2UpdatesPage(
     : '';
   const main = `<div class="v2-container">
     <nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>更新情報</span></nav>
-    <div class="v2-intro"><p class="v2-eyebrow">公式事実の変更・訂正</p><h1>更新情報</h1><p class="v2-lead">承認済みの公式事実に変更や訂正があった場合に、変更前後の値、対象資格、影響ページ、公式ソースを記録します。単なるページ確認やデザイン変更は掲載しません。</p><div class="v2-meta"><span>${totalChanges}項目の変更</span><span>${groups.length}件の更新</span><span>掲載日 ${groups[0] ? escapeHtml(formatSiteDay(groups[0].date)) : '—'}</span></div>${filteredNote}</div>
+    <div class="v2-intro"><p class="v2-eyebrow">公式事実の変更・訂正</p><h1>更新情報</h1><p class="v2-lead">承認済みの公式事実に変更や訂正があった場合に、変更前後の値、対象資格、影響ページ、公式ソースを記録します。単なるページ確認やデザイン変更は掲載しません。</p><div class="v2-meta"><span>${totalChanges}項目の変更</span><span>${groups.length}件の更新</span><span>掲載日 ${groups[0] ? escapeHtml(formatSiteDay(groups[0].date)) : '—'}</span><span><a href="/updates/feed.xml">RSSフィード</a></span></div>${filteredNote}</div>
   </div>
   <div class="v2-container"><div class="v2-section"><div class="v2-toolbar"><div class="v2-search-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><label class="v2-sr" for="v2-update-q">資格名で検索</label><input id="v2-update-q" type="search" placeholder="資格名で検索（例：保育士、2級建築）"></div><div class="v2-tabs" role="tablist" aria-label="更新の種類">${tabs.map((tab) => `<button class="v2-tab${tab === 'すべて' ? ' is-active' : ''}" type="button" role="tab" aria-selected="${tab === 'すべて'}" data-tab="${tab}">${tab}<span class="n">${tabCount(tab)}</span></button>`).join('')}</div></div><div class="v2-update-count"><span id="v2-update-count">${countText}を表示</span><span>同日の変更はまとめて記録しています。</span></div><div id="v2-update-list">${cards || '<p class="v2-empty">該当する更新はありません。</p>'}</div>${pager}</div></div>`;
   const js = `
@@ -1740,7 +1741,7 @@ export function renderV2SchedulePage(
     )
     .join(
       '',
-    )}</div>${monthNav}${monthBlocks || '<p class="v2-sched-empty">該当する日程はありません。</p>'}<p class="v2-sched-note">日程は公式発表時点のものです。延期・中止・会場変更がある場合があります。申込前に必ず実施機関の公式サイトで最新情報をご確認ください。</p></div></section></div>`;
+    )}</div>${monthNav}${monthBlocks || '<p class="v2-sched-empty">該当する日程はありません。</p>'}<p class="v2-sched-note">このページの日程は<a href="/calendar/shikaku.ics">ICSカレンダー</a>と<a href="/data/apply-deadline.csv">CSV（申込締切一覧）</a>でも取得できます。未確認の日付はファイル内で「未確認」と表示します。</p><p class="v2-sched-note">日程は公式発表時点のものです。延期・中止・会場変更がある場合があります。申込前に必ず実施機関の公式サイトで最新情報をご確認ください。</p></div></section></div>`;
 
   const js = `
 (function(){

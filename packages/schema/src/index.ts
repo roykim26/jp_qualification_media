@@ -88,6 +88,8 @@ export const publicFactSchema = candidateFactSchema.extend({
   status: z.literal('approved'),
   verifiedAt: z.string().datetime(),
   sourceUrl: z.string().url().optional(),
+  /** Official implementing body recorded on the source (R1/R3 provenance). */
+  institutionName: z.string().optional(),
   /** Provenance status is independent of an old revision timestamp. */
   provenanceStatus: z.enum(['verified', 'fixture', 'incomplete']).optional(),
   /** Present only when a real snapshot has a final human approve decision. */
