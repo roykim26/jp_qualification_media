@@ -99,7 +99,7 @@ body.v2-menu-open{overflow:hidden}
 a{color:var(--v2-indigo);text-underline-offset:3px}
 img{max-width:100%;height:auto}
 button{font:inherit}
-:focus-visible{outline:3px solid rgba(31,58,95,.35);outline-offset:2px}
+:focus-visible{outline:2.5px solid var(--v2-indigo);outline-offset:2px}
 .v2-container{max-width:1200px;margin:0 auto;padding:0 24px}
 .v2-skip{position:absolute;left:-9999px;top:0;background:var(--v2-indigo);color:#fff;padding:12px 16px;z-index:100}
 .v2-skip:focus{left:12px;top:12px}
@@ -272,7 +272,7 @@ input::placeholder{color:var(--v2-muted);opacity:1}
   .v2-cookie-actions{width:100%}
   .v2-cookie-actions .v2-btn{flex:1;min-height:44px}
   .v2-cookie-close{width:44px;height:44px}
-  .v2-bottom-nav{display:grid;grid-template-columns:repeat(4,1fr);position:fixed;left:0;right:0;bottom:0;z-index:75;background:var(--v2-surface);border-top:1px solid var(--v2-sand);padding-bottom:env(safe-area-inset-bottom)}
+  .v2-bottom-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:75;background:var(--v2-surface);border-top:1px solid var(--v2-sand);padding-bottom:env(safe-area-inset-bottom)}
   .v2-bottom-nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:64px;font-size:12px;line-height:1.2;text-decoration:none;color:var(--v2-text)}
   .v2-bottom-nav a.is-current{color:var(--v2-indigo);font-weight:600}
   .v2-bottom-nav span{font-size:12px;color:var(--v2-muted)}
@@ -299,7 +299,7 @@ input::placeholder{color:var(--v2-muted);opacity:1}
 function nav(current: string): string {
   return V2_NAV.map(
     (item) =>
-      `<a href="${item.href}"${item.key === current ? ' class="is-current" aria-current="page"' : ''}>${icon(item.icon, 'ic--sm')}${item.label}</a>`,
+      `<a href="${item.href}"${item.key === current ? ' class="is-current" aria-current="page"' : ''}>${item.label}</a>`,
   ).join('');
 }
 
@@ -371,7 +371,8 @@ function bottomNav(current: string): string {
   return `<nav class="v2-bottom-nav" aria-label="モバイルナビゲーション">
     <a href="/shikaku/"${current === 'shikaku' ? ' class="is-current"' : ''}>${icon('search', 'ic--sm')}探す</a>
     <a href="/schedule/"${current === 'schedule' ? ' class="is-current"' : ''}>${icon('examDate', 'ic--sm')}日程</a>
-    <a href="/compare/"${current === 'compare' ? ' class="is-current"' : ''}>${icon('passRate', 'ic--sm')}比較</a>
+    <a href="/compare/"${current === 'compare' ? ' class="is-current"' : ''}>${icon('changed', 'ic--sm')}比較</a>
+    <a href="/pass-rate/"${current === 'pass-rate' ? ' class="is-current"' : ''}>${icon('passRate', 'ic--sm')}データ</a>
     <a href="/updates/"${current === 'updates' ? ' class="is-current"' : ''}>${icon('refresh', 'ic--sm')}更新</a>
   </nav>`;
 }

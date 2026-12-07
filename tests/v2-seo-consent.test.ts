@@ -198,11 +198,12 @@ describe('V2 SEO tags + JSON-LD (T06)', () => {
 });
 
 describe('V2 mobile bottom navigation (T09)', () => {
-  it('uses 探す / 日程 / 比較 / 更新 and keeps the menu in the header', () => {
+  it('uses 探す / 日程 / 比較 / データ / 更新 and keeps the menu in the header', () => {
     const html = renderV2SchedulePage([]);
     expect(html).toContain('>探す</a>');
     expect(html).toContain('>日程</a>');
     expect(html).toContain('>比較</a>');
+    expect(html).toContain('>データ</a>');
     expect(html).toContain('>更新</a>');
     expect(html).not.toContain('v2MenuBottom');
     expect(html).toContain('id="v2MenuOpen"');
@@ -213,7 +214,7 @@ describe('V2 mobile bottom navigation (T09)', () => {
     expect(html).toContain('body.v2-consent{padding-bottom:64px}');
     expect(html).toContain('.v2-cookie{bottom:64px}');
     expect(html).toContain(
-      'grid-template-columns:repeat(4,1fr);position:fixed',
+      'grid-template-columns:repeat(5,1fr);position:fixed',
     );
   });
 });
