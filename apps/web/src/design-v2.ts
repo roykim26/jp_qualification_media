@@ -379,10 +379,16 @@ function bottomNav(current: string): string {
 
 export type V2Breadcrumb = { name: string; path?: string };
 
+export type V2FaqItem = {
+  question: string;
+  answer: string;
+};
+
 export type V2StructuredData = {
   type: 'website' | 'webpage' | 'article';
   breadcrumbs?: readonly V2Breadcrumb[];
   articleSection?: string;
+  faq?: readonly V2FaqItem[];
 };
 
 export type V2DocumentOptions = {
@@ -443,6 +449,20 @@ function structuredDataScript(options: V2DocumentOptions): string {
           ...(item.path ? { item: absoluteUrl(item.path) } : {}),
         }),
       ),
+    });
+  }
+  if (options.structuredData.faq?.length) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      mainEntity: options.structuredData.faq.map((item) => ({
+        '@type': 'Question',
+        name: item.question,
+        acceptedAnswer: {
+          '@type': 'Answer',
+          text: item.answer,
+        },
+      })),
     });
   }
   const json = JSON.stringify({

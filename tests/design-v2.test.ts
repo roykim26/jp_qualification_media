@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   editorialAboutPage,
+  editorialComparisonPage,
+  editorialComparisonSlugs,
   editorialGuideEntries,
 } from '../apps/web/src/editorial.js';
 import { v2PageEnabled } from '../apps/web/src/design-v2.js';
@@ -71,6 +73,32 @@ describe('V2 static-page renderer', () => {
       editorialGuideEntries().length,
     );
     expect(html).toContain('資格試験ガイド');
+  });
+
+  it('adds how-to-use and FAQ sections inside the existing guide URL', () => {
+    const html = renderV2GuideIndex(
+      editorialGuideEntries(),
+      'https://shikakucheck.com/guide/',
+    );
+    expect(html).toContain('サイトの使い方');
+    expect(html).toContain('よくある質問');
+    expect(html).toContain('href="/shikaku/"');
+    expect(html).toContain('href="/schedule/"');
+    expect(html).toContain('href="/pass-rate/"');
+    expect(html).toContain('href="/about/sources/"');
+    expect(html).toContain('href="/updates/"');
+  });
+
+  it('publishes six comparison guides with unique titles', () => {
+    expect(editorialComparisonSlugs).toHaveLength(6);
+    const titles = editorialComparisonSlugs.map(
+      (slug) => editorialComparisonPage(slug)!.title,
+    );
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(titles).toContain('宅建と賃貸不動産経営管理士の違い');
+    expect(titles).toContain(
+      'ITパスポートと情報セキュリティマネジメントの違い',
+    );
   });
 
   it('links to the real legal and contact routes', () => {
@@ -241,6 +269,67 @@ describe('V2 full-site renderers', () => {
       'annual',
     );
     expect(html).not.toContain('class="v2-answer"');
+  });
+
+  it('adds an answer block and fact-backed FAQs to other qualification pages', () => {
+    const html = renderV2QualificationPage(view, 'overview');
+    expect(html).toContain(
+      '<title>宅地建物取引士の試験日・申込締切・受験料【2026年度】｜シカクチェック</title>',
+    );
+    const answer = html.match(
+      /<section class="v2-answer"[\s\S]*?<\/section>/,
+    )?.[0];
+    expect(answer).toContain('2026年10月18日(日)');
+    expect(answer).toContain('2026年7月31日(金)');
+    expect(answer).toContain('8,200円');
+    expect(html).toContain('class="v2-faq"');
+    expect(html).toContain('宅地建物取引士の試験日はいつですか？');
+    expect(html).toContain('宅地建物取引士の申込締切はいつですか？');
+    expect(html).toContain('宅地建物取引士の受験料はいくらですか？');
+    expect(html).toContain('宅地建物取引士の合格率はどのくらいですか？');
+    expect(html).toContain('"@type":"FAQPage"');
+    expect(html).toContain('"@type":"Question"');
+  });
+
+  it('adds a year-scoped answer block on annual pages', () => {
+    const html = renderV2QualificationPage(view, 'annual');
+    expect(html).toContain('class="v2-answer v2-answer--year"');
+    expect(html).not.toContain('class="v2-answer"');
+    expect(html).toContain('2026年度の宅地建物取引士');
+  });
+
+  it('fills FAQs from scoped deadline and exam-content facts', () => {
+    const scoped = {
+      ...view,
+      qualification: {
+        ...item,
+        slug: 'it-passport',
+        officialNameJa: 'ITパスポート',
+      },
+      facts: [
+        fact('application_deadline_online', '2026年8月31日'),
+        fact('fee', '7,500円'),
+        fact('eligibility', 'どなたでも受験できます。'),
+        fact('exam_method', 'CBT方式'),
+        fact('exam_time', '120分'),
+      ],
+    } as unknown as PublicQualificationView;
+    const html = renderV2QualificationPage(scoped, 'overview');
+    expect(html).toContain('ITパスポートの申込締切はいつですか？');
+    expect(html).toContain('ITパスポートの試験方式は？');
+    expect(html).toContain('ITパスポートの試験時間は？');
+    expect(html).toContain('"@type":"FAQPage"');
+  });
+
+  it('skips the answer and FAQ blocks when no approved facts exist', () => {
+    const bare = {
+      ...view,
+      facts: [],
+    } as PublicQualificationView;
+    const html = renderV2QualificationPage(bare, 'overview');
+    expect(html).not.toContain('class="v2-faq"');
+    expect(html).not.toContain('class="v2-answer"');
+    expect(html).not.toContain('"@type":"FAQPage"');
   });
 
   it('keeps long exam schedules to one date per summary row', () => {

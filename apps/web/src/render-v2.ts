@@ -45,10 +45,20 @@ const guideCss = `
 .v2-guide-card .v2-btn{align-self:flex-start;margin-top:auto}
 .v2-chips{display:flex;flex-wrap:wrap;gap:8px}
 .v2-chips a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--v2-sand);background:var(--v2-surface);text-decoration:none;font-size:13px;color:var(--v2-text)}
+.v2-use-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.v2-use-list li{border:1px solid var(--v2-rule);background:var(--v2-surface);padding:16px}
+.v2-use-list b{display:block;font-family:var(--v2-serif);font-size:16px;color:var(--v2-ink);margin-bottom:6px}
+.v2-use-list p{margin:0 0 10px;font-size:13px;line-height:1.8}
+.v2-use-list a{font-size:13px}
+.v2-guide-faq{margin:0;border-top:1px solid var(--v2-ink)}
+.v2-guide-faq div{border-bottom:1px solid var(--v2-rule);padding:12px 0}
+.v2-guide-faq dt{font-family:var(--v2-serif);font-size:15px;line-height:1.7;color:var(--v2-ink);margin:0 0 4px}
+.v2-guide-faq dd{margin:0;font-size:13px;line-height:1.85;color:var(--v2-text)}
 @media (max-width:767px){
   .v2-guide-grid{grid-template-columns:1fr;gap:14px}
   .v2-guide-card{padding:16px}
   .v2-guide-card h2{font-size:18px}
+  .v2-use-list{grid-template-columns:1fr;gap:12px}
 }
 `;
 
@@ -341,6 +351,8 @@ export function renderV2GuideIndex(
   <div class="v2-band"><div class="v2-container v2-band-inner"><div class="v2-band-item"><span class="n">01</span><b>年度をそろえる</b><p>前年度の値を今年度に流用しない。</p></div><div class="v2-band-item"><span class="n">02</span><b>出典をたどる</b><p>公式ページのURLと確認日を残す。</p></div><div class="v2-band-item"><span class="n">03</span><b>更新日を見る</b><p>いつ時点の情報かを先に確認する。</p></div></div></div>
   <div class="v2-container">
     <section class="v2-section"><div class="v2-section-head"><h2>確認のための基礎知識</h2><span class="count">${entries.length}本</span></div><div class="v2-guide-grid">${cards}</div></section>
+    <section class="v2-section" id="how-to-use"><div class="v2-section-head"><h2>サイトの使い方</h2></div><ol class="v2-use-list"><li><b>資格を探す</b><p>資格名や分野から一覧を絞り込み、試験日・申込締切・受験料を確認します。</p><a href="/shikaku/">資格一覧を見る →</a></li><li><b>公式情報を確かめる</b><p>各ページの出典リンクと確認日を見て、申込み前に実施機関の公式案内を確認します。</p><a href="/about/sources/">情報源について →</a></li><li><b>比較して計画する</b><p>複数の資格を並べたり、合格率データや更新履歴から学習計画を立てます。</p><a href="/compare/">資格を比較する →</a></li></ol></section>
+    <section class="v2-section" id="faq"><div class="v2-section-head"><h2>よくある質問</h2></div><dl class="v2-guide-faq"><div><dt>掲載されている情報は公式ですか？</dt><dd>本サイトは非公式の参考情報サイトです。掲載内容は各試験実施機関の公式発表を出典として整理しています。<a href="/about/sources/">情報源について</a>をご覧ください。</dd></div><div><dt>情報はいつ更新されますか？</dt><dd>公式発表を確認できた時点で更新します。更新内容は<a href="/updates/">更新情報</a>に記録しています。</dd></div><div><dt>合格率が表示されない資格があるのはなぜですか？</dt><dd>公式の統計が未公表・未確認の場合、推測値は表示しません。公開できた統計のみ<a href="/pass-rate/">合格率データ</a>に掲載しています。</dd></div><div><dt>申込締切や試験日はどこで確認できますか？</dt><dd>各資格ページの「申込み・受験資格」と「年度日程」、または<a href="/schedule/">試験日程一覧</a>で確認できます。</dd></div><div><dt>資格を並べて比較できますか？</dt><dd><a href="/compare/">資格比較</a>で、公式情報をもとに複数の資格を並べて確認できます。</dd></div></dl></section>
     <section class="v2-section"><div class="v2-section-head"><h2>関連する資格</h2><a href="/shikaku/">資格一覧（22資格）→</a></div><div class="v2-chips">${quals}</div></section>
     <section class="v2-section"><div class="v2-section-head"><h2>関連ページ</h2></div><div class="v2-chips"><a href="/compare/">資格比較</a><a href="/pass-rate/">合格率データ</a><a href="/schedule/">試験日程</a><a href="/updates/">更新情報</a></div></section>
   </div>`;
@@ -2140,6 +2152,15 @@ const detailCss = `
 .v2-answer-note{display:block;font-family:var(--v2-sans);font-size:12px;line-height:1.6;color:var(--v2-muted);margin-top:2px}
 .v2-answer p{font-size:12px;line-height:1.8;color:var(--v2-muted);margin:10px 0 0}
 .v2-answer a{color:var(--v2-indigo)}
+.v2-answer .v2-answer-lead{font-family:var(--v2-serif);font-size:15px;line-height:1.85;color:var(--v2-ink);margin:0 0 10px}
+.v2-answer--year{margin-top:0}
+.v2-faq{border-top:1px solid var(--v2-ink);margin:32px 0 0;padding-top:20px}
+.v2-faq h2{font-family:var(--v2-serif);font-size:21px;margin:0 0 10px;color:var(--v2-ink)}
+.v2-faq dl{margin:0}
+.v2-faq div{padding:12px 0;border-bottom:1px solid var(--v2-rule)}
+.v2-faq dt{font-family:var(--v2-serif);font-size:15px;line-height:1.7;color:var(--v2-ink);margin:0 0 4px}
+.v2-faq dd{margin:0;font-size:13px;line-height:1.85;color:var(--v2-text)}
+.v2-faq dd a{margin-left:6px;white-space:nowrap}
 .v2-summary{border:1px solid var(--v2-ink);background:var(--v2-surface);align-self:start}
 .v2-summary h2{font-family:var(--v2-serif);font-size:13px;margin:0;padding:9px 12px;border-bottom:1px solid var(--v2-rule);background:var(--v2-thead);color:var(--v2-muted);letter-spacing:.08em}
 .v2-summary dl{display:grid;grid-template-columns:1fr;margin:0}
@@ -2612,6 +2633,362 @@ function renderHoikushiOverviewAnswer(
   }。詳しい日程は<a href="/shikaku/${hrefSlug}/${activeYear}/">${activeYear}年度の日程</a>、申込方法・受験資格は<a href="/shikaku/${hrefSlug}/application/">申込み・条件</a>をご覧ください。</p></section>`;
 }
 
+type QualificationAnswerSummary = {
+  institution: string | null;
+  exam: ExamSummaryItem | null;
+  application: string | null;
+  applicationEnded: boolean;
+  fee: string | null;
+  feeNote: string | null;
+  passRate: string | null;
+  passYear: number | null;
+  verified: string | null;
+};
+
+type QualificationFaqEntry = {
+  question: string;
+  answerHtml: string;
+  answerText: string;
+};
+
+/**
+ * First-screen answer values for any qualification. Every entry comes from an
+ * approved public fact; missing values stay absent and are never guessed.
+ */
+function qualificationAnswerSummary(args: {
+  facts: readonly PublicFact[];
+  examItems: readonly ExamSummaryItem[];
+  fee: ReturnType<typeof summarizeQualificationFee>;
+  pass: PublicFact | null;
+  passRate: string | null;
+  verified: string | null;
+  today: string;
+}): QualificationAnswerSummary {
+  const open = latestFact(args.facts, (fact) =>
+    /^application_(open|start)/.test(fact.factKey),
+  );
+  const deadline = latestFact(
+    args.facts,
+    (fact) =>
+      /^application_deadline/.test(fact.factKey) &&
+      !fact.factKey.endsWith('_rule'),
+  );
+  const institution =
+    latestFact(args.facts, (fact) => Boolean(fact.institutionName))
+      ?.institutionName ?? null;
+  const openText = open ? factValue(open) : null;
+  const deadlineText = deadline ? factValue(deadline) : null;
+  return {
+    institution,
+    exam: args.examItems[0] ?? null,
+    application:
+      openText && deadlineText
+        ? `${openText}〜${deadlineText}`
+        : (openText ?? deadlineText),
+    applicationEnded: deadline
+      ? factScheduleEnded(deadline, args.today)
+      : false,
+    fee: args.fee?.display ?? null,
+    feeNote: args.fee?.hasScope ? '対象の級・方式により異なる' : null,
+    passRate: args.passRate,
+    passYear: args.pass?.examYear ?? null,
+    verified: args.verified,
+  };
+}
+
+function renderQualificationAnswerBlock(
+  name: string,
+  year: number,
+  summary: QualificationAnswerSummary,
+  slug: string,
+  section: 'overview' | 'annual',
+): string {
+  const rows: { label: string; value: string; note: string | null }[] = [];
+  if (summary.institution)
+    rows.push({ label: '実施機関', value: summary.institution, note: null });
+  if (summary.exam)
+    rows.push({
+      label: summary.exam.label,
+      value: summary.exam.value,
+      note: summary.exam.note,
+    });
+  if (summary.application)
+    rows.push({
+      label: '申し込み',
+      value: summary.application,
+      note: `${year}年度${summary.applicationEnded ? '・受付終了' : ''}`,
+    });
+  if (summary.fee)
+    rows.push({ label: '受験料', value: summary.fee, note: summary.feeNote });
+  if (summary.passRate)
+    rows.push({
+      label: '合格率',
+      value: summary.passRate,
+      note: summary.passYear ? `${summary.passYear}年度` : null,
+    });
+  if (!rows.length) return '';
+
+  const lead = [
+    summary.institution
+      ? `${year}年度の${name}は${summary.institution}が実施します。`
+      : `${year}年度の${name}について、公式情報を整理しています。`,
+    summary.exam ? `${summary.exam.label}は${summary.exam.value}。` : '',
+    summary.application ? `申し込みは${summary.application}。` : '',
+    summary.fee ? `受験料は${summary.fee}。` : '',
+  ].join('');
+  const hrefSlug = encodeURIComponent(slug);
+  const detailHref =
+    section === 'overview'
+      ? `/shikaku/${hrefSlug}/${year}/`
+      : `/shikaku/${hrefSlug}/application/`;
+  const detailLabel =
+    section === 'overview' ? `${year}年度の日程` : '申込み・条件';
+  const className =
+    section === 'annual' ? 'v2-answer v2-answer--year' : 'v2-answer';
+  return `<section class="${className}" aria-labelledby="v2-answer-title"><h2 id="v2-answer-title">${escapeHtml(name)}の試験概要</h2><p class="v2-answer-lead">${escapeHtml(lead)}</p><dl>${rows
+    .map(
+      (row) =>
+        `<div><dt>${escapeHtml(row.label)}</dt><dd>${escapeHtml(row.value)}${
+          row.note
+            ? `<span class="v2-answer-note">${escapeHtml(row.note)}</span>`
+            : ''
+        }</dd></div>`,
+    )
+    .join('')}</dl><p>${
+    summary.verified
+      ? `${escapeHtml(summary.verified)} 時点の公式情報`
+      : '公式情報を確認中です'
+  }。詳しくは<a href="${detailHref}">${detailLabel}</a>をご覧ください。</p></section>`;
+}
+
+function qualificationFaqSource(
+  fact: PublicFact | null,
+  fallbackPath: string,
+): { html: string; text: string } {
+  if (fact?.sourceUrl) {
+    return {
+      html: `<a href="${escapeHtml(fact.sourceUrl)}" target="_blank" rel="noopener noreferrer">公式情報</a>`,
+      text: `出典：${fact.sourceUrl}`,
+    };
+  }
+  return {
+    html: `<a href="${escapeHtml(fallbackPath)}">詳細ページ</a>`,
+    text: `出典：${siteAbsolute(fallbackPath)}`,
+  };
+}
+
+/**
+ * 3–5 questions answered only from approved facts. A question with no approved
+ * fact is omitted; when fewer than three facts exist the block is skipped
+ * rather than padded with guesses.
+ */
+function buildQualificationFaq(args: {
+  name: string;
+  year: number;
+  slug: string;
+  facts: readonly PublicFact[];
+  examItems: readonly ExamSummaryItem[];
+  deadline: PublicFact | null;
+  fee: ReturnType<typeof summarizeQualificationFee>;
+  pass: PublicFact | null;
+  passRate: string | null;
+  today: string;
+}): QualificationFaqEntry[] {
+  const hrefSlug = encodeURIComponent(args.slug);
+  const annualPath = `/shikaku/${hrefSlug}/${args.year}/`;
+  const applicationPath = `/shikaku/${hrefSlug}/application/`;
+  const passPath = `/shikaku/${hrefSlug}/pass-rate/`;
+  const entries: QualificationFaqEntry[] = [];
+
+  const exam = args.examItems[0];
+  if (exam) {
+    const text = `${args.year}年度の${args.name}の${exam.label}は${exam.value}です（${exam.note}）。`;
+    const source = qualificationFaqSource(
+      latestFact(args.facts, (fact) => EXAM_FACT_KEY.test(fact.factKey)),
+      annualPath,
+    );
+    entries.push({
+      question: `${args.name}の試験日はいつですか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  if (args.deadline) {
+    const typedDeadlines = args.facts.filter(
+      (fact) =>
+        /^application_deadline/.test(fact.factKey) &&
+        !fact.factKey.endsWith('_rule'),
+    );
+    const ended = factScheduleEnded(args.deadline, args.today)
+      ? '（受付終了）'
+      : '';
+    const scopeNote =
+      typedDeadlines.length > 1 ? '（申込区分により異なる場合があります）' : '';
+    const text = `${args.year}年度の${args.name}の申込締切は${factValue(args.deadline)}です${scopeNote}${ended}。`;
+    const source = qualificationFaqSource(args.deadline, applicationPath);
+    entries.push({
+      question: `${args.name}の申込締切はいつですか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  if (args.fee) {
+    const scope = args.fee.hasScope ? '（対象の級・方式により異なります）' : '';
+    const text = `${args.year}年度の${args.name}の受験料は${args.fee.display}です${scope}。`;
+    const source = qualificationFaqSource(
+      latestFact(args.facts, (fact) => /^fee/.test(fact.factKey)),
+      applicationPath,
+    );
+    entries.push({
+      question: `${args.name}の受験料はいくらですか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  if (args.pass && args.passRate) {
+    const text = `${args.pass.examYear}年度の公式発表では、${args.name}の合格率は${args.passRate}です。`;
+    const source = qualificationFaqSource(args.pass, passPath);
+    entries.push({
+      question: `${args.name}の合格率はどのくらいですか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  const eligibility = latestFact(
+    args.facts,
+    (fact) => fact.factKey === 'eligibility',
+  );
+  if (eligibility) {
+    const text = `${args.name}の受験資格・受検資格は、${factValue(eligibility)}です。`;
+    const source = qualificationFaqSource(eligibility, applicationPath);
+    entries.push({
+      question: `${args.name}の受験資格はありますか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  const resultDate = latestFact(
+    args.facts,
+    (fact) => fact.factKey === 'result_date',
+  );
+  if (resultDate) {
+    const text = `${args.year}年度の${args.name}の合格発表は${factValue(resultDate)}です。`;
+    const source = qualificationFaqSource(resultDate, annualPath);
+    entries.push({
+      question: `${args.name}の合格発表はいつですか？`,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  const examContentPath = `/shikaku/${hrefSlug}/exam-content/`;
+  const contentQuestions: {
+    pattern: RegExp;
+    label: string;
+    question: string;
+  }[] = [
+    {
+      pattern: /^exam_method$/,
+      label: '試験方式',
+      question: `${args.name}の試験方式は？`,
+    },
+    {
+      pattern: /^exam_subjects$/,
+      label: '試験科目',
+      question: `${args.name}の試験科目は？`,
+    },
+    {
+      pattern: /^exam_time$/,
+      label: '試験時間',
+      question: `${args.name}の試験時間は？`,
+    },
+    {
+      pattern: /^passing_standard$/,
+      label: '合格基準',
+      question: `${args.name}の合格基準は？`,
+    },
+  ];
+  for (const content of contentQuestions) {
+    if (entries.length >= 5) break;
+    const fact = latestFact(args.facts, (item) =>
+      content.pattern.test(item.factKey),
+    );
+    if (!fact) continue;
+    const text = `${args.year}年度の${args.name}の${content.label}は${factValue(fact)}です。`;
+    const source = qualificationFaqSource(fact, examContentPath);
+    entries.push({
+      question: content.question,
+      answerHtml: `${escapeHtml(text)}${source.html}`,
+      answerText: `${text}${source.text}`,
+    });
+  }
+
+  return entries.slice(0, 5);
+}
+
+function renderQualificationFaq(
+  entries: readonly QualificationFaqEntry[],
+): string {
+  if (entries.length < 3) return '';
+  return `<section class="v2-faq" aria-labelledby="v2-faq-title"><h2 id="v2-faq-title">よくある質問</h2><dl>${entries
+    .map(
+      (entry) =>
+        `<div><dt>${escapeHtml(entry.question)}</dt><dd>${entry.answerHtml}</dd></div>`,
+    )
+    .join('')}</dl></section>`;
+}
+
+function qualificationPageCopy(args: {
+  name: string;
+  section: QualificationSection;
+  year: number;
+  summary: QualificationAnswerSummary;
+}): { title: string; description: string } {
+  const { name, section, year, summary } = args;
+  const suffix = '｜シカクチェック';
+  const detail = [
+    summary.exam ? `${summary.exam.label}は${summary.exam.value}。` : '',
+    summary.application ? `申し込みは${summary.application}。` : '',
+    summary.fee ? `受験料は${summary.fee}。` : '',
+  ].join('');
+  const base = `${year}年度の${name}の公式情報を、出典と確認日つきで整理しています。`;
+  if (section === 'overview') {
+    return {
+      title: `${name}の試験日・申込締切・受験料【${year}年度】${suffix}`,
+      description: `${base}${detail}未確認の項目は推測せず表示します。`,
+    };
+  }
+  if (section === 'annual') {
+    return {
+      title: `${name} ${year}年度の試験日程・申込期間${suffix}`,
+      description: `${year}年度の${name}の申込開始・締切・試験日・合格発表を公式情報から整理。${detail}未確認の項目は推測せず表示します。`,
+    };
+  }
+  if (section === 'application') {
+    return {
+      title: `${name}の申込方法・受験資格・受験料${suffix}`,
+      description: `${name}の申込期間・手続き・受験資格・受験料を公式情報から整理。${detail}対象の級・方式が複数ある場合は分けて表示します。`,
+    };
+  }
+  if (section === 'exam-content') {
+    return {
+      title: `${name}の試験科目・試験時間・合格基準${suffix}`,
+      description: `${name}の試験方式・科目・試験時間・合格基準を公式情報から整理。${detail}未確認の項目は推測せず表示します。`,
+    };
+  }
+  return {
+    title: `${name}の合格率${suffix}`,
+    description: summary.passRate
+      ? `${name}の合格率は${summary.passRate}（${summary.passYear}年度の公式発表）。年度・区分ごとの公式統計を出典つきで整理しています。`
+      : `${name}の合格率データを公式発表から整理しています。未確認の統計は推測せず、公開できた数値のみ掲載します。`,
+  };
+}
+
 export function renderV2QualificationPage(
   view: PublicQualificationView,
   section: QualificationSection,
@@ -2774,6 +3151,32 @@ export function renderV2QualificationPage(
     ? formatDateOnlyJa(officialVerifiedAt.slice(0, 10))
     : null;
 
+  const summaryFacts =
+    section === 'annual'
+      ? facts.filter((fact) => fact.examYear === activeYear)
+      : facts;
+  const summaryExamItems =
+    section === 'annual'
+      ? buildExamSummary(summaryFacts, events, today, slug)
+      : examSummary;
+  const summaryFee =
+    section === 'annual' ? summarizeQualificationFee(summaryFacts) : fee;
+  const summaryPass = latestFact(summaryFacts, (fact) =>
+    /^pass_rate/.test(fact.factKey),
+  );
+  const summaryPassRate = summaryPass
+    ? factValue(summaryPass).match(/\d+(?:\.\d+)?%/)
+    : null;
+  const summary = qualificationAnswerSummary({
+    facts: summaryFacts,
+    examItems: summaryExamItems,
+    fee: summaryFee,
+    pass: summaryPass,
+    passRate: summaryPassRate?.[0] ?? null,
+    verified,
+    today,
+  });
+
   const hoikushiSummary =
     qualification.slug === 'hoikushi' && section === 'overview'
       ? hoikushiOverviewSummary(facts, today)
@@ -2783,7 +3186,44 @@ export function renderV2QualificationPage(
     : null;
   const answerBlock = hoikushiSummary
     ? renderHoikushiOverviewAnswer(hoikushiSummary, activeYear, verified, slug)
-    : '';
+    : section === 'overview' || section === 'annual'
+      ? renderQualificationAnswerBlock(
+          qualification.officialNameJa,
+          activeYear,
+          summary,
+          slug,
+          section,
+        )
+      : '';
+  const faqEntries =
+    section === 'overview' || section === 'annual'
+      ? buildQualificationFaq({
+          name: qualification.officialNameJa,
+          year: activeYear,
+          slug,
+          facts: summaryFacts,
+          examItems: summaryExamItems,
+          deadline: latestFact(
+            summaryFacts,
+            (fact) =>
+              /^application_deadline/.test(fact.factKey) &&
+              !fact.factKey.endsWith('_rule'),
+          ),
+          fee: summaryFee,
+          pass: summaryPass,
+          passRate: summaryPassRate?.[0] ?? null,
+          today,
+        })
+      : [];
+  const faqBlock = renderQualificationFaq(faqEntries);
+  const pageCopy =
+    hoikushiCopy ??
+    qualificationPageCopy({
+      name: qualification.officialNameJa,
+      section,
+      year: activeYear,
+      summary,
+    });
 
   const annualYearLinkable =
     isAnnualYearIndexable(view, activeYear) &&
@@ -2815,7 +3255,7 @@ export function renderV2QualificationPage(
 </div></div>
 ${answerBlock}
 <nav class="v2-tabs" aria-label="ページ内">${tabs}</nav>
-<div class="v2-detail-body"><div class="v2-detail-main">${body}</div><div class="v2-detail-rail">
+<div class="v2-detail-body"><div class="v2-detail-main">${body}${faqBlock}</div><div class="v2-detail-rail">
   <section class="v2-summary"><h2>要点サマリー</h2><dl>
   ${examItems}
   <div><dt>申込締切</dt><dd>${escapeHtml(deadlineLabel)}</dd></div>
@@ -2837,12 +3277,8 @@ ${answerBlock}
         : `/shikaku/${encodeURIComponent(slug)}/${section}/`;
 
   return renderV2Document({
-    title:
-      hoikushiCopy?.title ??
-      `${qualification.officialNameJa}｜シカクチェック（非公式）`,
-    description:
-      hoikushiCopy?.description ??
-      `${qualification.officialNameJa}の試験日・申込締切・受験料・合格率を公式情報から整理。未確認の項目は推測せず表示します。`,
+    title: pageCopy.title,
+    description: pageCopy.description,
     canonical: path,
     current: 'shikaku',
     main,
@@ -2856,6 +3292,14 @@ ${answerBlock}
         { name: '資格を探す', path: '/shikaku/' },
         { name: qualification.officialNameJa },
       ],
+      ...(faqEntries.length >= 3
+        ? {
+            faq: faqEntries.map((entry) => ({
+              question: entry.question,
+              answer: entry.answerText,
+            })),
+          }
+        : {}),
     },
   });
 }
