@@ -74,14 +74,15 @@ describe('caddyfile blog vhost', () => {
   });
 
   it('still answers the search-engine verification files itself', () => {
-    // These four paths are answered inline by Caddy so they survive a web
-    // container restart.  They are the only routing that does not go through
-    // `reverse_proxy web:3000`.
+    // These verification/IndexNow key paths are answered inline by Caddy so
+    // they survive a web container restart.  They are the only routing that
+    // does not go through `reverse_proxy web:3000`.
     const main = siteBlock('shikakucheck.com');
     expect(main).toContain('handle /googlea01c41ed599c5311.html');
     expect(main).toContain('handle /BingSiteAuth.xml');
     expect(main).toContain('handle /dd3d6c883de8475fb7f2d7639208d313.txt');
     expect(main).toContain('handle /b416920e453b400196646cfea16e885b.txt');
+    expect(main).toContain('handle /f2d0da74c1014d40857f951ca84cecd3.txt');
     expect(main).toContain('reverse_proxy web:3000');
   });
 
