@@ -100,3 +100,37 @@ blog.waystoneai.online {
 
 	reverse_proxy blog:8080
 }
+
+# Directory site (waystoneai.online). The `waystone` container is NOT part of
+# deploy/docker-compose.prod.yml: it is an independent container (image
+# waystone:latest) that bind-mounts /opt/waystone/{site,data,.env} and joins the
+# deploy_default network, so Caddy resolves it as `waystone:3000`. A fresh
+# deployment must bring that container up separately or this vhost answers 502.
+# Until 2026-12-08 this block existed only as a hand-appended section of the live
+# file; a deploy that morning pulled the repository copy over it, leaving Caddy
+# without a site block for the SNI, and HTTPS failed with ERR_SSL_PROTOCOL_ERROR.
+www.waystoneai.online {
+	redir https://waystoneai.online{uri} permanent
+}
+
+waystoneai.online {
+	encode br zstd gzip
+
+	log {
+		output file /var/log/caddy/waystone-access.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	reverse_proxy waystone:3000
+}
