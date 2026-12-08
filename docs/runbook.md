@@ -904,6 +904,8 @@ docker compose -f deploy/docker-compose.prod.yml exec -T api node -e "fetch('htt
 
 判据＝六个路径全 200（ICS 为 `text/calendar`，`/sitemap.xml` 为 XML，其余 `text/html`）；robots 里 Sitemap 行是 `https://shikakucheck.com/sitemap.xml`；sitemap 含簿記 pass-rate 页、`?year=` 计数为 **0**；年份筛选页 noindex 计数为 **1**。再抽一眼内容：首页含「資格試験の日程・受験料を」（H1）与「本サイトは個人が運営する非公式の参考情報サイト」、`/shikaku/bookkeeping/` 含「日商簿記」。**不要再用「資格試験の公式情報」当判据**：2026-11-24 复核时首页已无该短语（它只剩在 `/guide/*` 三处正文里，见 `docs/compliance-audit-2026-11-13.md` 的 H1 遗留项）。
 
+全入口检查（2026-12-08 起固化进发布脚本）：`sh scripts/public-entry-smoke.sh` 覆盖 shikakucheck.com、blog／waystoneai／game.waystoneai.online 与 www 跳转，最后一行必须是 `public entry smoke passed`。单个 vhost 丢 site block 时上面的主站验收仍全绿，只有这条能发现。
+
 #### 发布后提交 IndexNow（P0-2，只读＋一次外部提交）
 
 `sitemap.xml` 的资格页现在带 `<lastmod>`，值取该页所渲染事实中最新的一条批准／官方确认日期（JST `YYYY-MM-DD`）；首页、目录、日程、指南等静态页没有可追溯的来源，**有意不写 `lastmod`**，不要用构建时间补。新页面若需要更新信号，先让事实可追溯，而不是改这个逻辑。
@@ -935,10 +937,28 @@ cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T web nod
 ### 更新发布
 
 ```bash
-cd /opt/jpqm && git pull && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f deploy/docker-compose.prod.yml up -d --build
+cd /opt/jpqm && sh scripts/deploy-prod.sh
 ```
 
-有新迁移时随后补跑第 5 步的 migrate 与 provision（新表由默认权限获得 `SELECT`，provision 重新对齐授权）。判据＝`docker compose ... ps` 全 running 且第 7 步验收复跑通过。动了 Dockerfile、`.dockerignore`、compose 或依赖版本的发布，先在本机或 CI 跑 `pnpm smoke:docker` 绿了再 merge。
+脚本按顺序执行，任一步失败即刻非零退出（不自动回滚）：
+
+1. 拒绝脏工作区（`git status --porcelain --untracked-files=no` 必须为空）——线上直接改过的 Caddyfile 或代码先回仓库
+2. `git pull --ff-only`
+3. `caddy validate`：配置无效时在动任何容器之前中止
+4. `BUILD_SHA=$(git rev-parse HEAD) docker compose ... up -d --build`
+5. 轮询 db／api／web／admin 的 healthcheck（默认最多 180s，`HEALTH_TIMEOUT` 可覆盖）
+6. `caddy reload`：Caddyfile 是目录挂载，compose 不会因改文件而重启 caddy，必须显式 reload（2026-12-08 事故的直接原因之一）
+7. `sh scripts/public-entry-smoke.sh`：5 个公开 vhost 的 TLS 与响应码。某个 site block 丢失时 Caddy 对该 SNI 直接回 TLS internal error，浏览器是 `ERR_SSL_PROTOCOL_ERROR`，Cloudflare 后面是 525
+8. 校验 `https://shikakucheck.com/version` 的 `buildSha` 等于 HEAD，防止镜像没换成功
+
+脚本不可用时的等价手工命令：
+
+```bash
+cd /opt/jpqm && git pull && BUILD_SHA="$(git rev-parse HEAD)" docker compose -f deploy/docker-compose.prod.yml up -d --build
+cd /opt/jpqm && sh scripts/public-entry-smoke.sh
+```
+
+有新迁移时随后补跑第 5 步的 migrate 与 provision（新表由默认权限获得 `SELECT`，provision 重新对齐授权）。判据＝脚本最后打印 `发布完成：<sha>`，并照常填写下方发布记录。动了 Dockerfile、`.dockerignore`、compose 或依赖版本的发布，先在本机或 CI 跑 `pnpm smoke:docker` 绿了再 merge。
 
 ### 发布记录（生产可追溯，T04）
 
