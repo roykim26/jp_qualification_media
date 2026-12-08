@@ -134,3 +134,33 @@ waystoneai.online {
 
 	reverse_proxy waystone:3000
 }
+
+# Game host (game.waystoneai.online). The `bq-or-bust` container is NOT part of
+# deploy/docker-compose.prod.yml: it is an independent container joined to the
+# deploy_default network, so Caddy resolves it as `bq-or-bust:3000`. Like the
+# directory vhost above, this block used to live only on the VPS and was lost
+# when a deploy replaced the file with the repository copy.
+game.waystoneai.online {
+	encode br zstd gzip
+
+	log {
+		output file /var/log/caddy/game-access.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	reverse_proxy bq-or-bust:3000
+}
