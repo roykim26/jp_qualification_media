@@ -671,7 +671,14 @@ crontab -l | grep -v readiness-cron | crontab -
    cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T api \
    node scripts/check-readiness.mjs --public-url=https://shikakucheck.com/ --json
    要求 status=ready，public.state=ok；失败时记录 status/reason/code。
-5. 不把 /ready 接进 compose healthcheck，也不替换现有 /health；依赖链保持 db -> api(/health) -> web -> caddy。
+5. 全部公开 vhost 的 TLS 与响应码（第 4 步只看主站，单个 vhost 丢配置时它仍是 ready）：
+   cd /opt/jpqm && sh scripts/public-entry-smoke.sh
+   覆盖 shikakucheck.com、blog.waystoneai.online、waystoneai.online、
+   game.waystoneai.online 以及 www 跳转。
+   site block 缺失时 Caddy 对该 SNI 直接回 TLS internal error，curl 退出码 35，
+   用户侧就是 ERR_SSL_PROTOCOL_ERROR（2026-12-08 waystoneai 与 game 同时故障）。
+   要求最后一行输出 public entry smoke passed。
+6. 不把 /ready 接进 compose healthcheck，也不替换现有 /health；依赖链保持 db -> api(/health) -> web -> caddy。
 
 ## 飞书通知
 
