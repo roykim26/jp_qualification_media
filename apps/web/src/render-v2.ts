@@ -3018,6 +3018,20 @@ function qualificationPageCopy(args: {
   };
 }
 
+/**
+ * GSC 2026-12-09: `/shikaku/hoikushi/pass-rate/` was a ~500-character page in
+ * "crawled - currently not indexed", because it carried nothing but the
+ * "not published yet" line. This block states the publication policy and routes
+ * the reader to the official source, the methodology guide and the pages that
+ * do carry data. It deliberately adds no facts of its own.
+ */
+function renderPassRatePending(officialUrl: string | undefined): string {
+  const official = officialUrl
+    ? `<a href="${hrefAttr(officialUrl)}" target="_blank" rel="noopener noreferrer">実施機関の公式サイトで合格発表を確認する</a>`
+    : '';
+  return `<section class="v2-fact-group"><h2>合格率が「未確認」の理由</h2><p class="desc">この資格の合格率は、実施機関の公式発表で確認できた数値だけを掲載しています。確認できていない年度・区分は、推測値で埋めずに「未確認」と表示します。</p><div class="v2-chips">${official}<a href="/guide/how-to-read-pass-rates/">合格率の読み方</a><a href="/pass-rate/">公開済みの合格率データ</a><a href="/updates/">更新情報</a></div><p class="desc">公式に合格率が公表された時点で、このページと更新情報に反映します。</p></section>`;
+}
+
 export function renderV2QualificationPage(
   view: PublicQualificationView,
   section: QualificationSection,
@@ -3074,7 +3088,7 @@ export function renderV2QualificationPage(
               `<tr><td>${escapeHtml(row.dimension || '—')}</td><td>${row.year}</td><td>${escapeHtml(row.examinees ?? '未確認')}</td><td>${escapeHtml(row.passed ?? '未確認')}</td><td class="val"><b>${escapeHtml(row.passRate ?? '未確認')}</b></td></tr>`,
           )
           .join('')}</tbody></table></section>`
-      : `<p class="v2-detail-empty">合格率データはまだ公開されていません（${escapeHtml(emptyReason('pass-rate', '公式情報を収集中'))}）。</p>`;
+      : `<p class="v2-detail-empty">合格率データはまだ公開されていません（${escapeHtml(emptyReason('pass-rate', '公式情報を収集中'))}）。</p>${renderPassRatePending(officialUrl)}`;
   } else if (section === 'annual') {
     const annual = facts.filter(
       (fact) =>
