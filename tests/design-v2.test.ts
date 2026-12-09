@@ -506,6 +506,20 @@ describe('V2 index parity with ADR 0002', () => {
     expect(renderV2SchedulePage([])).not.toContain('noindex');
   });
 
+  it('links every static comparison guide from the compare hub', () => {
+    const html = renderV2ComparePage(
+      {
+        qualifications: [],
+        rows: [],
+      } as unknown as PublicQualificationComparison,
+      [qualification] as unknown as Qualification[],
+    );
+    expect(editorialComparisonSlugs.length).toBeGreaterThan(0);
+    for (const slug of editorialComparisonSlugs) {
+      expect(html).toContain(`href="/compare/${slug}/"`);
+    }
+  });
+
   it('marks empty sections and scoped pass-rate variants noindex', () => {
     expect(renderV2QualificationPage(view, 'overview')).not.toContain(
       'noindex',
