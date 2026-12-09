@@ -86,7 +86,7 @@
 - **决策**：`/updates/{id}/` 一律不可索引，并从 sitemap 移除；`/updates/` 列表页、RSS、单条变更路由本身都保留，站内仍可从列表点进详情。
 - **依据**：单条变更记录由事实审核流水线自动生成，URL 是哈希式 ID，不含独立搜索意图；同模板、同字段、仅数值不同的页面属于 §1 第 1 条的「薄页」。
 - **实现约束**：`apps/web/src/update-entry-page.ts` 的 V2 与 legacy 两条渲染路径都输出 `noindex`；`apps/web/src/server.ts` 的 sitemap 不再调用 `readAllUpdateIds()`。`scripts/verify-lib.mjs` 的 `evaluateSitemapRoutes` 新增「sitemap 不得出现 `/updates/{id}/`」断言，`tests/web-routes.test.ts` 断言详情页 noindex 且不在 sitemap。
-- **不做**：不删路由、不改 `/updates/` 的索引状态、不对 `/ics/` 或 `.ics` 做 robots 屏蔽（另案处理）。
+- **不做**：不删路由、不改 `/updates/` 的索引状态、不对 `/ics/` 或 `.ics` 做 robots 屏蔽（另案处理，见 §9）。
 
 ## 8. 2026-12-09 修复：V2 渲染器恢复 §2 的 noindex 判据
 
@@ -95,3 +95,11 @@
 - **实现**：`apps/web/src/server.ts` 把参数变体标记传给渲染器；`apps/web/src/render-v2.ts` 内部按与 legacy 相同的判据（`qualificationSectionHasContent`、`isAnnualYearIndexable`）计算 noindex。
 - **已知差异**：V2 的 `<meta name="robots">` 目前输出 `noindex,nofollow`（`renderV2Document`），legacy 为 `noindex,follow`。索引结果一致，follow 语义差异单独处理，本次不扩大改动面。
 - **验证**：`tests/design-v2.test.ts` 的 parity 用例覆盖各判据；`tests/web-server.test.ts` 在 `UI_V2_PAGE=all` 下走真实路由断言参数页与旧年度页 noindex、干净 URL 不 noindex。
+
+## 9. 2026-12-09 修复：下载类资产与薄页跟随处理
+
+GSC 2026-12-09 导出共 62 条未收录，除 §7/§8 已处理的变更记录与参数页外，还剩三类：
+
+- **日历下载（6 条 `/ics/*.ics`）**：`apps/web/src/server.ts` 的 `proxyIcs` 在成功响应上加 `X-Robots-Tag: noindex`，与 `Cache-Control` 并列；同一函数代理的 `/data/apply-deadline.csv` 同样带该头。**不**在 `robots.txt` 里 `Disallow: /ics/`：屏蔽后爬虫看不到 noindex，已抓取的副本反而可能长期留着。测试：`tests/web-routes.test.ts` 断言 ICS 与 CSV 响应头。
+- **两个静态比较指南**：`/compare/takken-vs-gyoseishoshi/`、`/compare/it-passport-vs-fundamental-it-engineer/` 在 sitemap 中，但 V2 `/compare/` 此前只链动态 `?qualifications=` 预置，文章站内入链为 0。现由 `renderV2ComparePage` 输出「比較ガイド」区块链接全部静态比较指南，测试断言每个 `editorialComparisonSlugs` 都在页面中。
+- **`/shikaku/hoikushi/pass-rate/` 薄页**：无已批准合格率事实时，页面只有一句「まだ公開されていません」。`renderV2QualificationPage` 现补充「合格率が「未確認」の理由」说明（发布口径、官方源链接、合格率读法指南、合格率总览与更新信息）。**不新增任何数值或事实**；`/shikaku/business-law-kentei/pass-rate/?year=2026` 由 §8 判据改为 noindex，不再作为收录目标；`/shikaku/doboku-2/application/` 已有 5 条已批准事实，不编造补充。
