@@ -1,6 +1,11 @@
 import { escapeHtml } from '../../../packages/ui/src/index.js';
 import { icon, illust, type IconName, type IllustName } from './assets-v3.js';
-import { editorialGuidePage, type EditorialPage } from './editorial.js';
+import {
+  editorialComparisonPage,
+  editorialComparisonSlugs,
+  editorialGuidePage,
+  type EditorialPage,
+} from './editorial.js';
 import { formatFactDisplayValue, formatUpdateDisplayValue } from './format.js';
 import { formatDateOnlyJa, formatSiteDay } from './time.js';
 import { launchQualifications } from '../../../packages/schema/src/qualifications.js';
@@ -1967,9 +1972,21 @@ export function renderV2ComparePage(
     ? `<div class="v2-compare-share"><label class="v2-sr" for="v2-compare-url">この比較のURL</label><input id="v2-compare-url" type="text" readonly value="${escapeHtml(shareUrl)}"><button class="v2-btn v2-btn--ghost" type="button" data-compare-copy>URLをコピー</button><span class="v2-compare-copied" data-compare-copied hidden>コピーしました</span></div>`
     : '';
 
+  // GSC 2026-12-09: the static comparison guides were listed in sitemap.xml but
+  // had no inbound link anywhere except themselves, so they stayed "discovered,
+  // not indexed". The compare hub is their natural parent page; link them here.
+  const guideLinks = editorialComparisonSlugs
+    .map((slug) => {
+      const guide = editorialComparisonPage(slug);
+      return guide
+        ? `<a href="/compare/${hrefAttr(slug)}/">${escapeHtml(guide.title)}</a>`
+        : '';
+    })
+    .join('');
+
   const main = `<div class="v2-container"><nav class="v2-breadcrumb" aria-label="パンくず"><a href="/">ホーム</a><span>›</span><span>資格比較</span></nav><section class="v2-intro"><p class="v2-eyebrow">公式情報で横断比較</p><h1>資格を比較</h1><p class="v2-lead">2〜3件の資格を選ぶと、次回日程・申込締切・受験料・合格率を同じ条件で並べます。未確認の項目は推測せず、そのまま「未確認」と表示します。比較できるのは最大3件です。</p><div class="v2-meta"><span>${allQualifications.length}資格</span><span>最大3件まで比較</span><span>${formatDateOnlyJa(jstToday())}時点</span></div></section>
 <section class="v2-section"><div class="v2-compare-box"><div class="v2-compare-head"><h2>比較する資格を選ぶ</h2><span>チェックした順に表示。3件まで。</span></div><div class="v2-compare-quick"><a href="/compare/?qualifications=takken,gyoseishoshi">宅建 × 行政書士</a><a href="/compare/?qualifications=fundamental-it-engineer,it-passport">基本情報 × ITパスポート</a><a href="/compare/?qualifications=kaigo-fukushishi,hoikushi">介護福祉士 × 保育士</a></div><label class="v2-compare-search">${icon('search', 'ic--sm')}<span class="v2-sr">資格名で検索</span><input type="search" data-compare-search placeholder="資格名・略称で検索（例：宅建、FP、簿記）"></label><div class="v2-compare-chips" data-compare-chips>${chips}</div><form method="get" action="/compare/" data-compare-form><div class="v2-compare-list" data-compare-list>${choices}</div><div class="v2-compare-tray"><span class="state"><b data-compare-count>${selectedCount}</b>件を選択中　<span data-compare-hint>${selectedCount >= 2 ? '比較できます' : 'あと' + Math.max(0, 2 - selectedCount) + '件'}</span></span><div class="actions"><button class="v2-btn v2-btn--ghost" type="button" data-compare-clear>クリア</button><button class="v2-btn" type="submit" data-compare-submit${selectedCount >= 2 ? '' : ' disabled'}>比較表を見る</button></div></div></form>${shareBlock}</div></section>
-<section class="v2-section"><div class="v2-section-head"><div><p class="v2-eyebrow">COMPARE</p><h2>比較表</h2></div><span class="v2-sched-count">${selectedCount}件</span></div>${table}</div></section></div>`;
+<section class="v2-section"><div class="v2-section-head"><div><p class="v2-eyebrow">COMPARE</p><h2>比較表</h2></div><span class="v2-sched-count">${selectedCount}件</span></div>${table}</div></section>${guideLinks ? `<section class="v2-section"><div class="v2-section-head"><div><p class="v2-eyebrow">GUIDE</p><h2>比較ガイド</h2></div></div><div class="v2-compare-quick">${guideLinks}</div></section>` : ''}</div>`;
 
   const js = `
 (function(){
