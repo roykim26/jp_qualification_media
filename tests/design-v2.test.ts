@@ -534,4 +534,20 @@ describe('V2 index parity with ADR 0002', () => {
     ).toContain(noindex);
     expect(renderV2QualificationPage(view, 'exam-content')).toContain(noindex);
   });
+
+  it('explains an unpublished pass rate without inventing numbers', () => {
+    const factsWithoutPassRate = view.facts.filter(
+      (fact) => fact.factKey !== 'pass_rate',
+    );
+    const withoutPassRate = {
+      ...view,
+      facts: factsWithoutPassRate,
+      qualification: { ...qualification, facts: factsWithoutPassRate },
+    } as unknown as PublicQualificationView;
+    const html = renderV2QualificationPage(withoutPassRate, 'pass-rate');
+    expect(html).toContain('合格率が「未確認」の理由');
+    expect(html).toContain('href="/guide/how-to-read-pass-rates/"');
+    expect(html).toContain('href="/pass-rate/"');
+    expect(html).toContain('未確認');
+  });
 });
