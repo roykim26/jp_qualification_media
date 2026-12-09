@@ -31,6 +31,7 @@
 | `/pass-rate/?sort=…&order=…`                     | noindex | **本 ADR 新定**：参数变体（G-02），canonical 指 `/pass-rate/`；**2026-11-24 已实现**（§3.1）                          |
 | `/updates/`                                      | 可索引  | `render.ts:2519` 仅在 `filtered \|\| page>1` 时 noindex                                                               |
 | `/updates/?page=N`（N>1）与任一筛选              | noindex | 同上                                                                                                                  |
+| `/updates/{id}/`（逐事实变更记录）               | noindex | 2026-12-09 决策（§7）：URL 为 `change:…` 哈希式 ID，单条变更无独立搜索需求，且数量随事实变更无上限增长                |
 | `/guide/`、`/guide/{slug}`                       | 可索引  | 编辑内容                                                                                                              |
 | `/about/{slug}`（9 页）                          | 可索引  | 编辑内容                                                                                                              |
 | `/sitemap.xml`、`/robots.txt`                    | 不适用  | 机器文件                                                                                                              |
@@ -78,3 +79,19 @@
 - **证据产物**：脚本在 `output/prod-seo-check/` 写 `prod-seo-*.json` 与 `prod-seo-latest.md`。未取得生产访问条件时，产物只能记录失败/待取证，不能预填通过。
 - **代码侧修正**：V2 的 home/schedule/compare/pass-rate renderer 目前输出根相对 canonical（`/compare/` 等），与 legacy 在 `SITE_ORIGIN` 存在时的绝对 URL 行为不一致。`apps/web/src/server.ts` 的 `sendHtml()` 在 `SITE_ORIGIN` 已配置时把根相对 canonical 补齐为绝对 origin，未配置时保持原样；这是索引一致性修正，不改变页面内容。
 - **未完成项**：生产 `robots.txt`/`sitemap.xml`/22 详情页的真实响应仍需在具备 VPS、域名解析与凭据后运行上述脚本取证；本轮不归档任何未实际取得的线上结果。
+
+## 7. 2026-12-09 决策：逐事实变更记录页退出索引
+
+- **现象**：`/sitemap.xml` 实测 1150 条 URL，其中 1000 条是 `/updates/change%3A…/`（`readAllUpdateIds()` 的 10×100 上限），且只有 119 条带 `lastmod`。GSC 已把站点主要未收录原因集中到「已发现 — 尚未编入索引」，sitemap 噪音会继续稀释 22 个资格页的抓取预算。
+- **决策**：`/updates/{id}/` 一律不可索引，并从 sitemap 移除；`/updates/` 列表页、RSS、单条变更路由本身都保留，站内仍可从列表点进详情。
+- **依据**：单条变更记录由事实审核流水线自动生成，URL 是哈希式 ID，不含独立搜索意图；同模板、同字段、仅数值不同的页面属于 §1 第 1 条的「薄页」。
+- **实现约束**：`apps/web/src/update-entry-page.ts` 的 V2 与 legacy 两条渲染路径都输出 `noindex`；`apps/web/src/server.ts` 的 sitemap 不再调用 `readAllUpdateIds()`。`scripts/verify-lib.mjs` 的 `evaluateSitemapRoutes` 新增「sitemap 不得出现 `/updates/{id}/`」断言，`tests/web-routes.test.ts` 断言详情页 noindex 且不在 sitemap。
+- **不做**：不删路由、不改 `/updates/` 的索引状态、不对 `/ics/` 或 `.ics` 做 robots 屏蔽（另案处理）。
+
+## 8. 2026-12-09 修复：V2 渲染器恢复 §2 的 noindex 判据
+
+- **背景**：V2 全站切换（2026-11-28 之后）只保留了 canonical，丢掉了 legacy 的 noindex 判据。GSC 2026-12-04 数据里「备用网页（有适当的规范标记）」18 条（`compare/?qualifications=` 9 条、`shikaku/?field=` 9 条）和「noindex」桶内已漂移的 `updates` 筛选页即由此产生。
+- **恢复范围**：`/compare/?qualifications=`（选中 ≥1）、`/shikaku/?field=` 与 `?q=`、`/schedule/?` 任一参数、`/updates/` 筛选与 `page>1`、`/pass-rate/?sort=／?order=`、详情页空栏目、`/shikaku/{slug}/{year}/` 超出 5 年窗口、`/shikaku/{slug}/pass-rate/?year=` 与 `?history=all`。canonical 全部保持不变。
+- **实现**：`apps/web/src/server.ts` 把参数变体标记传给渲染器；`apps/web/src/render-v2.ts` 内部按与 legacy 相同的判据（`qualificationSectionHasContent`、`isAnnualYearIndexable`）计算 noindex。
+- **已知差异**：V2 的 `<meta name="robots">` 目前输出 `noindex,nofollow`（`renderV2Document`），legacy 为 `noindex,follow`。索引结果一致，follow 语义差异单独处理，本次不扩大改动面。
+- **验证**：`tests/design-v2.test.ts` 的 parity 用例覆盖各判据；`tests/web-server.test.ts` 在 `UI_V2_PAGE=all` 下走真实路由断言参数页与旧年度页 noindex、干净 URL 不 noindex。

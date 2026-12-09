@@ -717,4 +717,35 @@ describe('build identity and UI V2 mode', () => {
       await web.close();
     }
   });
+
+  it('restores ADR 0002 noindex on V2 parameter and old-year variants', async () => {
+    stubMode = 'ok';
+    const web = await startWeb(stubBaseUrl, { uiV2Page: 'all' });
+    try {
+      const variants = [
+        '/shikaku/?field=it',
+        '/schedule/?q=it',
+        '/updates/?page=2',
+        '/updates/?qualification=it-passport',
+        '/pass-rate/?sort=pass_rate&order=desc',
+        '/shikaku/it-passport/pass-rate/?year=2025',
+        '/shikaku/it-passport/2020/',
+      ];
+      for (const route of variants) {
+        const html = await (await web.get(route)).text();
+        expect(html, route).toContain('name="robots" content="noindex');
+      }
+      for (const route of [
+        '/shikaku/',
+        '/schedule/',
+        '/updates/',
+        '/pass-rate/',
+      ]) {
+        const html = await (await web.get(route)).text();
+        expect(html, route).not.toContain('name="robots" content="noindex');
+      }
+    } finally {
+      await web.close();
+    }
+  });
 });

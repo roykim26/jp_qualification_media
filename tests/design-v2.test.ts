@@ -8,10 +8,12 @@ import {
 import { v2PageEnabled } from '../apps/web/src/design-v2.js';
 import {
   renderV2AboutPage,
+  renderV2ComparePage,
   renderV2HomePage,
   renderV2GuideIndex,
   renderV2PassRatePage,
   renderV2QualificationPage,
+  renderV2SchedulePage,
   renderV2ShikakuDirectory,
   renderV2UpdatesPage,
 } from '../apps/web/src/render-v2.js';
@@ -19,7 +21,11 @@ import type {
   PublicQualificationView,
   QualificationDirectoryItem,
 } from '../apps/web/src/render.js';
-import type { PublicFact } from '../packages/schema/src/index.js';
+import type {
+  Qualification,
+  PublicFact,
+} from '../packages/schema/src/index.js';
+import type { PublicQualificationComparison } from '../packages/schema/src/compare.js';
 import type { PublicUpdateEvent } from '../packages/schema/src/updates.js';
 import { hoikushi, hoikushiFacts } from './fixtures/v2-facts.js';
 
@@ -428,5 +434,90 @@ describe('V2 full-site renderers', () => {
     expect(html).toContain('50.0%');
     expect(html).toContain('未確認');
     expect(html).toContain('data-rate-search');
+  });
+});
+
+describe('V2 index parity with ADR 0002', () => {
+  const fact = (key: string, displayValue: string) =>
+    ({
+      qualificationSlug: 'takken',
+      examYear: 2026,
+      factKey: key,
+      displayValue,
+      normalizedValue: {},
+      verifiedAt: '2026-11-30T00:00:00Z',
+      status: 'approved',
+    }) as unknown as PublicFact;
+  const qualification = {
+    slug: 'takken',
+    officialNameJa: '宅地建物取引士',
+    aliasesJa: ['宅建'],
+    field: 'realestate',
+    category: 'national',
+    status: 'verified',
+    facts: [
+      fact('exam_date', '2026年10月18日(日)'),
+      fact('pass_rate', '32.5%'),
+    ],
+  } as unknown as QualificationDirectoryItem;
+  const view = {
+    qualification,
+    status: 'verified',
+    facts: qualification.facts,
+    officialVerifiedAt: '2026-11-30T00:00:00Z',
+  } as unknown as PublicQualificationView;
+  const noindex = 'name="robots" content="noindex';
+
+  it('marks parameter variants noindex and keeps clean URLs indexable', () => {
+    const comparison = {
+      qualifications: [qualification],
+      rows: [],
+    } as unknown as PublicQualificationComparison;
+    expect(
+      renderV2ComparePage(comparison, [
+        qualification,
+      ] as unknown as Qualification[]),
+    ).toContain(noindex);
+    expect(
+      renderV2ComparePage(
+        {
+          qualifications: [],
+          rows: [],
+        } as unknown as PublicQualificationComparison,
+        [qualification] as unknown as Qualification[],
+      ),
+    ).not.toContain('noindex');
+
+    expect(
+      renderV2ShikakuDirectory([qualification], '', 'https://x/shikaku/', true),
+    ).toContain(noindex);
+    expect(
+      renderV2ShikakuDirectory([qualification], '', 'https://x/shikaku/'),
+    ).not.toContain('noindex');
+
+    expect(renderV2UpdatesPage([], { filtered: true })).toContain(noindex);
+    expect(renderV2UpdatesPage([], { page: 2 })).toContain(noindex);
+    expect(renderV2UpdatesPage([])).not.toContain('noindex');
+
+    expect(renderV2PassRatePage([], { noindex: true })).toContain(noindex);
+    expect(renderV2PassRatePage([])).not.toContain('noindex');
+
+    expect(renderV2SchedulePage([], { noindex: true })).toContain(noindex);
+    expect(renderV2SchedulePage([])).not.toContain('noindex');
+  });
+
+  it('marks empty sections and scoped pass-rate variants noindex', () => {
+    expect(renderV2QualificationPage(view, 'overview')).not.toContain(
+      'noindex',
+    );
+    expect(renderV2QualificationPage(view, 'pass-rate', 2026)).toContain(
+      noindex,
+    );
+    expect(
+      renderV2QualificationPage(view, 'pass-rate', undefined, {
+        historyAllYears: true,
+      }),
+    ).toContain(noindex);
+    expect(renderV2QualificationPage(view, 'exam-content')).toContain(noindex);
   });
 });

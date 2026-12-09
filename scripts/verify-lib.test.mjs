@@ -248,6 +248,24 @@ test('sitemap lists section pages if and only if they are indexable', () => {
     }),
     ['Sitemap lists a parameter-filtered page'],
   );
+  // ADR 0002 §7: the update list stays in the sitemap, per-fact entry pages do
+  // not.
+  assert.deepEqual(
+    evaluateSitemapRoutes({
+      routes: [],
+      sitemapXml:
+        '<urlset><url><loc>https://example.test/updates/</loc></url></urlset>',
+    }),
+    [],
+  );
+  assert.deepEqual(
+    evaluateSitemapRoutes({
+      routes: [],
+      sitemapXml:
+        '<urlset><url><loc>https://example.test/updates/change%3Aabc/</loc></url></urlset>',
+    }),
+    ['Sitemap lists the noindex /updates/change%3Aabc/ page'],
+  );
 });
 
 test('coverage gate fails after a required fact is removed and ignores duplicate noise', () => {
