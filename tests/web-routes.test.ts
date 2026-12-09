@@ -966,15 +966,17 @@ describe('update entries and feed (R4)', () => {
     }
   });
 
-  it('lists entry pages in the sitemap and links the feed from /updates/', async () => {
+  it('keeps entry pages reachable but noindex and out of the sitemap', async () => {
     const web = await startWeb({ siteOrigin: 'https://example.test' });
     try {
       const sitemap = await web.get('/sitemap.xml');
-      expect(await sitemap.text()).toContain(
-        '<loc>https://example.test/updates/evt-1/</loc>',
-      );
+      expect(await sitemap.text()).not.toContain('/updates/evt-1/');
+      const entry = await web.get('/updates/evt-1/');
+      expect(await entry.text()).toContain('name="robots" content="noindex');
       const page = await web.get('/updates/');
-      expect(await page.text()).toContain('/updates/feed.xml');
+      const html = await page.text();
+      expect(html).toContain('/updates/feed.xml');
+      expect(html).toContain('/updates/evt-1/');
     } finally {
       await web.close();
     }

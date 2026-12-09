@@ -84,6 +84,8 @@ export function renderUpdateEntryPage(
       canonical: options.canonical,
       current: 'updates',
       main,
+      // ADR 0002 §7: a per-fact change record is not a search landing page.
+      noindex: true,
       showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
       structuredData: {
         type: 'webpage',
@@ -100,6 +102,7 @@ export function renderUpdateEntryPage(
     description,
     currentNav: 'updates',
     canonicalPath: `/updates/${encodeURIComponent(event.id)}/`,
+    noindex: true,
     breadcrumbs: [
       { label: 'ホーム', href: '/' },
       { label: '更新情報', href: '/updates/' },

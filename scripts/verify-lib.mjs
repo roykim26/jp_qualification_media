@@ -225,6 +225,12 @@ export function evaluateSitemapRoutes({ routes, sitemapXml }) {
       }
     }),
   );
+  // ADR 0002 §7: per-fact change records are noindex, so their unbounded
+  // history must not be advertised in the sitemap.
+  for (const path of locs) {
+    if (/^\/updates\/[^/]+\/$/.test(path))
+      errors.push(`Sitemap lists the noindex ${path} page`);
+  }
   for (const route of routes) {
     const listed = locs.has(route.path);
     if (route.indexable && !listed)

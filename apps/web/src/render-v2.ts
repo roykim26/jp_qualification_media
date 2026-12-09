@@ -670,6 +670,9 @@ export function renderV2UpdatesPage(
     current: 'updates',
     main,
     css: updatesCss,
+    // ADR 0002 §2: the filtered and paginated variants are parameter duplicates
+    // of /updates/, so only the bare list stays indexable.
+    noindex: Boolean(options.filtered) || (options.page ?? 1) > 1,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     structuredData: {
       type: 'webpage',
@@ -750,6 +753,7 @@ export function renderV2ShikakuDirectory(
   items: readonly QualificationDirectoryItem[],
   query = '',
   canonical?: string,
+  parameterVariant = false,
 ): string {
   const factsBySlug = new Map<string, PublicFact[]>();
   for (const item of items) {
@@ -1052,7 +1056,7 @@ export function renderV2ShikakuDirectory(
     main,
     css: shikakuCss,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
-    noindex: Boolean(query.trim()),
+    noindex: Boolean(query.trim()) || parameterVariant,
     structuredData: {
       type: 'webpage',
       breadcrumbs: [{ name: 'ホーム', path: '/' }, { name: '資格を探す' }],
@@ -1681,7 +1685,7 @@ const scheduleCss = `
 
 export function renderV2SchedulePage(
   events: PublicCalendarEvent[],
-  params: { q?: string } = {},
+  params: { q?: string; noindex?: boolean } = {},
 ): string {
   const today = jstToday();
   const q = (params.q ?? '').trim();
@@ -1788,6 +1792,7 @@ export function renderV2SchedulePage(
     current: 'schedule',
     main,
     css: scheduleCss,
+    noindex: params.noindex === true,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     structuredData: {
       type: 'webpage',
@@ -2006,6 +2011,8 @@ export function renderV2ComparePage(
     current: 'compare',
     main,
     css: compareCss,
+    // ADR 0002 §2: /compare/?qualifications=… is a parameter variant.
+    noindex: selectedCount > 0,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     structuredData: {
       type: 'webpage',
@@ -2047,7 +2054,10 @@ const passRateCss = `
 }
 `;
 
-export function renderV2PassRatePage(entries: PassRateRow[]): string {
+export function renderV2PassRatePage(
+  entries: PassRateRow[],
+  options: { noindex?: boolean } = {},
+): string {
   const groups = new Map<string, PassRateRow[]>();
   for (const row of entries) {
     const list = groups.get(row.slug) ?? [];
@@ -2126,6 +2136,8 @@ ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
     current: 'pass-rate',
     main,
     css: passRateCss,
+    // ADR 0002 §2: ?sort= / ?order= variants are parameter duplicates.
+    noindex: options.noindex === true,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     structuredData: {
       type: 'webpage',
@@ -3276,6 +3288,19 @@ ${answerBlock}
         ? `/shikaku/${encodeURIComponent(slug)}/`
         : `/shikaku/${encodeURIComponent(slug)}/${section}/`;
 
+  // ADR 0002 §2: mirror the legacy index rules this renderer replaced. An
+  // empty section, an annual page older than the indexable window, and any
+  // pass-rate ?year= variant must not be indexed (canonical stays clean).
+  const emptySection = !qualificationSectionHasContent(view, section, year);
+  const noindex =
+    options.noindex === true ||
+    emptySection ||
+    (section === 'annual' &&
+      year !== undefined &&
+      !isAnnualYearIndexable(view, year)) ||
+    (section === 'pass-rate' &&
+      (year !== undefined || options.historyAllYears === true));
+
   return renderV2Document({
     title: pageCopy.title,
     description: pageCopy.description,
@@ -3283,7 +3308,7 @@ ${answerBlock}
     current: 'shikaku',
     main,
     css: detailCss,
-    noindex: options.noindex,
+    noindex,
     showCookie: Boolean(process.env.GA_MEASUREMENT_ID),
     structuredData: {
       type: 'webpage',

@@ -781,26 +781,11 @@ async function readUpdate(id: string) {
 }
 
 /**
- * R4: every visible update has a stable entry URL, so the sitemap lists them.
- * Paginated because the API caps a page at 100; the cap keeps one sitemap
- * request from walking an unbounded history.
+ * R4: every visible update has a stable entry URL. Sitemap deliberately omits
+ * them (ADR 0002 §7): the entry pages are noindex per-fact change records, and
+ * listing an unbounded history there dilutes crawl budget for qualification
+ * pages. The `/updates/` list still links them for readers.
  */
-async function readAllUpdateIds(): Promise<string[]> {
-  const ids: string[] = [];
-  for (let page = 0; page < 10; page += 1) {
-    const response = await fetchUpstream(
-      `${apiBaseUrl}/api/v1/updates?limit=100&offset=${page * 100}`,
-    );
-    const payload = await readJson<{
-      data: PublicUpdateEvent[];
-      pagination?: { hasMore?: boolean };
-    }>(response, 'updates/sitemap', isUpdatesEnvelope);
-    ids.push(...payload.data.map((event) => event.id));
-    if (!payload.pagination?.hasMore || payload.data.length === 0) break;
-  }
-  return ids;
-}
-
 function parseUpdatesPage(value: string | null): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed >= 1 && parsed <= 10_000
@@ -1242,17 +1227,13 @@ export async function handleRequest(
         qualification: (typeof launchQualifications)[number];
         view: Awaited<ReturnType<typeof readQualification>>;
       }[];
-      let updateIds: string[];
       try {
-        [views, updateIds] = await Promise.all([
-          Promise.all(
-            launchQualifications.map(async (qualification) => ({
-              qualification,
-              view: await readQualification(qualification.slug),
-            })),
-          ),
-          readAllUpdateIds(),
-        ]);
+        views = await Promise.all(
+          launchQualifications.map(async (qualification) => ({
+            qualification,
+            view: await readQualification(qualification.slug),
+          })),
+        );
       } catch (error) {
         // Answer in the format the caller asked for (Task B): 503 keeps the
         // outage semantics and Retry-After, but the body is XML without a
@@ -1279,9 +1260,6 @@ export async function handleRequest(
         renderSitemap(origin, [
           ...stablePaths.map((path) => ({ path })),
           ...qualificationEntries,
-          ...updateIds.map((id) => ({
-            path: `/updates/${encodeURIComponent(id)}/`,
-          })),
         ]),
       );
     }
@@ -1327,6 +1305,7 @@ export async function handleRequest(
               directoryItems,
               query,
               `${siteOrigin()}/shikaku/`,
+              url.searchParams.size > 0,
             )
           : renderQualificationDirectory(directoryItems, query),
       );
@@ -1340,6 +1319,7 @@ export async function handleRequest(
         v2PageEnabled('schedule')
           ? renderV2SchedulePage(calendar.data, {
               q: url.searchParams.get('q') ?? undefined,
+              noindex: url.searchParams.size > 0,
             })
           : renderSchedulePage(calendar.data, {
               year: url.searchParams.get('year') ?? undefined,
@@ -1438,7 +1418,9 @@ export async function handleRequest(
         res,
         200,
         v2PageEnabled('pass-rate')
-          ? renderV2PassRatePage(buildPassRateRows(entries))
+          ? renderV2PassRatePage(buildPassRateRows(entries), {
+              noindex: query.noindex,
+            })
           : renderPassRateIndex(entries, {
               sort: query.sort,
               order: query.order,
