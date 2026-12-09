@@ -832,6 +832,11 @@ async function proxyIcs(apiPath: string, res: ServerResponse) {
     // update becomes visible within a predictable window without hammering
     // the API on every calendar refresh.
     'cache-control': 'public, max-age=900',
+    // GSC 2026-12-09: six .ics URLs were sitting in "crawled - not indexed".
+    // They are data downloads, not search landing pages, so keep them crawlable
+    // and let the crawler see an explicit noindex instead of guessing. This
+    // also covers the apply-deadline CSV, which is proxied by the same function.
+    'x-robots-tag': 'noindex',
     ...(response.headers.get('content-disposition')
       ? {
           'content-disposition': response.headers.get('content-disposition')!,

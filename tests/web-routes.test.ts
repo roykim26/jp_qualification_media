@@ -1061,6 +1061,9 @@ describe('ICS proxy', () => {
       expect(response.headers.get('content-disposition')).toContain(
         'attachment',
       );
+      // GSC 2026-12-09: calendar downloads are data, not search pages; the
+      // crawler must receive an explicit noindex while still being able to fetch.
+      expect(response.headers.get('x-robots-tag')).toBe('noindex');
       expect(await response.text()).toContain('BEGIN:VCALENDAR');
     } finally {
       await web.close();
@@ -1098,6 +1101,7 @@ describe('ICS proxy', () => {
       expect(response.status).toBe(200);
       expect(response.headers.get('content-type')).toContain('text/csv');
       expect(response.headers.get('cache-control')).toBe('public, max-age=900');
+      expect(response.headers.get('x-robots-tag')).toBe('noindex');
       // `fetch().text()` drops a leading BOM, so assert the raw bytes: the
       // proxy must forward the upstream BOM byte-for-byte.
       const bytes = Buffer.from(await response.arrayBuffer());
