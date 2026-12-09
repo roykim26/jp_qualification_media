@@ -960,6 +960,8 @@ cd /opt/jpqm && sh scripts/public-entry-smoke.sh
 
 有新迁移时随后补跑第 5 步的 migrate 与 provision（新表由默认权限获得 `SELECT`，provision 重新对齐授权）。判据＝脚本最后打印 `发布完成：<sha>`，并照常填写下方发布记录。动了 Dockerfile、`.dockerignore`、compose 或依赖版本的发布，先在本机或 CI 跑 `pnpm smoke:docker` 绿了再 merge。
 
+发布前先看 `df -h /` 与 `docker system df`：2026-12-09 首轮发布因根盘写满（Docker 构建缓存约 25 GB）在 caddy 构建阶段失败，dockerd 随后重启、全部容器退出。`docker builder prune -af` 释放空间后重跑脚本即恢复；不要先删运行中容器的镜像或 `pgdata`。
+
 ### 发布记录（生产可追溯，T04）
 
 每次生产发布必须留下可核对的记录。**没有实际执行过的发布不要填写；未取得生产证据时写「待补」并注明缺什么条件，禁止编造 SHA、镜像或线上结果。**
@@ -979,6 +981,8 @@ cd /opt/jpqm && sh scripts/public-entry-smoke.sh
 | 2026-12-07（JST） | `b89ca9dec08412de220ce26188d32a918740cb9b` | web=`sha256:f4ceb48425a604c5cfb556ded457603ee4c39506a78841fd473bab51cdb08103`；api=`sha256:32db043982b2ec5570c117938331a4def4f15e11f0a5b82467db1d91ee4fb579` | 2026-12-07 01:12 JST（2026-12-06 16:12Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`（未显式设置，默认 enforce）、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=b89ca9d…` | `/version` buildSha=`b89ca9d…`、v2All=true；`/`、`/shikaku/`（22 行）、`/compare/`、`/pass-rate/`、`/shikaku/hoikushi/`、`/robots.txt`、`/sitemap.xml` 均 200；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 9/9；本次仅改动 GSC 分析脚本与审计文档，运行时页面不变                                                                                                                                        | `b6ad283`（`UI_V2_PAGE=all`；镜像 web=`sha256:7614dfd94a39d47027fc65e3f6ade04eac3e443fd75521b6b65dd446244dc80c`、api=`sha256:006ebab358789523aec1a78b488d4fdaaafb3fc6fe40ad2bf5de2829abd7da5d`；回滚按 `git checkout <SHA>` + `BUILD_SHA` 重建） |
 
 | 2026-12-08（JST） | `24d2ed949aa8f573efe509fa6315967cb3f0c152` | web=`sha256:bb10dec063620eeac88d733739019ca38e5434ea80d6e6c622aae429139329a0`；api=`sha256:f1b9b475e56eec1451a6786ff19dfafa27c1cc14ff3496ccaa2e3e5e4f163f64` | 2026-12-08 06:25:41 JST（2026-12-07 21:25:41Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`（未显式设置，默认 enforce）、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=24d2ed9…` | `/version` buildSha=`24d2ed9…`、v2All=true；22 个概要页与 22 个年度页均含答案块、5 问 FAQ 与 FAQPage JSON-LD；`/guide/` 新增「サイトの使い方」「よくある質問」且 canonical 仍为 `/guide/`；`/compare/takken-vs-chintai-kanrishi/`、`/compare/it-passport-vs-information-security-management/` 200 且 canonical 自指，sitemap 含 6 个比较指南；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 9/9 | `ed27687`（`UI_V2_PAGE=all`；回滚按 `git checkout <SHA>` + `BUILD_SHA` 重建） |
+
+| 2026-12-09（JST） | `86bb1b0a98117b19ad037bd50b6eb66543e9269e` | web=`sha256:27a030b076c78d3bba1ba9e4f55f9c28d0aee19e36337580e78ac315c28e2294`；api=`sha256:41ab2de1f3ea6a7672429a97ece9713c862dc04301370c1ed96c00048a1c050f` | 2026-12-09 19:46 JST（10:46Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`（robots 输出确认）、`CSP_MODE=enforce`（未显式设置，默认 enforce）、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=86bb1b0…` | `/version` buildSha=`86bb1b0…`、v2All=true；sitemap 150 URL／119 `lastmod`，`/updates/{id}/` 计数 0（修复前 1000 条）；`/updates/{id}/` 页 `noindex,nofollow`；参数变体 `compare?qualifications`、`shikaku?field`、`shikaku?q`、`schedule?year`、`updates?page=2`、`pass-rate?sort`、`pass-rate?history=all`、`pass-rate?year`、`/shikaku/takken/2019/` 均 noindex=1 且 canonical 指向干净 URL；22 个资格概要页 noindex=0；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 9/9；IndexNow 提交 150 URL 返回 200 | `6ae0132`（`UI_V2_PAGE=all`；回滚按 `git checkout <SHA>` + `BUILD_SHA` 重建） |
 
 字段口径：
 
