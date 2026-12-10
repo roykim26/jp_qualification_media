@@ -242,6 +242,10 @@ describe('V2 full-site renderers', () => {
       ]) {
         expect(html).toContain(`track('${name}'`);
       }
+      // Navigation events must survive the page unload, and the guide index
+      // (no slug) must not emit an empty `guide` parameter.
+      expect(html).toContain("transport_type:'beacon'");
+      expect(html).toContain('if(guide&&toQualification)');
       // The snippet is a template string, so TypeScript cannot catch a syntax
       // error inside it. Parse it here instead.
       const snippet = [
