@@ -97,3 +97,14 @@
 
 - 只新增本文件；未改任何代码/配置/既有文档，未运行真实采集，未 git add/commit。
 - 所有 URL 为 2026-11-25 检索/抓取时点读数；RETIO 的 PDF 文件名含年份（如 `10years_result2025.pdf`），**逐年改名**，采集时不可硬编码旧文件名。
+
+## 6. 2026-12-10 实施注记（P1-3 首批）
+
+- RETIO 已在 2026-12 把 10 年表滚动到令和8年度：官方链接为 `https://www.retio.or.jp/wp-content/uploads/2026/12/2026_10years_result.pdf`（`/exam/exam/` 页现称「試験実施概況（令和8年度以前10年間）」）。表内为令和8～平成29 共 12 行；令和2・3年度各拆「10月試験／12月試験」两行。
+- 来源登记改为实际可解析的 PDF：`source:takken:retio-results`（`official_result_information`，允许域 `www.retio.or.jp`），迁移 `0054_takken_fp_statistics_sources.sql`。不再单列 `/toukei/toukei/` 统计来源，该页只作登记者规模佐证。
+- 新增 `services/collector/src/collector/takken_statistics.py`：用 `pdfplumber.extract_tables()` 读取官方表格；每行产出 `applicants`／`examinees`／`passed`／`pass_rate`／`passing_standard`，并按 `exam_session` 保留 10 月／12 月两场。`passing_standard` 在同一事实内按官方两列写成「一般受験者 …／登録講習修了者 …」；官方只有一列时原样保留。
+- `statistics_methodology` 只取表头成文的「合格率 c/b」：`合格率＝合格者数(c)÷受験者数(b)`，不引入外部算法。`pass_rate` 存官方印刷值，并用 `c/b` 做容差 0.1 的解析校验；不一致即报 `pass_rate_mismatch` 并拒绝入库。
+- 实抓（已授权，只落 `var/official-snapshots/takken/`）：PDF `content_hash` 与 `statistics-capture-report.json` 已生成；离线解析 **61 条候选、0 issue**（12 行 × 5 字段＋1 条 methodology）。
+- 入库（已获第二步授权）：`ingest_takken_statistics.py` 以 `TAKKEN_LOCAL_WRITE=1`＋localhost 写入 `candidate_facts`，61 条全部 `pending_review`；入库后 `facts` 仍为 **2269**，未新增正式事实。
+- 批准（2026-12-10，所有者确认分组审核包后执行）：61 条全部 `approve`；宅建当前正式事实 **14 → 75**（`facts` 表 77 行含 2 条历史 superseded），全站 `facts` **2269 → 2430**；`reviews`／`fact_revisions` 各 61，`pending_review` 归零。逐项预检：槽位冲突 0、与既有事实冲突 0、数值全部命中官方快照。
+- 基线/夹具（已获所有者确认）：`baseline:update` 把 takken 由 14 调到 75、fp 由 99 调到 199；`ci:fixture:export` 已重导出并通过 `ci:fixture:verify`。门禁口径合计 2427 条（原始 `facts` 表 2430 行，含 3 条非 current），`verify:all` 22/22 passed。生产库与生产数据包未动。

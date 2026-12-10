@@ -3,7 +3,7 @@
   "qualifications": [
     {
       "slug": "takken",
-      "expectedFacts": 14,
+      "expectedFacts": 75,
       "pageContains": "宅地建物取引士"
     },
     {
@@ -28,7 +28,7 @@
     },
     {
       "slug": "fp",
-      "expectedFacts": 99,
+      "expectedFacts": 199,
       "pageContains": "FP技能検定"
     },
     {
