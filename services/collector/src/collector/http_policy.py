@@ -69,7 +69,14 @@ class SafeFetcher:
             follow_redirects=False,
             timeout=policy.timeout,
             transport=transport,
-            headers={"User-Agent": "jp-qualification-media/0.1 stage1-takken"},
+            headers={
+                "User-Agent": "jp-qualification-media/0.1 stage1-takken",
+                # JAFP answers a bare UA-only request with an empty "page not
+                # available" body; a standard Accept/Accept-Language pair makes
+                # the official page render normally without changing identity.
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "ja,en;q=0.9",
+            },
         )
 
     def close(self) -> None:

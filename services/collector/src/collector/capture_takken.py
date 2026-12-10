@@ -41,6 +41,19 @@ DIRECTLY_CITED_CAPTURE_DOCUMENTS = {
     ),
 }
 
+STATISTICS_REPORT = "statistics-capture-report.json"
+# The file name rolls each December (2025 → 2026 → …); keep this as the current
+# official entry point and let the operator override it when RETIO renames it.
+STATISTICS_CAPTURE_DOCUMENTS = {
+    "source:takken:retio-results": (
+        os.getenv(
+            "TAKKEN_STATISTICS_URL",
+            "https://www.retio.or.jp/wp-content/uploads/2026/12/2026_10years_result.pdf",
+        ),
+        ".pdf",
+    ),
+}
+
 
 def capture_registered_source(output_root: str | Path = CAPTURE_ROOT) -> dict[str, object]:
     if os.getenv("NODE_ENV", "development") == "production":
@@ -164,6 +177,49 @@ def capture_directly_cited_documents(output_root: str | Path = CAPTURE_ROOT) -> 
         [item],
         datetime.now(timezone.utc).isoformat(),
         DIRECTLY_CITED_DOCUMENT_REPORT,
+    )
+
+
+def capture_statistics_document(output_root: str | Path = CAPTURE_ROOT) -> dict[str, object]:
+    """Capture the registered RETIO multi-year results PDF without creating facts."""
+    if (
+        os.getenv("NODE_ENV", "development") == "production"
+        or os.getenv("TAKKEN_LIVE_AUTHORIZED") != "1"
+    ):
+        raise RuntimeError("explicit non-production Takken capture authorization required")
+    root = Path(output_root).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    results: list[dict[str, object]] = []
+    for source_id, (url, suffix) in STATISTICS_CAPTURE_DOCUMENTS.items():
+        fetcher = SafeFetcher(
+            SourcePolicy(source_id, frozenset({TAKKEN_SOURCE["allowed_domain"]}))
+        )
+        try:
+            fetched = fetcher.fetch(url)
+        finally:
+            fetcher.close()
+        item: dict[str, object] = {
+            "source_id": source_id,
+            "url": fetched.url,
+            "status": fetched.status,
+            "status_code": fetched.status_code,
+            "attempts": fetched.attempts,
+            "captured_at": datetime.now(timezone.utc).isoformat(),
+        }
+        if fetched.body is not None and fetched.status in {"ok", "not_modified"}:
+            digest = sha256(fetched.body).hexdigest()
+            path = root / f"{digest}{suffix}"
+            if not path.exists():
+                path.write_bytes(fetched.body)
+            item.update(content_hash=digest, bytes=len(fetched.body), snapshot_path=str(path))
+        if fetched.error:
+            item["error"] = fetched.error
+        results.append(item)
+    return write_capture_report(
+        root,
+        results,
+        datetime.now(timezone.utc).isoformat(),
+        STATISTICS_REPORT,
     )
 
 

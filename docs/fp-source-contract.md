@@ -70,6 +70,19 @@ kinzai 官方站从 `www.kinzai.or.jp/ginou/fp/` 整体改版到 `products.kinza
 
 `capture-report.json` 自 2026-10-10 起按 `source_id` 合并写入，实现落在共享模块 `services/collector/src/collector/capture_report.py`（`write_capture_report()`），行政書士／簿记／IT Passport／基本情報／宅建五条采集链与之共用，即六条采集链全部使用同一实现。报告里 `source_count` 是**本次运行**条数，`retained_source_count` 是文件里累计保留的来源记录数，`results` 是合并后的全集；某来源本次抓取失败时保留上一次成功记录（那才对应磁盘上的字节），失败记录只在该来源从未成功落盘时才会写入。此前整份覆盖的行为曾让 2026-09-08 的 9／9 成功报告消失。
 
+## 统计回填（2026-12-10，P1-3 首批）
+
+- 首批只做日本FP協会（`jafp`）一侧，金财（`kinzai`）1级学科／实技与2・3级 CBT 留待下一批；所有者已确认该范围。
+- 来源：`source:fp:jafp-syutoku`（`official_statistics`，`https://www.jafp.or.jp/exam/syutoku/`），迁移 `0054_takken_fp_statistics_sources.sql`。
+- 页内四张官方结果表按 `provider_id`／`exam_level_id`／`exam_component`／`delivery_mode`／`exam_year`／`exam_session` 拆分：1级实技（纸）、2级学科・实技（CBT／纸）、3级学科・实技（CBT）。同一实施期间使用 `exam_session` 原样保存（如 `2025年10月~2026年2月`），不合并同年两期。
+- 新增 `services/collector/src/collector/fp_statistics.py`：只产出 `applicants`／`examinees`／`passed`／`pass_rate`；用官方印刷合格率并与合格者数÷受检者数做容差 0.1 校验。页内没有成文的合格率公式，故**不生成** `statistics_methodology`，不把通说算法写成官方口径。
+- 页内另有一张「FP技能士取得者数」表，不是受检统计，解析器按表头「受検申請者数／受検者数／合格者数／合格率」过滤，不产候选。
+- **抓取客户端差异**：JAFP 边缘对 httpx／curl 的 TLS 客户端返回 421 字节的「ページが見つかりません」，即使 UA 与 Accept 与浏览器一致；Windows .NET 客户端可取得完整页面。`capture_fp_statistics.py` 因此走 `Invoke-WebRequest` 原始字节落盘，仍按 `statistics-capture-report.json` 记录 URL／状态码／sha256／bytes／抓取时刻，不改身份、不绕鉴权。后续若 JAFP 放开或更换 WAF，可改回共享 `SafeFetcher`。
+- 实抓（已授权）：36,156 字节原始 HTML，离线解析 **100 条候选、0 issue**（1级 3 行、2级 CBT 3 期×2 科、2级纸 3 期×2 科、3级 CBT 5 期×2 科，每行 4 字段）。
+- 入库（已获第二步授权）：`ingest_fp_statistics.py` 以 `FP_LOCAL_WRITE=1`＋localhost 写入 `candidate_facts`，100 条全部 `pending_review`；7 个维度组合（1级実技紙、2级学科/実技×CBT/紙、3级学科/実技 CBT）均可区分。入库后 `facts` 仍为 **2269**。
+- 批准（2026-12-10，所有者确认分组审核包后执行）：100 条全部 `approve`；FP 当前正式事实 **99 → 199**，全站 `facts` **2269 → 2430**；`reviews`／`fact_revisions` 各 100，`pending_review` 归零。逐项预检：槽位冲突 0、与既有事实冲突 0、数值全部命中官方快照。
+- 基线/夹具（已获所有者确认）：`baseline:update` 把 fp 由 99 调到 199、takken 由 14 调到 75；`ci:fixture:export` 已重导出并通过 `ci:fixture:verify`。门禁口径合计 2427 条（原始 `facts` 表 2430 行，含 3 条非 current），`verify:all` 22/22 passed。生产库与生产数据包未动。
+
 ## 已知剩余项
 
 > **时点注记（2026-11-12 实抓链＋巡检后现取， supersede 下列部分 2026-10-11 预演读数）**：FP 候选 **102**（全 `approved`、全 `synthetic=false`），其中 kinzai **54**（1-academic 16／1-practical 14／eligibility 4／schedule-2026 20 ＝ 27 旧＋27 新）、jafp 48；`ci://` 夹具快照 **0**、synthetic 候选 **0**（项 2 的「39 夹具候选／3 `ci://` 快照行」已不在本机库）；FP 快照 **18**（全 real）、`changed` 的 `source_checks` **12**；7 条 kinzai 最新 `source_checks` 全 changed／200（home／2／3 经巡检收尾轮转 changed，见「巡检收尾落账」节）；`capture-report.json` retained **8** ＝ 7 kinzai（实抓链）＋1 旧 faq capture-only，2 个 jafp 产事实页仍无记录。`facts` 994／`pending_review` 0／`sources` 51／migrations 29／门禁 6/6。⇒ **项 1** 的 4 个 kinzai 产事实页现已有报告记录＋入库＋批准（2 jafp 仍无记录、新链仍拒绝）；**项 2** 夹具残留读数过期（现 0）；**项 3**「新链一条 `changed` 都还没落过」已被实抓链 +4＋巡检 +3 `changed` 推翻。详见上节「实抓链落账」「巡检收尾落账」。下列各条正文保留 2026-10-11 时点原文作审计轨迹。
