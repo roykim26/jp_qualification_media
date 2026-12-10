@@ -62,7 +62,7 @@ describe('launch qualification manifest', () => {
         string,
       ]
     > = [
-      ['takken', '宅地建物取引士', ['宅建'], 'law', 'national'],
+      ['takken', '宅地建物取引士', ['宅建士', '宅建'], 'law', 'national'],
       ['gyoseishoshi', '行政書士', [], 'law', 'national'],
       ['it-passport', 'ITパスポート', ['ITパス'], 'it', 'national'],
       ['fundamental-it-engineer', '基本情報技術者', ['FE'], 'it', 'national'],
@@ -70,7 +70,7 @@ describe('launch qualification manifest', () => {
       [
         'fp',
         'FP技能検定',
-        ['FP', 'ファイナンシャル・プランニング技能検定'],
+        ['FP技能士', 'FP', 'ファイナンシャル・プランニング技能検定'],
         'finance',
         'national',
       ],

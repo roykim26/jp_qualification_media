@@ -524,6 +524,21 @@ cd /opt/jpqm && docker compose -f deploy/docker-compose.prod.yml exec -T web nod
 
 判据＝`status: ok`（JSON 模式）或文本报告正常打印；不写库、不发外部请求、不装定时任务（仍为手动，日检已在 2026-11-25 接进 cron，访问统计没有）。首次启用需 `docker compose -f deploy/docker-compose.prod.yml up -d caddy` 重建一次 caddy 容器以挂上日志卷（此后改 Caddyfile 只需 reload）。安全响应头（HSTS/nosniff/X-Frame/Referrer-Policy/Permissions-Policy）由同一 Caddyfile 的 `header` 块下发；CSP 因站内内联样式/脚本暂未启用。
 
+## GA4 业务事件（P0-3，受同意门控）
+
+V2 页面内联脚本在用户同意后才会加载 gtag；未同意时不发送任何事件。六个事件用于计算「价值完成会话」：
+
+| 事件                           | 触发点                                   | 参数                                                                        |
+| ------------------------------ | ---------------------------------------- | --------------------------------------------------------------------------- |
+| `qualification_view`           | 资格页面载入                             | `slug`、`section`（overview／application／exam-content／pass-rate／annual） |
+| `search_select`                | 搜索结果页点击某条资格                   | `query`、`slug`、`position`                                                 |
+| `ics_download`                 | 点击 `/ics/{slug}/{year}/{id}.ics`       | `slug`、`year`                                                              |
+| `official_source_click`        | 点击事实行内的「公式」链接               | `slug`、`fact_key`                                                          |
+| `compare_complete`             | 比较结果页载入且 URL 带 `qualifications` | `slugs`                                                                     |
+| `guide_to_qualification_click` | 指南页点击资格链接                       | `guide`、`slug`                                                             |
+
+注意：这些事件只在 V2（生产默认 `UI_V2_PAGE=all`）生效；回滚到旧渲染器时事件会缺失，GA4 里需要按 `uiV2Page` 排查。
+
 ## 数据面就绪探针（ready:check，只读）
 
 用途：一条命令回答「数据面**现在**能不能服务查询」，输出机器可读结论。与日检的分工是——`ops:daily` 看**数据内容**（来源健康、到期事实、待审队列），`ready:check` 看**数据面可用性**；两者互不替代。日检完全不发网络请求，探针只发一次 HTTP GET。

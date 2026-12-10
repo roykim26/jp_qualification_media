@@ -577,6 +577,32 @@ function v2Script(measurementId: string): string {
   function track(name,params){
     if(window.gtag) window.gtag('event',name,params||{});
   }
+  function queryParam(name){
+    try{return new URLSearchParams(window.location.search).get(name)||'';}catch(error){return '';}
+  }
+  function qualificationPath(){
+    var match=/^\\/shikaku\\/([^/]+)(?:\\/([^/]+))?\\/?$/.exec(window.location.pathname);
+    if(!match) return null;
+    var section=match[2]||'overview';
+    if(/^[0-9]{4}$/.test(section)) section='annual';
+    return {slug:decodeURIComponent(match[1]),section:section};
+  }
+  function onReady(callback){
+    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',callback);
+    else callback();
+  }
+  // P0-3: the six events that make "value completed" measurable. They stay
+  // silent until consent loads gtag, so no data leaves before a decision.
+  // Page-view events are re-fired on consent so the first visit is not lost.
+  function trackPageView(){
+    var page=qualificationPath();
+    if(page) track('qualification_view',{slug:page.slug,section:page.section});
+    if(window.location.pathname.replace(/\\/$/,'')==='/compare'){
+      var selected=queryParam('qualifications');
+      if(selected) track('compare_complete',{slugs:selected.slice(0,300)});
+    }
+  }
+  onReady(trackPageView);
   var GA_ID='';
   function loadAnalytics(){}
   function clearAnalyticsCookies(){
@@ -620,7 +646,7 @@ function v2Script(measurementId: string): string {
     var accept=document.getElementById('v2CookieAll');
     var decline=document.getElementById('v2CookieNecessary');
     var dismiss=document.getElementById('v2CookieClose');
-    if(accept) accept.addEventListener('click',function(){writeConsent('granted');hideBanner();loadAnalytics();});
+    if(accept) accept.addEventListener('click',function(){writeConsent('granted');hideBanner();loadAnalytics();trackPageView();});
     if(decline) decline.addEventListener('click',function(){writeConsent('denied');hideBanner();disableAnalytics();});
     if(dismiss) dismiss.addEventListener('click',function(){writeConsent('denied');hideBanner();disableAnalytics();});
   }
@@ -652,6 +678,34 @@ function v2Script(measurementId: string): string {
     if(filter) track('filter_apply',{filter:filter.getAttribute('data-sched-type')||filter.getAttribute('data-qual-tab')||filter.getAttribute('data-tab')||''});
     var external=target.closest('a[target="_blank"][rel*="noopener"]');
     if(external&&external.href) track('outbound_click',{link_url:String(external.href).slice(0,300)});
+    var link=target.closest('a[href]');
+    if(link){
+      var href=link.getAttribute('href')||'';
+      var ics=/^\\/ics\\/([^/]+)\\/([^/]+)\\/[^/]+\\.ics$/.exec(href);
+      if(ics) track('ics_download',{slug:decodeURIComponent(ics[1]),year:decodeURIComponent(ics[2])});
+      var factRow=target.closest('[data-fact-key]');
+      if(factRow&&link.target==='_blank'){
+        var page=qualificationPath();
+        if(page) track('official_source_click',{slug:page.slug,fact_key:factRow.getAttribute('data-fact-key')||''});
+      }
+      if(window.location.pathname.indexOf('/guide/')===0){
+        var toQualification=/^\\/shikaku\\/([^/]+)\\//.exec(href);
+        if(toQualification){
+          var guide=(window.location.pathname.split('/')[2]||'').split('?')[0];
+          track('guide_to_qualification_click',{guide:decodeURIComponent(guide),slug:decodeURIComponent(toQualification[1])});
+        }
+      }
+      if(window.location.pathname.replace(/\\/$/,'')==='/shikaku'&&queryParam('q')){
+        var row=link.closest('[data-qual-row]');
+        if(row){
+          var rows=document.querySelectorAll('[data-qual-row]');
+          var position=0;
+          for(var r=0;r<rows.length;r++){if(rows[r]===row){position=r+1;break;}}
+          var selectedResult=/^\\/shikaku\\/([^/]+)\\//.exec(href);
+          if(selectedResult) track('search_select',{query:queryParam('q').slice(0,100),slug:decodeURIComponent(selectedResult[1]),position:position});
+        }
+      }
+    }
   });
 })();`;
 }

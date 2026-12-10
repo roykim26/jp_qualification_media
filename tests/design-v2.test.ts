@@ -225,6 +225,38 @@ describe('V2 full-site renderers', () => {
     expect(html).toContain('資格一覧（1資格）');
   });
 
+  it('includes the six conversion events in the consent-gated snippet (P0-3)', () => {
+    const previous = process.env.GA_MEASUREMENT_ID;
+    process.env.GA_MEASUREMENT_ID = 'G-TEST';
+    try {
+      const html = renderV2HomePage([], [], { takken: item.facts ?? [] }, [
+        item,
+      ]);
+      for (const name of [
+        'qualification_view',
+        'search_select',
+        'ics_download',
+        'official_source_click',
+        'compare_complete',
+        'guide_to_qualification_click',
+      ]) {
+        expect(html).toContain(`track('${name}'`);
+      }
+      // The snippet is a template string, so TypeScript cannot catch a syntax
+      // error inside it. Parse it here instead.
+      const snippet = [
+        ...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g),
+      ]
+        .map((match) => match[1])
+        .find((script) => script.includes('qualification_view'));
+      expect(snippet).toBeTruthy();
+      expect(() => new Function(snippet as string)).not.toThrow();
+    } finally {
+      if (previous === undefined) delete process.env.GA_MEASUREMENT_ID;
+      else process.env.GA_MEASUREMENT_ID = previous;
+    }
+  });
+
   it('renders a detail page with facts and a noindex variant', () => {
     const html = renderV2QualificationPage(view, 'overview');
     expect(html).toContain('<h1>宅地建物取引士</h1>');
