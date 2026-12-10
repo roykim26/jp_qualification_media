@@ -203,7 +203,9 @@ def probe_once(route: str, base: str) -> dict[str, Any]:
         "lastModified": headers.get("last-modified", ""),
         "htmlMarker": html_marker(html),
         "hasPrototypeNote": "v2-proto-note" in html,
-        "qualificationCount": html.count("data-qual-row"),
+        # Count only actual table rows; the inline search script also mentions
+        # the attribute twice, which inflated a naive string count to 24.
+        "qualificationCount": len(re.findall(r"<tr[^>]*\bdata-qual-row\b", html)),
         "detailLinkCount": len(detail_links),
         "canonical": parse_canonical(html),
         "elapsedMs": round((time.perf_counter() - started) * 1000),
