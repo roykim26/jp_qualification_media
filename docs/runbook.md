@@ -1001,6 +1001,8 @@ cd /opt/jpqm && sh scripts/public-entry-smoke.sh
 
 | 2026-12-09（JST） | `0ebfd2d2f708b5494ea2ab38521ac29a24c7de48` | web=`sha256:56ec27af7b3f4f1d3182a4c8a2514cec51047d4b9e9a50dff1a193c77492e8de`；api=`sha256:56f8e775c06f77ef22ef9ddce43eda06620566be1313fe263bd05c043ac45d79` | 2026-12-09 20:08 JST（11:08Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`（未显式设置，默认 enforce）、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=0ebfd2d…` | `/version` buildSha=`0ebfd2d…`、v2All=true；`/compare/` 输出 6 个静态比较指南链接（含 GSC 未收录的 2 篇）；`/shikaku/hoikushi/pass-rate/` 渲染「合格率が「未確認」の理由」块并链接官方源、合格率读法、`/pass-rate/`、`/updates/`；`/ics/takken/2026.ics` 与 `/data/apply-deadline.csv` 均返回 `x-robots-tag: noindex`；`prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 全部通过 | `86bb1b0`（`UI_V2_PAGE=all`；回滚按 `git checkout <SHA>` + `BUILD_SHA` 重建） |
 
+| 2026-12-10（JST） | `e958920effdf99bc69ce97e12de0c2800976bb20` | web=`sha256:4f3918e5ff7640e7f8469b2fc306d5832b821eab6ba7cecde9a7611f74616af5`；api=`sha256:d8526dc0763904c9627dd4c94149e088d2a3a4f3862bfa26c0842773a3291151` | 2026-12-10 17:28:33 JST（08:28:33Z） | `UI_V2_PAGE=all`、`SITE_ORIGIN=https://shikakucheck.com`、`CSP_MODE=enforce`、`GA_MEASUREMENT_ID=已设置`、`BUILD_SHA=e958920…` | `/version` buildSha=`e958920…`、v2All=true；公网入口 smoke 6/6（shikakucheck、blog／waystoneai／game 与 www 跳转）；`/shikaku/takken/` 内联脚本含 6 个事件名（`qualification_view`、`search_select`、`ics_download`、`official_source_click`、`compare_complete`、`guide_to_qualification_click`）；`/shikaku/?q=宅建士` 返回 takken、`?q=FP技能士` 返回 fp | `2aa94dc`（`UI_V2_PAGE=all`；回滚按 `git checkout <SHA>` + `BUILD_SHA` 重建） |
+
 字段口径：
 
 - **Git SHA**：发布时 `git rev-parse HEAD` 的结果，必须与 `/version` 的 `buildSha` 一致。
