@@ -71,7 +71,7 @@ export const launchQualificationIdentities: Record<
 > = {
   takken: {
     officialNameJa: '宅地建物取引士',
-    aliasesJa: ['宅建'],
+    aliasesJa: ['宅建士', '宅建'],
     field: 'law',
     category: 'national',
   },
@@ -101,7 +101,7 @@ export const launchQualificationIdentities: Record<
   },
   fp: {
     officialNameJa: 'FP技能検定',
-    aliasesJa: ['FP', 'ファイナンシャル・プランニング技能検定'],
+    aliasesJa: ['FP技能士', 'FP', 'ファイナンシャル・プランニング技能検定'],
     field: 'finance',
     category: 'national',
   },
