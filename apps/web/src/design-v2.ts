@@ -690,9 +690,9 @@ function v2Script(measurementId: string): string {
       }
       if(window.location.pathname.indexOf('/guide/')===0){
         var toQualification=/^\\/shikaku\\/([^/]+)\\//.exec(href);
-        if(toQualification){
-          var guide=(window.location.pathname.split('/')[2]||'').split('?')[0];
-          track('guide_to_qualification_click',{guide:decodeURIComponent(guide),slug:decodeURIComponent(toQualification[1])});
+        var guide=(window.location.pathname.split('/')[2]||'').split('?')[0];
+        if(guide&&toQualification){
+          track('guide_to_qualification_click',{guide:decodeURIComponent(guide),slug:decodeURIComponent(toQualification[1]),transport_type:'beacon'});
         }
       }
       if(window.location.pathname.replace(/\\/$/,'')==='/shikaku'&&queryParam('q')){
@@ -702,7 +702,7 @@ function v2Script(measurementId: string): string {
           var position=0;
           for(var r=0;r<rows.length;r++){if(rows[r]===row){position=r+1;break;}}
           var selectedResult=/^\\/shikaku\\/([^/]+)\\//.exec(href);
-          if(selectedResult) track('search_select',{query:queryParam('q').slice(0,100),slug:decodeURIComponent(selectedResult[1]),position:position});
+          if(selectedResult) track('search_select',{query:queryParam('q').slice(0,100),slug:decodeURIComponent(selectedResult[1]),position:position,transport_type:'beacon'});
         }
       }
     }
