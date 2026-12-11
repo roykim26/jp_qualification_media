@@ -6,13 +6,13 @@
 
 ## 1. 改动清单
 
-| 任务 | 落点 | 改法 |
-| --- | --- | --- |
-| R4-01 首页精选卡取「最近未来」 | `apps/web/src/render-v2.ts` | 抽出 `pickUpcomingEvent(events, slug, type, today)`（升序 → 第一条 `>= today` → 全过期取最近一条），`buildHomeCard` 改用它，并使用已传入的 `today`；与目录页 `renderV2ShikakuDirectory` 同源 |
-| R4-02 最终数据更新取全局聚合 | `services/api/src/public-updates.ts`、`services/api/src/server.ts`、`apps/web/src/render-v2.ts`、`apps/web/src/server.ts` | API 新增 `readLatestConfirmedAt()`（`max(reviews.created_at)`，仅 approved revision），`/api/v1/updates` 的 `pagination.latestConfirmedAt` 输出；首页优先用它，缺失时退化为「本次取回 updates 的 max(verifiedAt)」，不再取 `updates[0]` |
-| R4-03 `?field=` 生效 + 参数白名单 | `render-v2.ts`、`apps/web/src/server.ts` | `renderV2ShikakuDirectory` 新增 `field` 参数（按 field 过滤行、`selected` 回填）；导出 `normalizeFieldKey()` 做 own-property 白名单（`__proto__`/`toString` 一律视为空）；`server.ts` 只把 `q`/`field` 计入 `parameterVariant`，`?utm_*`/`?fbclid=` 不再被降级为 noindex |
-| R4-04 「最終データ更新」口径统一 + 去掉伪新鲜感 | `render-v2.ts` | 首页 trust strip 与 banner 共用同一个 `lastVerifiedLabel`；无确认数据时统一显示 `未確認`（原 trust strip 用 `new Date()` 冒充今天、banner 用 `—`）；`/shikaku/` 页「最終確認」改为取所展示 facts 的 `max(verifiedAt)` |
-| R4-05 首页出链去参数化 | `render-v2.ts` | 「主な資格」4 条改直链 `/shikaku/{slug}/`；9 个分野卡改 `/shikaku/#field-{key}`（目录页 JS 读 hash 应用过滤，不新增可索引 URL） |
+| 任务                                            | 落点                                                                                                                      | 改法                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R4-01 首页精选卡取「最近未来」                  | `apps/web/src/render-v2.ts`                                                                                               | 抽出 `pickUpcomingEvent(events, slug, type, today)`（升序 → 第一条 `>= today` → 全过期取最近一条），`buildHomeCard` 改用它，并使用已传入的 `today`；与目录页 `renderV2ShikakuDirectory` 同源                                                                             |
+| R4-02 最终数据更新取全局聚合                    | `services/api/src/public-updates.ts`、`services/api/src/server.ts`、`apps/web/src/render-v2.ts`、`apps/web/src/server.ts` | API 新增 `readLatestConfirmedAt()`（`max(reviews.created_at)`，仅 approved revision），`/api/v1/updates` 的 `pagination.latestConfirmedAt` 输出；首页优先用它，缺失时退化为「本次取回 updates 的 max(verifiedAt)」，不再取 `updates[0]`                                  |
+| R4-03 `?field=` 生效 + 参数白名单               | `render-v2.ts`、`apps/web/src/server.ts`                                                                                  | `renderV2ShikakuDirectory` 新增 `field` 参数（按 field 过滤行、`selected` 回填）；导出 `normalizeFieldKey()` 做 own-property 白名单（`__proto__`/`toString` 一律视为空）；`server.ts` 只把 `q`/`field` 计入 `parameterVariant`，`?utm_*`/`?fbclid=` 不再被降级为 noindex |
+| R4-04 「最終データ更新」口径统一 + 去掉伪新鲜感 | `render-v2.ts`                                                                                                            | 首页 trust strip 与 banner 共用同一个 `lastVerifiedLabel`；无确认数据时统一显示 `未確認`（原 trust strip 用 `new Date()` 冒充今天、banner 用 `—`）；`/shikaku/` 页「最終確認」改为取所展示 facts 的 `max(verifiedAt)`                                                    |
+| R4-05 首页出链去参数化                          | `render-v2.ts`                                                                                                            | 「主な資格」4 条改直链 `/shikaku/{slug}/`；9 个分野卡改 `/shikaku/#field-{key}`（目录页 JS 读 hash 应用过滤，不新增可索引 URL）                                                                                                                                          |
 
 ## 2. 验证证据
 
