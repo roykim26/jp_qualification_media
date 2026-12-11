@@ -585,5 +585,12 @@ describe('V2 index parity with ADR 0002', () => {
     expect(html).toContain('href="/guide/how-to-read-pass-rates/"');
     expect(html).toContain('href="/pass-rate/"');
     expect(html).toContain('未確認');
+    // The title must not promise statistics the body says are unpublished.
+    expect(html).toContain(
+      '<title>宅地建物取引士の合格率（公式情報を確認中）｜シカクチェック</title>',
+    );
+    expect(renderV2QualificationPage(view, 'pass-rate')).toContain(
+      '<title>宅地建物取引士の合格率｜シカクチェック</title>',
+    );
   });
 });

@@ -3085,11 +3085,18 @@ function qualificationPageCopy(args: {
       description: `${name}の試験方式・科目・試験時間・合格基準を公式情報から整理。${detail}未確認の項目は推測せず表示します。`,
     };
   }
+  if (!summary.passRate) {
+    // A page with no published statistics must not promise them in its title:
+    // "◯◯の合格率" as the <title> while the body says "not published yet" is a
+    // promise the page cannot keep (search snippet mismatch).
+    return {
+      title: `${name}の合格率（公式情報を確認中）${suffix}`,
+      description: `${name}の合格率データは、実施機関の公式発表で確認できた数値のみ掲載します。現在は未確認のため、推測値は載せていません。`,
+    };
+  }
   return {
     title: `${name}の合格率${suffix}`,
-    description: summary.passRate
-      ? `${name}の合格率は${summary.passRate}（${summary.passYear}年度の公式発表）。年度・区分ごとの公式統計を出典つきで整理しています。`
-      : `${name}の合格率データを公式発表から整理しています。未確認の統計は推測せず、公開できた数値のみ掲載します。`,
+    description: `${name}の合格率は${summary.passRate}（${summary.passYear}年度の公式発表）。年度・区分ごとの公式統計を出典つきで整理しています。`,
   };
 }
 
