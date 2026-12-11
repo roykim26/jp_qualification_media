@@ -32,6 +32,7 @@ import { cspHeadersForHtml } from './csp.js';
 import { v2PreviewFile } from './v2-preview.js';
 import { v2PageEnabled, type V2PageKey } from './design-v2.js';
 import {
+  normalizeFieldKey,
   renderV2AboutPage,
   renderV2EditorialPage,
   renderV2GuideIndex,
@@ -741,7 +742,7 @@ async function readUpdates(query: URLSearchParams, page: number) {
   );
   return readJson<{
     data: PublicUpdateEvent[];
-    pagination?: { hasMore?: boolean };
+    pagination?: { hasMore?: boolean; latestConfirmedAt?: string | null };
   }>(response, 'updates', isUpdatesEnvelope);
 }
 
@@ -1289,6 +1290,11 @@ export async function handleRequest(
     }
     if (pathname === '/shikaku' || pathname === '/shikaku/') {
       const query = url.searchParams.get('q') ?? '';
+      const field = normalizeFieldKey(url.searchParams.get('field'));
+      // Only the filters we actually implement make this a parameter variant.
+      // Untracked params (?utm_source=, ?fbclid=) must keep the page indexable
+      // instead of being demoted to noindex by a bare `searchParams.size` test.
+      const parameterVariant = Boolean(query.trim() || field);
       const searchableQualifications = searchQualifications(
         launchQualifications.filter((qualification) =>
           launchSlugSet.has(qualification.slug),
@@ -1310,7 +1316,8 @@ export async function handleRequest(
               directoryItems,
               query,
               `${siteOrigin()}/shikaku/`,
-              url.searchParams.size > 0,
+              parameterVariant,
+              field,
             )
           : renderQualificationDirectory(directoryItems, query),
       );
@@ -1693,6 +1700,9 @@ export async function handleRequest(
               updateEvents,
               factsBySlug,
               directoryItems,
+              updatesResult.status === 'fulfilled'
+                ? updatesResult.value.pagination?.latestConfirmedAt
+                : null,
             )
           : renderHomePage(calendarEvents, updateEvents, factsBySlug),
       );

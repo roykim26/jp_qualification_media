@@ -175,6 +175,36 @@ export async function readPublicUpdates(
 }
 
 /**
+ * The site-wide "last confirmed" instant: the newest review attached to an
+ * approved revision.
+ *
+ * The update feed is ordered by `created_at` and paged, so its newest row is
+ * *not* the newest confirmation — deriving "最終データ更新" from a page slice
+ * silently understates the site and can make a stale site look fresh. The home
+ * page asks this for the authoritative value instead.
+ */
+export async function readLatestConfirmedAt(
+  databaseUrl?: string,
+): Promise<string | null> {
+  const configuredUrl = resolveDatabaseUrl(databaseUrl, process.env.NODE_ENV);
+  if (!configuredUrl) return null;
+  const result = await databasePool(configuredUrl).query(
+    `
+    SELECT max(r.created_at) AS latest
+    FROM fact_revisions newer
+    JOIN candidate_facts c ON c.id = newer.candidate_fact_id
+    JOIN reviews r ON r.candidate_fact_id = c.id
+    WHERE newer.status = 'approved'
+  `,
+  );
+  const latest = result.rows[0]?.latest as string | Date | null | undefined;
+  if (!latest) return null;
+  return latest instanceof Date
+    ? latest.toISOString()
+    : new Date(latest).toISOString();
+}
+
+/**
  * R4: one addressable update entry. A no-op revision is not a public entry, so
  * it answers 404 exactly like a missing id.
  */

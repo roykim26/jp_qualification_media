@@ -698,6 +698,16 @@ const FIELD_LABELS: Record<string, string> = {
   security: '危険物',
 };
 
+/**
+ * Whitelists a `?field=` value against `FIELD_LABELS` so a hand-written query
+ * string can never inject an unknown filter. Exported so the server reuses this
+ * single source of truth instead of keeping a second copy of the key list.
+ */
+export function normalizeFieldKey(value: string | null | undefined): string {
+  if (typeof value !== 'string' || !value) return '';
+  return Object.prototype.hasOwnProperty.call(FIELD_LABELS, value) ? value : '';
+}
+
 const CATEGORY_LABELS: Record<string, string> = {
   national: '国家資格',
   public: '公的資格',
@@ -759,6 +769,7 @@ export function renderV2ShikakuDirectory(
   query = '',
   canonical?: string,
   parameterVariant = false,
+  field = '',
 ): string {
   const factsBySlug = new Map<string, PublicFact[]>();
   for (const item of items) {
@@ -784,11 +795,12 @@ export function renderV2ShikakuDirectory(
   const coverage = factsCoverage(allFacts, events, items.length);
 
   const today = jstToday();
+  const itemPool = field ? items.filter((item) => item.field === field) : items;
   const fields = [...new Set(items.map((item) => item.field))];
   const fieldOptions = fields
     .map(
-      (field) =>
-        `<option value="${escapeHtml(field)}">${escapeHtml(FIELD_LABELS[field] ?? field)}</option>`,
+      (key) =>
+        `<option value="${escapeHtml(key)}"${key === field ? ' selected' : ''}>${escapeHtml(FIELD_LABELS[key] ?? key)}</option>`,
     )
     .join('');
 
@@ -801,7 +813,7 @@ export function renderV2ShikakuDirectory(
     search: string;
   };
 
-  const rows: Row[] = items.map((item) => {
+  const rows: Row[] = itemPool.map((item) => {
     const facts = factsBySlug.get(item.slug) ?? [];
     const itemEvents = eventsBySlug.get(item.slug) ?? [];
     const examEvents = itemEvents
@@ -975,7 +987,7 @@ export function renderV2ShikakuDirectory(
     <p class="v2-eyebrow">公式情報を資格別に整理</p>
     <h1>資格を探す</h1>
     <p class="v2-lead">試験日・申込締切・受験料・合格率を、公式確認済みの情報だけで横断できます。未確認の項目は推測で埋めず、そのまま表示します。</p>
-    <div class="v2-meta"><span>${items.length}資格</span><span>${fields.length}分野</span><span>最終確認 ${escapeHtml(formatSiteDay(new Date().toISOString()))}</span><span>公式ソースは各詳細ページに掲載</span></div>
+    <div class="v2-meta"><span>${itemPool.length}資格</span><span>${fields.length}分野</span><span>最終確認 ${escapeHtml(formatSiteDay(latestFactVerifiedAt(items.flatMap((item) => item.facts ?? []))))}</span><span>公式ソースは各詳細ページに掲載</span></div>
   </div>
   ${renderCoverageBar(coverage, Number(jstToday().slice(0, 4)))}
   <div class="v2-section">
@@ -1014,6 +1026,10 @@ export function renderV2ShikakuDirectory(
   var count=root.querySelector('[data-qual-count]');
   var empty=root.querySelector('[data-qual-empty]');
   var tabs=Array.prototype.slice.call(root.querySelectorAll('[data-qual-tab]'));
+  var hash=(location.hash||'').match(/^#field-(.+)$/);
+  if(hash&&field){
+    try{ field.value=decodeURIComponent(hash[1]); }catch(e){}
+  }
   var active='all';
   function apply(){
     var term=(q&&q.value||'').trim().toLowerCase();
@@ -1310,32 +1326,85 @@ function homeMd(value: string | null): string {
   return value ? value.slice(5, 10).replace('-', '.') : '未確認';
 }
 
+/**
+ * The **next upcoming** date, not the furthest one. Candidates are sorted
+ * ascending and scanned for the first date on or after `today`; when every
+ * date is already past, the most recent one wins so a finished cycle still
+ * shows its real date instead of an empty card.
+ *
+ * Deliberately mirrors the selection in `renderV2ShikakuDirectory` so the
+ * directory row and the home card can never disagree about the same
+ * qualification (the old descending sort showed the *latest* announced year,
+ * e.g. 2028, on the 2026 home page).
+ */
+function pickUpcomingEvent(
+  events: readonly PublicCalendarEvent[],
+  slug: string,
+  type: 'exam' | 'application_deadline',
+  today: string,
+): PublicCalendarEvent | undefined {
+  const candidates = events
+    .filter((event) => {
+      if (event.qualification.slug !== slug || !event.dateValue) return false;
+      if (type === 'application_deadline')
+        return event.type === 'application_deadline';
+      return event.type === 'exam_date' || event.type === 'exam_period';
+    })
+    .sort((left, right) =>
+      String(left.dateValue).localeCompare(String(right.dateValue)),
+    );
+  return (
+    candidates.find((event) => String(event.dateValue) >= today) ??
+    candidates[candidates.length - 1]
+  );
+}
+
+/**
+ * "最終データ更新" must mean the latest confirmed fact on the site, never
+ * "today" (an unconfirmed site must not look freshly verified). The server
+ * aggregation wins when present; the fetch only falls back to the newest
+ * `verifiedAt` among the updates it actually received.
+ */
+function latestVerifiedAt(
+  updates: readonly PublicUpdateEvent[],
+  provided?: string | null,
+): string {
+  if (provided) return provided;
+  let latest = '';
+  for (const update of updates) {
+    const value = update.verifiedAt ?? '';
+    if (value > latest) latest = value;
+  }
+  return latest;
+}
+
+/**
+ * The directory page's "最終確認" must come from the facts it is showing, not
+ * from the wall clock: a directory with no confirmed facts should not claim it
+ * was checked today.
+ */
+function latestFactVerifiedAt(facts: readonly PublicFact[]): string {
+  let latest = '';
+  for (const fact of facts) {
+    const value = fact.verifiedAt ?? '';
+    if (value > latest) latest = value;
+  }
+  return latest;
+}
+
 function buildHomeCard(
   item: QualificationDirectoryItem,
   facts: readonly PublicFact[],
   today: string,
   events: readonly PublicCalendarEvent[],
 ): HomeCard {
-  const examEvent = events
-    .filter(
-      (event) =>
-        event.qualification.slug === item.slug &&
-        (event.type === 'exam_date' || event.type === 'exam_period') &&
-        Boolean(event.dateValue),
-    )
-    .sort((left, right) =>
-      String(right.dateValue).localeCompare(String(left.dateValue)),
-    )[0];
-  const deadlineEvent = events
-    .filter(
-      (event) =>
-        event.qualification.slug === item.slug &&
-        event.type === 'application_deadline' &&
-        Boolean(event.dateValue),
-    )
-    .sort((left, right) =>
-      String(right.dateValue).localeCompare(String(left.dateValue)),
-    )[0];
+  const examEvent = pickUpcomingEvent(events, item.slug, 'exam', today);
+  const deadlineEvent = pickUpcomingEvent(
+    events,
+    item.slug,
+    'application_deadline',
+    today,
+  );
   const examFact = latestFact(facts, (fact) =>
     /^exam_(schedule|date)/.test(fact.factKey),
   );
@@ -1456,8 +1525,14 @@ export function renderV2HomePage(
   updates: readonly PublicUpdateEvent[],
   factsBySlug: Record<string, readonly PublicFact[]>,
   directoryItems: readonly QualificationDirectoryItem[],
+  siteLatestVerifiedAt?: string | null,
 ): string {
   const today = jstToday();
+  // One value, one meaning, two places on the page (trust strip + banner):
+  // an unconfirmed site shows the neutral "未確認", never today's date.
+  const lastVerifiedLabel = escapeHtml(
+    formatSiteDay(latestVerifiedAt(updates, siteLatestVerifiedAt)),
+  );
   const upcoming = [...calendarEvents]
     .filter((event) => event.dateValue && event.dateValue >= today)
     .sort((left, right) =>
@@ -1495,7 +1570,7 @@ export function renderV2HomePage(
   const fieldTiles = [...fields.entries()]
     .map(
       ([field, count]) =>
-        `<a class="v2-field-tile" href="/shikaku/?field=${encodeURIComponent(field)}"><span class="v2-field-tile__icon">${illust(field as IllustName)}</span><span class="v2-field-tile__body"><b>${escapeHtml(FIELD_LABELS[field] ?? field)}</b></span><span class="v2-field-count">${count}<em>資格</em></span><span class="v2-field-arrow" aria-hidden="true">${icon('arrowRight', 'ic--sm')}</span></a>`,
+        `<a class="v2-field-tile" href="/shikaku/#field-${encodeURIComponent(field)}"><span class="v2-field-tile__icon">${illust(field as IllustName)}</span><span class="v2-field-tile__body"><b>${escapeHtml(FIELD_LABELS[field] ?? field)}</b></span><span class="v2-field-count">${count}<em>資格</em></span><span class="v2-field-arrow" aria-hidden="true">${icon('arrowRight', 'ic--sm')}</span></a>`,
     )
     .join('');
 
@@ -1577,19 +1652,19 @@ export function renderV2HomePage(
       <h1>資格試験の日程・受験料を、<br class="v2-hero-br">合格率まで。</h1>
       <p class="v2-lead">試験日、申込条件、試験内容を、確認済みの公式情報にもとづいて掲載します。推測で空欄を埋めません。</p>
       <form class="v2-home-search" action="/shikaku/" role="search" data-ga-search><label class="field"><span class="v2-sr">資格名から探す</span>${icon('search')}<input name="q" type="search" placeholder="例：宅建、ITパスポート、簿記"></label><button class="v2-btn" type="submit">検索する</button></form>
-      <div class="v2-popular"><span>主な資格</span><a href="/shikaku/?q=takken">宅建${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=it-passport">ITパスポート${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=bookkeeping">日商簿記${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/?q=gyoseishoshi">行政書士${icon('chevronRight', 'ic--sm')}</a></div>
+      <div class="v2-popular"><span>主な資格</span><a href="/shikaku/takken/">宅建${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/it-passport/">ITパスポート${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/bookkeeping/">日商簿記${icon('chevronRight', 'ic--sm')}</a><a href="/shikaku/gyoseishoshi/">行政書士${icon('chevronRight', 'ic--sm')}</a></div>
     </div>
     <div class="hero-side"><aside class="v2-board" aria-label="直近の締切と試験"><div class="v2-board-head"><h2>${icon('examDate')}直近の締切・試験</h2><span>${today.slice(0, 4)}年${Number(today.slice(5, 7))}月・公式情報にもとづく</span></div>${boardRows || '<div class="v2-board-row"><div class="v2-board-date">—</div><div><div class="v2-board-name">直近の公式日程はありません</div><div class="v2-board-meta">公式発表があり次第更新します</div></div><div></div></div>'}<a class="v2-board-foot" href="/schedule/"><span>試験日程をすべて見る</span>${icon('arrowRight', 'ic--sm')}</a></aside><div class="hero-illust">${illust('hero')}</div></div>
     <div class="v2-hero-guides"><div class="v2-hero-guides__head"><h2>受験準備ガイド</h2><a class="v2-link" href="/guide/">すべて見る${icon('arrowRight', 'ic--sm')}</a></div><ul class="v2-hero-guides__list">${heroGuideHtml}</ul></div>
   </section>
 </div>
-<div class="v2-trust-strip"><div class="v2-container"><span class="ts">${icon('confirmed', 'ic--sm')}<b>公式情報のみを出典として掲載</b></span><span class="ts">${icon('pending', 'ic--sm is-indigo')}最終データ更新 <b>${escapeHtml(formatSiteDay(updates[0]?.verifiedAt ?? new Date().toISOString()))}</b></span><span class="ts">${icon('unofficial', 'ic--sm is-muted')}非公式・個人運営</span><a href="/about/operator/">運営情報</a></div></div>
+<div class="v2-trust-strip"><div class="v2-container"><span class="ts">${icon('confirmed', 'ic--sm')}<b>公式情報のみを出典として掲載</b></span><span class="ts">${icon('pending', 'ic--sm is-indigo')}最終データ更新 <b>${lastVerifiedLabel}</b></span><span class="ts">${icon('unofficial', 'ic--sm is-muted')}非公式・個人運営</span><a href="/about/operator/">運営情報</a></div></div>
 <section class="v2-section"><div class="v2-container">
   <div class="v2-section-head"><div><p class="v2-eyebrow">01 SCHEDULE</p><h2>これからの申込締切・試験日程</h2><p class="v2-section-note">${today.slice(0, 4)}年${Number(today.slice(5, 7))}月${Number(today.slice(8, 10))}日時点・承認済みの公式日程のみ表示しています。締切が近い順ではありません（日付順）。</p></div><a class="v2-link" href="/schedule/">すべて見る${icon('arrowRight', 'ic--sm')}</a></div>
   <div class="v2-table-wrap"><table class="v2-table"><thead><tr><th>日付</th><th>種別</th><th>資格・内容</th><th class="num">残り</th></tr></thead><tbody>${tableHtml || '<tr><td colspan="4">直近の公式日程はありません。</td></tr>'}</tbody></table></div>
 </div></section>
 <section class="v2-section v2-section--flush"><div class="v2-container">
-  <div class="v2-banner"><div class="v2-banner__illust">${illust('banner')}</div><div class="v2-banner__body"><h2>確認済みの公式情報だけを、年度と出典つきで。</h2><p>未公表の値は推測で埋めず「公式発表待ち／未確認」と明示します。掲載範囲と最終更新日はこの場で確認できます。</p><div class="v2-banner__stats"><div><b>${directoryItems.length}</b><span>資格を掲載</span></div><div><b>${fields.size}</b><span>分野で分類</span></div><div><b>${escapeHtml((updates[0]?.verifiedAt ?? '').slice(0, 10).replace(/-/g, '.') || '—')}</b><span>最終データ更新</span></div></div></div><div class="v2-banner__actions"><a class="v2-btn" href="/schedule/">試験日程を見る</a><a class="v2-btn v2-btn--ghost" href="/about/sources/">情報源について</a></div></div>
+  <div class="v2-banner"><div class="v2-banner__illust">${illust('banner')}</div><div class="v2-banner__body"><h2>確認済みの公式情報だけを、年度と出典つきで。</h2><p>未公表の値は推測で埋めず「公式発表待ち／未確認」と明示します。掲載範囲と最終更新日はこの場で確認できます。</p><div class="v2-banner__stats"><div><b>${directoryItems.length}</b><span>資格を掲載</span></div><div><b>${fields.size}</b><span>分野で分類</span></div><div><b>${lastVerifiedLabel}</b><span>最終データ更新</span></div></div></div><div class="v2-banner__actions"><a class="v2-btn" href="/schedule/">試験日程を見る</a><a class="v2-btn v2-btn--ghost" href="/about/sources/">情報源について</a></div></div>
 </div></section>
 <section class="v2-section"><div class="v2-container">
   <div class="v2-section-head"><div><p class="v2-eyebrow">02 FIELD</p><h2>分野から探す</h2><p class="v2-section-note">全${directoryItems.length}資格・${fields.size}分野。分野を選ぶと、該当する資格の一覧へ移動します。</p></div><a class="v2-link" href="/shikaku/">資格一覧（${directoryItems.length}資格）${icon('arrowRight', 'ic--sm')}</a></div>
