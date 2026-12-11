@@ -28,7 +28,11 @@ import {
   readPendingFactCoverage,
   readSummaryFacts,
 } from './public-facts.js';
-import { readPublicUpdates, readPublicUpdateById } from './public-updates.js';
+import {
+  readLatestConfirmedAt,
+  readPublicUpdates,
+  readPublicUpdateById,
+} from './public-updates.js';
 import { readPublicSources } from './public-sources.js';
 import { buildPublicQualificationView } from './public-view.js';
 import { checkDatabaseReadiness } from './database-ready.js';
@@ -319,7 +323,12 @@ app.get<{
   return {
     data: updates.events,
     query: request.query,
-    pagination: { limit, offset, hasMore: updates.hasMore },
+    pagination: {
+      limit,
+      offset,
+      hasMore: updates.hasMore,
+      latestConfirmedAt: await readLatestConfirmedAt(config.apiDatabaseUrl),
+    },
   };
 });
 app.get<{ Params: { id: string } }>(
