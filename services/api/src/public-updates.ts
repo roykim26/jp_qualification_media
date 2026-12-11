@@ -195,6 +195,11 @@ export async function readLatestConfirmedAt(
     JOIN candidate_facts c ON c.id = newer.candidate_fact_id
     JOIN reviews r ON r.candidate_fact_id = c.id
     WHERE newer.status = 'approved'
+      -- The home page says "we confirmed data on this day", so a candidate that
+      -- is not itself approved, or a synthetic fixture, must not move the date:
+      -- public-sources.ts applies the same filter to "最終確認" per fact.
+      AND c.status = 'approved'
+      AND c.synthetic = false
   `,
   );
   const latest = result.rows[0]?.latest as string | Date | null | undefined;
