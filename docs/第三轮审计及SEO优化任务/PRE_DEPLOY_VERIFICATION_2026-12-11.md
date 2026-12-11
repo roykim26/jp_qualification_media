@@ -44,3 +44,15 @@
 
 - CI 仍然没有「打 `/api/v1/updates`」的用例：新增的测试是 **opt-in**（需要 `SPRINT3B_TEST_DATABASE_URL`），`release:check` 不会自动跑它。要在 CI 里覆盖，需要在 `release-gate.yml` 的「Run the same release gate used locally」之后加一步 `SPRINT3B_TEST_DATABASE_URL=$DATABASE_URL pnpm vitest run tests/api-latest-confirmed.test.ts`。
 - 部署后仍需在真实实例上 `curl /api/v1/updates?limit=1` 复核一次（生产数据才有意义）。
+
+## 生产部署与部署后复核（同日完成）
+
+- 部署：`cd /opt/jpqm && sh scripts/deploy-prod.sh`，脚本自行 `git pull --ff-only` 到 `eb504fa`、重建镜像、等 db/api/web/admin 健康、`caddy reload`、公网入口 smoke 6/6、校验 `/version` 的 `buildSha`，最后打印 `发布完成：eb504fa8b9363eac5e97beb5a33f458c7ca5ff1b`。
+- 部署前快照（回滚点）：VPS HEAD `2dc0ac3`，web=`sha256:aa0314a3…`、api=`sha256:23a8b440…`，五个容器均 healthy；根盘 21G 可用、build cache 3.3G（未触发 2026-12-09 的写满事故）。
+- 部署后复核（全部只读）：
+  - `/version` = `eb504fa…`、`uiV2Page=all`、`v2All=true`。
+  - 容器内 `GET http://api:4100/api/v1/updates?limit=1` → `latestConfirmedAt=2026-12-10T11:24:45.482Z`；首页「最終データ更新 <b>2026年12月10日</b>」与之一致。
+  - 生产 `candidate_facts` 中 `synthetic=true` 为 **0 条**，所以本次 synthetic 过滤在线上是「同值、无行为变化」，属预期：生产没有合成候选，修复防的是夹具/测试数据被误产出的情形。
+  - `/shikaku/?field=law` → 2 行且 `<option value="law" selected>`；`?field=nope` → 22 行、无 robots 标签；`?utm_source=x` → 22 行、无 robots 标签。
+  - `prod_v2_smoke.py --http-only` 27/27、`prod-seo-check.mjs` 9/9、公网入口 smoke 6/6。
+- 注意：公开域名**没有**把 API 暴露到 `/api/v1/*`（`shikakucheck.com` 与 `waystoneai.online` 都 404，只有 `waystoneai.online/api/health` 是另一个服务的健康端点），所以 API 侧复核必须在 VPS 的容器网络内做（`docker compose exec -T web node -e ...`）。
